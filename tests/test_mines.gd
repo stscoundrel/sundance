@@ -7,7 +7,8 @@ extends SceneTree
 ##              other: the men on them blown away, the army's cover too, but not
 ##              the stranger at the plunger, the gun, or the breastwork.
 ##   rout     - every man of the army falls back, the far ones he can't see too,
-##              and a few seconds later comes on again.
+##              some ten seconds, then gets down behind cover a few more, and only
+##              then comes on again.
 ##   once     - it's spent: nothing more to push.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_mines.gd
 
@@ -22,6 +23,7 @@ var m: Minefield
 var near_men: Array = []
 var far_men: Array = []
 var far_from := {}
+var regrouped := {}   # the far men seen down behind cover after the run
 var ours_hp: Array = []   # [prop, hp] (a prop is no key: its hp changes)
 var theirs: Dictionary = {}
 var theirs_hp := 0
@@ -185,11 +187,21 @@ func _process(delta: float) -> bool:
 			mark = t
 		"again":
 			step = "again"
-			if t - mark < 3.5:
+			for f in far_men:
+				if f.regrouping and f.reaction == "hide":
+					regrouped[f] = true
+			var back := 0
+			for f in far_men:
+				if f.alive and f.reaction == "" and f.assault and f.objective != Vector2.INF:
+					back += 1
+			if back < far_men.size() and t - mark < 22.0:
 				return false
 			for f in far_men:
 				check(f.alive and f.reaction == "" and f.assault and f.objective != Vector2.INF,
 					"not coming on again (%s)" % f.reaction)
+				check(regrouped.has(f), "a man came on again without getting down first")
+			check(t - mark + 1.5 >= Minefield.ROUT_T.x + Minefield.REGROUP_T.x - 0.5,
+				"back on them after only %.1f s" % (t - mark + 1.5))
 			step = "once"
 			m.push(p)
 			check(_blown() == m.charges(), "pushed again, and more went up")

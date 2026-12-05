@@ -352,6 +352,7 @@ const PUSH_HOLD := Vector2(0.25, 0.7)    # s down between them, pushing
 const FLINCH := 0.15                     # chance a round past him still makes him duck, pushing (a leva twice it)
 const GUN_NERVE := 8.0                   # s after the gun's frightened him, before it can again
 var gun_nerve := -1.0                    # (the clock till then)
+var regrouping := false                  # run from the mines: at the end of it he gets down a while before coming on
 var objective := Vector2.INF             # his spot by the train, till he gets there
 var assault := false
 var bounding := false
@@ -1315,6 +1316,7 @@ func start_reaction(r: String) -> void:
 	if reaction == "rescue" and r != "rescue":
 		_end_rescue()   # (cut short: the man he was going for waits for someone else)
 	reaction = r
+	regrouping = false
 	suppress_t = 0.0
 	hold_t = 0.0
 	hiding = false
@@ -1466,8 +1468,13 @@ func _do_reaction(delta: float) -> void:
 			elif follow_path(run * (1.25 if reaction == "dash" else 0.9)):
 				hiding = true
 				crouched = true
-				reaction_t = randf_range(2.0, 4.0)
+				reaction_t = Minefield.rng.randf_range(Minefield.REGROUP_T.x, Minefield.REGROUP_T.y) \
+					if regrouping else randf_range(2.0, 4.0)
 	if reaction_t <= 0.0:
+		if reaction == "flee" and regrouping:
+			_regroup()
+			return
+		regrouping = false
 		if reaction == "fetch":
 			let_go_of_box()
 		reaction = ""
@@ -3597,13 +3604,32 @@ func mine_rout(from: Vector2, dice: RandomNumberGenerator) -> void:
 	crouched = false
 	bounding = false
 	reaction_t = dice.randf_range(Minefield.ROUT_T.x, Minefield.ROUT_T.y)
+	regrouping = true
 	var away := global_position - from
 	away = away.normalized() if away.length() > 1.0 else Vector2.from_angle(dice.randf() * TAU)
 	var g := Iso.to_grid(global_position + away * Minefield.ROUT_RUN)
 	var to := Iso.to_screen(g.clamp(Vector2(1.5, 1.5), Vector2(game.size - 1.5, game.size - 1.5)))
 	path_to(to if game.is_free(to) else game.free_point_near(to, 60.0, dice))
-	gun_nerve = game.clock + reaction_t + GUN_NERVE
+	gun_nerve = game.clock + reaction_t + Minefield.REGROUP_T.y + GUN_NERVE
 	_log("routed")
+
+
+## The run from the mines over, and the train still there: he gets behind the
+## nearest thing that'll stop a round, gets his breath and his nerve back with the
+## others, and only then comes on again. Nowhere near to hide, he waits where he is.
+func _regroup() -> void:
+	reaction = "hide"
+	hiding = false
+	path = PackedVector2Array()
+	cover_pos = game.find_cover(global_position, threat)
+	if cover_pos != Vector2.INF:
+		path_to(cover_pos)
+		reaction_t = 6.0   # (given up if it takes longer than this to reach)
+	else:
+		hiding = true
+		crouched = true
+		reaction_t = Minefield.rng.randf_range(Minefield.REGROUP_T.x, Minefield.REGROUP_T.y)
+	_log("regroups")
 
 
 ## Still out in the open, short of the train, with a way to go to the stranger: he

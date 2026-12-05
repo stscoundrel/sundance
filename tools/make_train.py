@@ -214,6 +214,17 @@ SOUTH = [
     ("rock_b", 58.6, 58.0), ("agave", 61.0, 56.0), ("crate", 55.4, 55.6), ("sacks", 52.4, 52.6),
     ("crate_stack", 49.6, 54.8), ("rock_c", 54.0, 49.0), ("crate", 49.4, 49.6),
 ]
+# And the ground on the train's far side, out to the wagons: open, but not bare.
+# Rocks the revolution's wagons went round coming in, and what the carriers dropped
+# and left, in two loose lines across it, so a man falling back from the train to
+# the last wagon has somewhere to stop and turn on the ones coming round after him:
+# one about halfway, one near the wagons. Off the trail, and off the carriers' way.
+FIELD = [
+    # halfway
+    ("rock_c", 16.0, 24.4), ("rock", 15.4, 31.8), ("rock_b", 17.6, 14.6), ("crate", 18.4, 8.4),
+    # near the wagons
+    ("sacks", 9.4, 24.0), ("rock_b", 8.2, 30.2), ("crate_stack", 8.4, 16.8), ("rock", 7.4, 9.0),
+]
 
 # Shot up in the fight for the train: 1 holed, 2 wrecked.
 WORN = {(32.6, 14.0): 2, (33.2, 15.0): 1, (33.8, 13.6): 1, (25.2, 23.4): 1, (36.8, 15.6): 1, (26.0, 42.4): 1,
@@ -264,9 +275,13 @@ DEAD = [
     _body("revolucionario", 45.6, 23.6, 250, "death_spin", 2),
 ]
 
-# Sticks of dynamite from the cargo, inside the breastwork: one at a time on him.
+# Sticks of dynamite from the cargo, inside the breastwork, and two on the far side
+# for the fall-back (by the bags along the engine, and in the lee of the cars): one
+# at a time on him. And a bandage or two the revolution left at the posts behind.
 PICKUPS = [{"kind": "dynamite", "x": 33.6, "y": 34.6}, {"kind": "dynamite", "x": 35.8, "y": 32.4},
-           {"kind": "dynamite", "x": 24.2, "y": 38.6}]
+           {"kind": "dynamite", "x": 24.2, "y": 38.6},
+           {"kind": "dynamite", "x": 25.2, "y": 32.6}, {"kind": "dynamite", "x": 27.4, "y": 19.0},
+           {"kind": "bandage", "x": 25.6, "y": 29.6}, {"kind": "bandage", "x": 15.0, "y": 25.6}]
 # Smoke still going up from the burnt car, and steam from the engine's boiler.
 SMOKE = [{"x": 31.4, "y": 14.6, "dark": True}, {"x": 31.4, "y": 17.2, "dark": True},
          {"x": 30.2, "y": 33.6, "dark": False}]
@@ -306,7 +321,7 @@ def place(kind, x, y):
 
 def main():
     placed = []
-    for k, x, y in TRAIN + DEFENCES + CARGO + WRECKAGE + POLES + SCRUB + EAST_ROAD + SOUTH:
+    for k, x, y in TRAIN + DEFENCES + CARGO + WRECKAGE + POLES + SCRUB + EAST_ROAD + SOUTH + FIELD:
         placed += place(k, x, y)
     objects = [{"type": k, "x": round(x, 4), "y": round(y, 4)} for k, x, y in placed]
     ours = {(round(x, 4), round(y, 4)) for k0, x0, y0 in DEFENCES for k, x, y in place(k0, x0, y0)}
@@ -357,7 +372,7 @@ def main():
         "haze": HAZE,
     })
     print("Paso Esperanza: %d objects, %d dead, %d sticks of dynamite, %d charges" %
-          (len(objects), len(DEAD), len(PICKUPS), sum(len(r) for r in MINES)))
+          (len(objects), len(DEAD), sum(p["kind"] == "dynamite" for p in PICKUPS), sum(len(r) for r in MINES)))
 
 
 if __name__ == "__main__":

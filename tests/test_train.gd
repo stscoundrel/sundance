@@ -3,7 +3,8 @@ extends SceneTree
 ##   map     - the train is there, its long things in pieces that fade as one
 ##             (each boxcar, the tender, the engine), the boxcars' doors open on both
 ##             sides; the dead lie where they fell (scenery: nothing hits them);
-##             three sticks of dynamite in the breastwork, smoke going up; the
+##             three sticks of dynamite in the breastwork and two on the far side,
+##             two bandages at the posts behind, smoke going up; the
 ##             army's ways in (the south-east from the corner), each one used.
 ##   ways    - from the breastwork the stranger can get under the engine's nose to
 ##             the west pocket, up to the post by the tender, round to the
@@ -58,17 +59,21 @@ func _map() -> void:
 	var dead := 0
 	var smoke := 0
 	var sticks := 0
+	var bandages := 0
 	for n in game.world.get_children():
 		if n is Corpse:
 			dead += 1
 			check(not n.alive and n.collision_layer == 0 and n.hurtbox.collision_layer == 0, "a body that can be hit")
 		if n is Pickup and n.kind == "dynamite":
 			sticks += 1
+		if n is Pickup and n.kind == "bandage":
+			bandages += 1
 	for n in game.get_children():
 		if n is Smoulder:
 			smoke += 1
 	check(dead == 20, "%d dead" % dead)
-	check(sticks == 3, "%d sticks" % sticks)
+	check(sticks == 5, "%d sticks" % sticks)
+	check(bandages == 2, "%d bandages" % bandages)
 	check(smoke == 3, "%d smoke" % smoke)
 	check(game.director == null, "a director with nothing to direct")
 	# the army's ways in: every wave's road is one of the map's, and the south-east
@@ -131,7 +136,7 @@ func _process(delta: float) -> bool:
 			game.player.global_position = n.global_position   # (walk over another: he can't carry it)
 	if t < 32.0:
 		return false
-	check(game.player.sticks == 1 and left == 2, "%d on him, %d left lying" % [game.player.sticks, left])
+	check(game.player.sticks == 1 and left == 4, "%d on him, %d left lying" % [game.player.sticks, left])
 	print("train test: %s" % ("OK" if failures == 0 else "%d FAILURES" % failures))
 	quit(failures)
 	return true

@@ -9,15 +9,17 @@ extends Node2D
 ## stick of the army's sets them off; none reaches the gun or the plunger, and the
 ## breastwork they were laid to spare. Whoever lives through it runs: the whole
 ## army, not only the men he can see, thinks the train's going up next, and falls
-## back a few seconds before it comes on again (levas may keep running).
+## back a good ten seconds, gets down behind cover a few more, and only then comes on
+## again (levas may keep running).
 
 static var rng := RandomNumberGenerator.new()   # (the rout: its own dice)
 
 const REACH := 22.0         # px from the plunger: near enough to work it
 const PUSH := 0.3           # s from the handle going down to the first bang
 const STEP := 0.16          # s from one charge to the next down a run
-const ROUT_T := Vector2(4.5, 5.5)   # s they fall back for
-const ROUT_RUN := 380.0     # px back the way they came, as far as they get
+const ROUT_T := Vector2(9.0, 11.0)  # s they fall back for
+const ROUT_RUN := 520.0     # px back the way they came, as far as they get
+const REGROUP_T := Vector2(3.0, 5.0)   # s down behind cover after, before they come on again
 const ROUT_DESERTS := 0.3   # the levas who keep running
 const ROUT_LINES := ["¡El tren! ¡Va a volar!", "¡Minas!", "¡Atrás, atrás!", "¡Retirada!", "¡Todo va a volar!"]
 
