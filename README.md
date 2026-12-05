@@ -1,5 +1,7 @@
 # Sundance
 
+![Sundance: a back cover in the style of a 90s game box, with screenshots from each of the five towns](docs/back-cover.jpg)
+
 An isometric, pixel-art spaghetti western in Godot 4.7, drawing on Leone, Corbucci and
 Sollima, and on Commandos, Desperados, Outlaws, Hidden & Dangerous and Assault Trooper
 (see [DESIGN.md](DESIGN.md#inspiration)): a stealth shooter about a gun for hire. One
@@ -77,7 +79,9 @@ already shown (`user://hints.json`). The picker's last row forgets either.
   first-time hints and the keys page), and one map per town, written by its
   `tools/make_*.py`.
 - `tools/`: the asset generator and the map scripts (below), with `anim_sheet.py` (a contact
-  sheet of baked frames) and `map_plan.py` (a map's layout on its tile grid).
+  sheet of baked frames), `map_plan.py` (a map's layout on its tile grid) and
+  `back_cover.py` (the back cover at the top of this page, below).
+- `docs/`: the back cover.
 - `tests/`: headless test scripts, one per feature (below).
 - `assets/`: generated sprites, sounds and `meta.json`; `shaders/`: the palette swap, the
   post-process grade, silhouettes and snowfall.
@@ -128,6 +132,19 @@ fails if any of them draws or sounds different from what's committed.
 `tools/check_bake.sh --against DIR` compares against the same sample baked in another
 checkout instead (`$BASE_PYTHON` for its packages), which is what CI does. If a bump does
 differ, look at what changed before re-baking everything with the new versions.
+
+The back cover at the top of this page (`docs/back-cover.jpg`) is made the same way, from
+the real game: `tools/back_cover.py` takes a screenshot in each town (`tools/cover_shot.gd`,
+the game in a 960x540 window, staged with the debug flags below) and the stare-down's eyes,
+and lays them out under the title. It's a JPEG kept under 400 KB, for anyone opening the
+repo on a phone. The fights go differently each run, so look at it before keeping it, and
+retake a shot that didn't come out (it needs a window: not headless).
+
+```bash
+tools/.venv/bin/python tools/back_cover.py --shots build/cover            # shoot all five towns and compose
+tools/.venv/bin/python tools/back_cover.py --shots build/cover --retake silencio   # retake one, keep the rest
+tools/.venv/bin/python tools/back_cover.py --shots build/cover --reuse    # compose again from the shots kept
+```
 
 ## Tests and debug flags
 
