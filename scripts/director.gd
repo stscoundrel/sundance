@@ -20,6 +20,11 @@ extends Node
 ## before it, that they're gathering outside the walls. A wave (or one of its
 ## groups) can hand its men other guns than their own ("arms": a set named in
 ## levels.json; [] for their own): the last of them, scraped together, are badly armed.
+## A wave can come in slower than a band ("every": seconds between men off the same
+## road, for EVERY): stragglers, a few at a time, where a man can hold a door. And a
+## wave can be for a stranger who's having it too easy ("if_unhurt"): when the wave
+## before it walks in, it's still coming only if he's whole (no wound, no bleeding, no
+## limp); else that one was the last. A man who's had to bind his wounds has had enough.
 ##
 ## Where the level has a cargo to get away (Paso Esperanza), a wave can come with the
 ## loading instead of the clock ("loads": n, once that many are in the wagons): the
@@ -62,7 +67,7 @@ var waves: Array = []
 var clock := 0.0            # into the fight (only while it's on)
 var next := 0               # the next wave due
 var warned := -1            # the last wave word has come of
-var queue: Array = []       # men still to walk in: [entry dict, kind]
+var queue: Array = []       # men still to walk in: [entry dict, kind, arms, s between men off a road]
 var spawn_t := 0.0
 var arrived := 0
 var entries := {}           # name -> {name, at (screen), into (a step inside, screen)}
@@ -191,6 +196,16 @@ func help_coming() -> Array:
 	return out
 
 
+## The bands still to come, as he'd count them: one only for a stranger who's whole
+## counts only while he is.
+func bands_left() -> int:
+	var n := 0
+	for i in range(next, waves.size()):
+		if not waves[i].get("if_unhurt", false) or game.player.unhurt():
+			n += 1
+	return n
+
+
 ## How many in the gang all told, those indoors included.
 func indoors() -> int:
 	return sleepers.size()
@@ -219,11 +234,15 @@ func _process(delta: float) -> void:
 		if _due(w, wc):
 			_send(w)
 			next += 1
+			while next < waves.size() and waves[next].get("if_unhurt", false) and not game.player.unhurt():
+				next += 1   # (he's been hurt: the last of them stay home)
+				game.stats["waves spared"] = game.stats.get("waves spared", 0) + 1
 	if not queue.is_empty() and game.alive_enemies() < CROWD:
 		spawn_t -= delta
 		if spawn_t <= 0.0:
-			spawn_t = EVERY / maxf(1.0, _roads_in_queue())
 			_walk_in(queue.pop_front())
+			if not queue.is_empty():
+				spawn_t = float(queue[0][3]) / maxf(1.0, _roads_in_queue())
 
 
 ## Is this wave due (or, with some warning given, nearly)? By the clock, or by the
@@ -369,7 +388,7 @@ func _send_camp(g: String, c: Dictionary) -> void:
 				pool.append(e["kind"])
 	var entry := {"name": c["name"], "at": c["at"], "into": c["at"] + (_center() - c["at"]).normalized() * 40.0, "gang": g}
 	for i in c["count"]:
-		queue.append([entry, pool[rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else "bandido", []])
+		queue.append([entry, pool[rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else "bandido", [], EVERY])
 	spawn_t = 0.0
 	var gs: Dictionary = game.gangs[g]
 	gs["dug_in"] = false   # (new blood: they push again, and dig in again only after losing a third of the lot)
@@ -396,7 +415,8 @@ func _send(w: Dictionary) -> void:
 		var arms = gr.get("arms", w.get("arms", []))
 		if arms is String:
 			arms = arms_sets[arms]
-		lines.append(kinds.map(func(k): return [entries[gr["from"]], k, arms]))
+		var every := float(w.get("every", EVERY))
+		lines.append(kinds.map(func(k): return [entries[gr["from"]], k, arms, every]))
 	var longest := 0
 	for l in lines:
 		longest = maxi(longest, l.size())

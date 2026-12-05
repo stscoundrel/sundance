@@ -522,6 +522,11 @@ func _drag(delta: float, input: Vector2) -> void:
 
 # ------------------------------------------------------------------ bandages
 
+## Whole: not a scratch on him, not bleeding, not limping.
+func unhurt() -> bool:
+	return hp >= max_hp and limp_t <= 0.0 and not bleeding and not down
+
+
 ## Worth it (he's hurt, limping or bleeding) and he has one: down he gets.
 func start_bandage() -> bool:
 	if bandage_t >= 0.0 or not alive or knife_t >= 0.0:

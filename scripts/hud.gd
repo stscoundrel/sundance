@@ -539,7 +539,7 @@ func status_lines() -> Array:
 	if d:
 		var t := d.next_in()
 		if t >= 0.0:
-			var left: int = d.waves.size() - d.next
+			var left: int = d.bands_left()
 			out.append(["MORE COMING  %d:%02d     %d %s LEFT" % [int(t) / 60, int(t) % 60, left, "BAND" if left == 1 else "BANDS"],
 				Color(1, 0.8, 0.45) if not d.warned_from().is_empty() else Color(INK, 0.8)])
 		for line in d.help_coming():

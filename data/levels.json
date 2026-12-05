@@ -2,8 +2,8 @@
  "_doc": "The levels the picker offers, in order. 'map' is a town file (tools/make_town.py writes San Miguel's). With 'count', the gang is shuffled: that many bandits on the map's guard posts, the count itself the seed (the same count, the same town), the gang's mix kept from the map's own. Without it, the map's hand-placed gang. 'hidden' ones are for the tests. 'budget': the points the stranger spends on the loadout screen (guns and kit; 12 if none: a good gun in each slot, or the Walker for the Colt and a bandage), by what the town asks of him: Paso Esperanza's open fight the most, Silencio's two gangs (tricks, not firepower) the fewest. 'dynamite': the sticks he has when a test skips the loadout screen. 'hanging': a man on the map's gallows, dropped 'at' seconds in unless the stranger stops it (see scripts/hanging.gd). 'captive': a man tied to a pole (its corner, tiles), stood over by the garrison man placed nearest 'guard', who counts 'count' seconds from the first shot before he shoots him (see scripts/captive.gd). 'stranger': his clothes for the level ({slot: [r, g, b]}, over enemies.json's player palette; painted by the shader, no re-bake). 'brief': what the stranger's told before he rides in: 'job', the level's goal in a plain line (the briefing's and the Esc menu's), 'story', who's paying him this time (the briefing card's opening, before the guns), 'who', the briefing's rows ('kinds': bandit or townsfolk types, a still of each; 'name'; 'line'), and 'cast', who he's up against, under the town's name on the briefing ('%d' for how many; without it, so many bandits, or Silencio's two gangs).",
  "arms": {
   "_doc": "Guns a wave can hand its men instead of their own ('arms' on a wave or one of its groups, by name; [] for their own): loadout options, as in enemies.json.",
-  "rabble": [{"guns": ["navy"], "weight": 3, "range": [60, 170], "champion": 0.12},
-             {"guns": ["pistola"], "weight": 2, "range": [50, 150], "champion": 0.12},
+  "rabble": [{"guns": ["navy"], "weight": 1, "range": [60, 170], "champion": 0.06},
+             {"guns": ["pistola"], "weight": 3, "range": [50, 150], "champion": 0.06},
              {"guns": ["pistola", "pistola"], "weight": 1, "range": [50, 150], "draw_sidearm": 1.0}]
  },
  "levels": [
@@ -22,12 +22,12 @@
    "waves": [{"at": 60, "groups": [{"from": "north road", "count": 4}, {"from": "east road", "count": 2}]},
              {"at": 90, "groups": [{"from": "south road", "count": 8}]},
              {"at": 120, "groups": [{"from": "cemetery", "count": 4}, {"from": "west road", "count": 3}]},
-             {"at": 150, "groups": [{"from": "east road", "count": 10}]},
-             {"at": 180, "groups": [{"from": "north road", "count": 5}, {"from": "cemetery", "count": 3}]},
-             {"at": 255, "rally": true, "arms": "rabble",
+             {"at": 160, "groups": [{"from": "east road", "count": 8}]},
+             {"at": 205, "groups": [{"from": "north road", "count": 5}, {"from": "cemetery", "count": 3}]},
+             {"at": 290, "rally": true, "arms": "rabble", "every": 2.5,
               "groups": [{"from": "east road", "count": 6}, {"from": "north road", "count": 6},
                          {"from": "north road", "kinds": ["coronel"], "arms": []}]},
-             {"at": 285, "arms": "rabble",
+             {"at": 335, "arms": "rabble", "every": 2.5, "if_unhurt": true,
               "groups": [{"from": "west road", "count": 5}, {"from": "south road", "count": 5}, {"from": "cemetery", "count": 2}]}]},
   {"id": "train", "music": "train", "action": true, "stranger": {"coat": [82, 78, 74], "shirt": [196, 190, 176], "trousers": [56, 52, 50], "boots": [34, 26, 22], "hat": [34, 32, 32], "band": [70, 66, 62], "skin": [188, 134, 98], "hair": [110, 106, 100]}, "name": "Paso Esperanza", "map": "res://data/train.json", "note": "Hold off the army while the revolution loads the train.", "brief": {"cast": "The army on its way", "job": "Protect the carriers until the train is unloaded, then leave on the last wagon. The federales want the guns back.", "story": "The federales never paid for Cruz Verde. The revolution pays in gold: they've stopped a train full of the army's rifles, and need a gun to cover the unloading.", "who": [{"kinds": ["cargador", "cargadora"], "name": "The carriers", "line": "Unarmed and slow under a load. Lose them all and the job's lost."}, {"kinds": ["comandante"], "name": "The comandante", "line": "Your employer. He keeps them working and won't take cover for anyone."}, {"kinds": ["soldado", "rural"], "name": "The federales", "line": "They still owe you for Cruz Verde. Today they've come for their guns."}]}, "budget": 18,
    "line": {"who": "stranger", "at": 2.5, "text": "Pintamos de rojo sol y cielo"},

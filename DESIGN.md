@@ -169,7 +169,8 @@ shot, then whoever's counting over him; the loading; Silencio's truce, shown alw
 ("THE TRUCE HOLDS", red once broken: in the chaos a one-time banner is easy to miss),
 with where the gold is on the same line (`Strongbox.status`: in the livery, in his
 arms to the horse, lying in the snow, a trapper taking it home); the next band, with
-how many are left ("MORE COMING 0:30     4 BANDS LEFT"); and help on its way
+how many are left ("MORE COMING 0:30     4 BANDS LEFT"; a band that only comes for a
+stranger who's whole counts only while he is, `Director.bands_left`); and help on its way
 ("HELP FOR THE FEDERALES 0:24", `Director.help_coming`). A man running for help
 has a red arrow on him, always ("RUNNER: BANDIDOS", `Director.runners`). The counts
 name who they are: REVOLUTIONARIES at Cruz Verde, MOURNERS at the funeral (the
@@ -349,19 +350,29 @@ them) at thirty, spread out so that a small place doesn't overrun him all at onc
 the fight. Kill the five outside without a shot and the quiet is noticed in the end:
 out they come, wary, to look. The title counts all fifteen; the bandit count only
 those he can see. The waves count from that first shot (`"waves_from": "first_shot"`),
-so none walks past him while he's still creeping about. Seven waves, 64 men (79 of
-the gang in all with the garrison): the first a minute after that shot (time enough
-to clear the fort), then every half minute a band of six to ten comes down one or two
-of the five roads (west, east, north, south, and through the cemetery), close
-together (a man every half second), so a gun at the gate can't pick off a whole band
-before the rest are in among the walls. After the fifth (three minutes in) there's a
-lull of 75 s, and word of it ("The enemy is rallying their troops outside the
-fort!", 20 s after the fifth: `"rally"` on the wave): time to bandage and scavenge.
-Then the last two, thirteen and twelve, half a minute apart: the scrapings, badly
-armed (a wave's `"arms"`, the "rabble" set in levels.json: Navies and single-shot
-horse pistols, some with a brace of them; he's no doubt badly hurt by then), a
-coronel at their head with his own Colt. A win is meant to be a narrow survival with
-the dead stacked everywhere. He rides in with a stick of dynamite here (the level's
+so none walks past him while he's still creeping about. Seven waves, 62 men (77 of
+the gang in all with the garrison), the seventh only for a man still whole: the
+first a minute after that shot (time enough to clear the fort), then every half
+minute a band of six to eight comes down one or two of the five roads (west, east,
+north, south, and through the cemetery), close together (a man every half second),
+so a gun at the gate can't pick off a whole band before the rest are in among the
+walls. From the fourth the breaks grow (40 s, then 45 s): the end is where he has to
+get down and bind a wound (ten seconds on his knees), and where the men stacked up
+on him while he did. After the fifth (205 s in) there's a lull of 85 s, and word of
+it ("The enemy is rallying their troops outside the fort!", 20 s after the fifth:
+`"rally"` on the wave): time to bandage and scavenge. Then the scrapings, badly armed
+(a wave's `"arms"`, the "rabble" set in levels.json: mostly single-shot horse pistols,
+some a brace of them, a few Navies) and straggling in, not marching (`"every"`: 2.5 s
+between men off a road, not the band's half second), so a man can hold a door
+against them: twelve, and a coronel at their head with his own Colt. The seventh,
+twelve more 45 s later, is only for a stranger who's having it too easy
+(`"if_unhurt"`: when the sixth walks in, it's coming only if he's whole, no wound, no
+bleeding, no limp; else the sixth was the last, and the count of bands under the
+countdown only ever counted it while he was whole). The user's call (2026-12-05),
+after a playtester found it very hard: the fight should ease off where a man needs a
+breather, not pile on. The time between does it: the last two still come at full
+strength. A win is still meant to be a survival with the dead stacked
+everywhere. He rides in with a stick of dynamite here (the level's
 `"dynamite"`), for the choke points at the gates; he can carry no more than one. No more than 40 of the gang are about at once
 (the frame time: past that the rest wait out on the road for room). There's no posse
 here at all (`"posse": false` in the map): it's a fort, not a town to get lost in,
@@ -1379,7 +1390,7 @@ slung beside the sidearm, and the stranger can take one up for his shotgun slot.
   revolucionario 0.25, soldadera 0.2), on its own dice (`Enemy.champion_rng`), so the
   rest of a seeded fight stays as it was. Never a man caught indoors
   (`pistols_only`), nor one passing as townsfolk. A wave's arms option can carry its
-  own chance: the rabble's is 0.12, rarer than their Navies and horse pistols.
+  own chance: the rabble's is 0.06, rarer than their horse pistols and Navies.
   `tests/test_champion.gd`.
 
 ### Remington Rolling Block carbine, cut down — single shot, on the Sharps' .50 rounds
