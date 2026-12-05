@@ -1218,7 +1218,9 @@ card shows it at. The cards all stand as tall as the longest list needs, so a ne
 the kit and "ride in" down rather than slipping under them; `tests/test_cards.gd` checks every gun's name, price and
 blurb fit its card and the whole screen fits the page. 1 2 3
 or a click on a card goes on through its guns and then none; a click on a gun's
-name takes it, or puts it back. Enter or "ride in". The choice is kept across
+name takes it, or puts it back. Enter or "ride in" (the mouse button that clicks it is
+the trigger's too, so his guns stay quiet until it comes up: `Player.menu_click`,
+`tests/test_ride_click.gd`). The choice is kept across
 restarts. He rides in with those and their cartridges (`Player.RESERVE`; guns
 sharing powder and ball add theirs to the one belt). Cartridges for a gun he hasn't
 got still go in his belt, ready for when he finds one. Three small slots over the

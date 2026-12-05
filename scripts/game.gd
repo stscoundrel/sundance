@@ -1165,6 +1165,7 @@ func _ride_in() -> void:
 	start_guns = picked.duplicate()
 	start_kit = kit.filter(func(k): return k in kit_offered())
 	kit_chosen = true
+	player.menu_click = true   # (a click on RIDE IN is the trigger's button too: it isn't his first shot)
 	begin()
 
 

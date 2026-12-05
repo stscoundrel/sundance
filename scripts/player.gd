@@ -71,6 +71,10 @@ const PESO_MIN := 30.0
 const PESO_MAX := 170.0
 const PESO_FLICK := 0.15     # s from the flick to the coin leaving his hand
 
+## The mouse button that clicked RIDE IN is still down: it's the trigger's button too,
+## but not a shot (Godot won't let go of a held button for us). Until it comes up the
+## guns stay quiet.
+var menu_click := false
 var weapons := {}               # slot -> the gun in it (or the one he'd ride in with, if empty)
 var owned: Array[String] = []   # the slots he has a gun in, in ORDER
 var belt := {}                  # spare rounds, by Weapon.ammo()
@@ -144,6 +148,8 @@ func setup(g: Node, pos: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	shout_t = maxf(0.0, shout_t - delta)
+	if menu_click and not Input.is_action_pressed("fire") and not Input.is_action_pressed("alt"):
+		menu_click = false
 	if not alive:
 		if dying():
 			update_anim(delta)
@@ -298,7 +304,7 @@ func _handle_actions() -> void:
 	for i in 3:
 		if Input.is_action_just_pressed("weapon_%d" % (i + 1)):
 			switch_to(ORDER[i])
-	if switch_t > 0.0:
+	if switch_t > 0.0 or menu_click:
 		return
 	if Input.is_action_just_pressed("fire"):
 		weapon.trigger()
