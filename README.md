@@ -325,7 +325,17 @@ then `godot --headless --path . --export-release macOS build/macos/Sundance.zip`
 
 The `Web` preset exports the game for the browser without threads, so any static host
 serves it (no special headers): `index.html`, a 40 MB `index.wasm` (10 MB gzipped) and the
-game in a 185 MB `index.pck` (118 MB gzipped). It isn't published anywhere yet.
+game in a 185 MB `index.pck` (118 MB gzipped).
+
+`.github/workflows/pages.yml` puts it on GitHub Pages (https://stscoundrel.github.io/sundance/)
+when a release is published, so the browser game is always the latest release; Actions >
+Pages > Run workflow puts up main as it stands. The build goes from the runner straight to
+Pages, never into the repository, so git's 100 MB file limit never meets the `.pck`
+(Pages takes sites up to 1 GB). Two settings, once, by hand: Settings > Pages > Source:
+GitHub Actions, and for releases (they run on their tag, and Pages deploys only from main
+at first) a tag rule `v*` under Settings > Environments > github-pages. Pages has a soft
+bandwidth limit of 100 GB a month: about 500 first visits at ~200 MB each (a browser
+may keep them for a second visit: not yet checked).
 
 ```bash
 godot --headless --path . --export-release Web build/web/index.html

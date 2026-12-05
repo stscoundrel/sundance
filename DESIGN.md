@@ -2747,6 +2747,8 @@ seconds. A body dragged away leaves it behind.
   every town comes up within the same memory as on the desktop (0.8-1.7 GB), San Miguel's
   first in about 5 s, and plays at 47-60 fps (the funeral lowest). Known gaps: the HUD's
   SystemFont isn't there in a browser (it falls back to Godot's own), quitting does
-  nothing, Esc in full screen is the browser's before it's the game's, and one 185 MB
-  `index.pck` is over what a GitHub repository takes as a single file. `web.yml` exports it
-  on pull requests and `tools/web_smoke.py` rides into each town in headless Chromium.
+  nothing, and Esc in full screen is the browser's before it's the game's. `web.yml`
+  exports it on pull requests and `tools/web_smoke.py` rides into each town in headless
+  Chromium; `pages.yml` deploys it to GitHub Pages on each release, straight from the
+  runner, so the 185 MB `index.pck` (over git's 100 MB file limit) never goes into the
+  repository.
