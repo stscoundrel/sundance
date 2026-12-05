@@ -48,6 +48,7 @@ count say where it stands.
 | Tab (hold) | arrows to what the town asks of you |
 | Esc | back a step; in town, the menu (paused): resume, the keys, start over, another town, leave |
 | Enter | after a win, on to the next town; after a loss, the same town again; after the funeral (broken out or buried), the end credits, a card at a time |
+| Alt+Enter, F11 (Mac: also Cmd+Ctrl+F) | full screen, or back to a window; kept for next time |
 
 The Esc menu's THE KEYS shows the same list in the game, with what E does in that town.
 
@@ -191,6 +192,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_defeat.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_hints.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_goals.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_menu.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_fullscreen.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_hanging.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_captive.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_yard.gd

@@ -77,6 +77,14 @@ func show_message(m: String, s: String, h := "", w := PackedStringArray()) -> vo
 	msg_t = 0.0
 
 
+## Alt+Enter (or F11, Cmd+Ctrl+F) goes full screen or back, from anywhere, paused or
+## not: heard here first, so the Enter in it never rides in, restarts or picks a town.
+func _input(event: InputEvent) -> void:
+	if Screen.is_toggle(event):
+		Screen.toggle()
+		get_viewport().set_input_as_handled()
+
+
 ## While Esc's menu is up the game is paused and hears nothing: its keys come here
 ## (this layer runs on) and go back to it.
 func _unhandled_input(event: InputEvent) -> void:

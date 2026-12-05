@@ -216,6 +216,11 @@
       [
        "restart"
       ]
+     ],
+     [
+      "Alt+Enter",
+      "full screen, or back to a window",
+      []
      ]
     ]
    }
