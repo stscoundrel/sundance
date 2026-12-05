@@ -1,0 +1,113 @@
+# Puts the web build on GitHub Pages (https://stscoundrel.github.io/sundance/) whenever a
+# release is published, beside the desktop downloads release.yml makes, so the browser game
+# is always the latest release. Run it by hand (Actions > Pages > Run workflow) to put up
+# main as it stands. The build goes from the runner straight to Pages, never into the
+# repository, so the 185 MB index.pck is under Pages' 1 GB site limit but never meets
+# git's 100 MB one.
+# Once, by hand: Settings > Pages > Source: GitHub Actions. Pages deploys only from main
+# at first; for a release (which runs on its tag) add a tag rule `v*` under Settings >
+# Environments > github-pages > Deployment branches and tags.
+name: Pages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and a newer release doesn't cut short one already going up.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.7.2   # keep with ci.yml, web.yml and release.yml
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same caches as web.yml's: the editor, and only the web template.
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-editor
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+
+      - name: Cache the web template
+        id: web-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-web
+
+      - name: Download the web template
+        if: steps.web-cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz templates/web_nothreads_release.zip templates/version.txt && rm templates.tpz
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest" && mv templates/* "$dest/"
+
+      - name: Put Godot on the path
+        run: echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      # As release.yml does: the version shows in the title card's corner, so a report
+      # from the browser says which build it came from.
+      - name: Stamp the version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            tag="${{ github.event.release.tag_name }}"
+            version="${tag#v}"
+          else
+            version="0.0.0-dev.${GITHUB_SHA::7}"
+          fi
+          sed -i "/^config\/name=/a config/version=\"$version\"" project.godot
+          grep -n "config/version" project.godot
+
+      - name: Import assets
+        timeout-minutes: 10
+        run: godot --headless --path . --import
+
+      - name: Export for the web
+        timeout-minutes: 5
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          # Godot can exit 0 even when an export fails: make sure the build is there.
+          ls -l build/web/index.html build/web/index.pck build/web/index.wasm
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write      # to deploy to Pages
+      id-token: write   # to prove the deploy comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

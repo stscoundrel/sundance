@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: 4.7.2   # keep with ci.yml and release.yml
+  GODOT_VERSION: 4.7.2   # keep with ci.yml, pages.yml and release.yml
 
 jobs:
   smoke:
