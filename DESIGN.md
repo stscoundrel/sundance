@@ -5,14 +5,26 @@ a gang of bandits. Built in Godot 4.
 
 ## Inspiration
 
+The films:
+
 - **Sergio Leone** — the stare-down, extreme close-ups of eyes, bleached skies,
   long dusters, wide-brimmed hats, ponchos, cigarillos, the church bell.
 - **Sergio Corbucci** — mud, grime and brutality. Bleak frontier towns, coffins,
   gangs marked by red scarves, short merciless gunfights.
 - **Sergio Sollima** — the Mexican border, revolutionaries and bounty hunters,
   bandoliers, sombreros, sun-baked adobe.
+
+The games (the end credits thank the films and the music; the games are named here):
+
 - **Commandos / Desperados (90s–early 2000s)** — 2:1 isometric pixel art,
   visible enemy vision cones, stealth into firefight.
+- **Outlaws (LucasArts, 1997)** — a western shooter played like a spaghetti western,
+  with a score to match. Guns of the period, loaded a round at a time.
+- **Hidden & Dangerous (1999, 2003)** — behind the lines with the real guns of the
+  day. One or two hits kill, either way: go quiet, or go loud and live with it.
+- **Assault Trooper (Juha Kauppinen, 1997)** — an isometric action classic of the 90s
+  Finnish game scene, a shareware DOS game: choose the mission, kit out your
+  mercenaries, kill every enemy. Sundance's loop is the same: a town, the guns, the gang.
 
 ## Core loop (v1)
 
