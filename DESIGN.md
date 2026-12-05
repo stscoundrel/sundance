@@ -436,7 +436,9 @@ front runs on west, under the engine's nose and across the torn-up line, to a po
 on the revolution's side looking up the west of the train at the cargo, for those
 who get past the train after it; and a post of crates and sandbags by the tender
 looks north up the cars' east side. Three sticks of dynamite lie about it (the
-map's `"pickups"`: one on him at a time, as ever), one in the west pocket. The
+map's `"pickups"`: one on him at a time, as ever), one in the west pocket, and two
+more on the far side for the fall-back: by the bags along the engine and in the lee
+of the second boxcar, with a bandage at the tender corner. The
 telegraph runs down the west side, cut either side of the pole they felled. Once the
 gun's done, there's somewhere to fall back to: the corner where the tender meets the
 engine's cab on the train's far side, bags to its north and west (the way the
@@ -445,7 +447,11 @@ along the back of the front, under the engine's nose and up her far flank, the
 engine between him and the army all the way. Halfway there, along the engine's far
 flank by the cut telegraph pole, there's a smaller place to stop and shoot from: a
 run of bags facing west and sacks off its north end, for the men coming round the
-train either way, down the cars or round her nose. The
+train either way, down the cars or round her nose. Past that, the ground out to
+the wagons is open but not bare: two loose lines of rocks and dropped loads across
+it (a big boulder about halfway, with a bandage behind it, then smaller things
+near the wagons), so a man falling back to the last wagon can stop and turn on the
+ones coming round after him. The
 train's dead lie where they fell (the map's `"dead"`, `scripts/corpse.gd`: a body
 template and palette, drawn from the last frame of a death, a pool under it;
 scenery, nothing to hit, haul or bury), twenty of them, so it reads as a battlefield:
@@ -504,8 +510,8 @@ the wagon, and the loss.
 **The army** (see "The federal army" under Bandit types). The count names them
 ("FEDERALES 9": the map's `"foe_count"`, and `"foes"` for the banners). A first
 company comes 25 s in, by the clock; after that each comes with the loading (a
-wave's `"loads"`: at 6, 12, 18, 24, 30 and 35 loads in, and a last push at 40, while
-the stranger runs for the wagon), word of it two loads before: the quicker the arms
+wave's `"loads"`: at 6, 12, 18, 24, 30 and 35 loads in, and a last push at 37, so
+that he meets it from the train and not on the open ground running for the wagon), word of it two loads before: the quicker the arms
 go, the sooner the army's on them. They come by the east road, the north-east, the
 east scrub (the east edge, south of the road), the south-east (the map's corner,
 straight at the gun on the diagonal, past a few low things far out), the south and up
@@ -571,14 +577,18 @@ off, and neither does a stick of the army's. Each shows as a faint patch of turn
 sand, the wire to it half buried in dashes, both gone when it goes up. Once: the
 handle stays down. With the last one gone, every man of the army on the map (not
 only those he can see: a blast like that, they think the whole train's going up)
-falls back the way he came, running, for 4.5 to 5.5 s (a `"flee"` with no news to
+falls back the way he came, running, for 9 to 11 s (a `"flee"` with no news to
 bear), the nearest few shouting it ("¡El tren! ¡Va a volar!", "¡Minas!"); three
-levas in ten keep running and desert. Then they come on again; the gun's fright
-can't take them for a while after. Companies still on the road haven't seen it. Its
+levas in ten keep running and desert. At the end of the run each man gets down
+behind the nearest cover for 3 to 5 s more (`Enemy.regrouping`: a `"hide"` on the
+mines' dice), a good fifteen seconds' grace in all, time to get off the front and
+round to the far side. Then they come on again; the gun's fright can't take them for
+a while after. Companies still on the road haven't seen it. Its
 own dice (`Minefield.rng`). `tests/test_mines.gd` checks the layout and the reach,
 the prompt, a stick on a charge, the ripple's order, the men on it killed, the
 stranger, gun and breastwork untouched, the army's cover not, the rout reaching men
-off his screen and their coming on again, and that it's spent.
+off his screen, their getting down after it and coming on again (not before the
+run and the wait are out), and that it's spent.
 
 **Silencio** (the fourth level, in the making: an homage to Corbucci's *The Great
 Silence*, an original place in its spirit). A mountain town snowed in for the
