@@ -2765,7 +2765,10 @@ seconds. A body dragged away leaves it behind.
   the browser's own samples, but the score is Godot's layered and interactive streams,
   which only Godot's mixer plays, on the game's one thread; a slow frame starved it and
   the music came out rough. It has a 100 ms buffer on the web (`output_latency.web`),
-  which delays nothing but the music. Known gaps: the HUD's
+  which delays nothing but the music. Asking for the Radeon instead (WebGL's
+  `powerPreference: "high-performance"`) does get it, but the funeral ran at half the
+  frame rate there, in headless Chromium and in the player's Chrome alike: the frames are
+  still copied to the Intel chip that drives the screen. So the page doesn't ask. Known gaps: the HUD's
   SystemFont isn't there in a browser (it falls back to Godot's own), quitting does
   nothing, and Esc in full screen is the browser's before it's the game's. `web.yml`
   exports it on pull requests and `tools/web_smoke.py` rides into each town in headless
