@@ -1930,6 +1930,16 @@ carried, which you collect by walking over them.
   The stranger's portrait in the HUD's corner is painted the same way
   (`paint_portrait` in the `ui` step): head and shoulders against a dusk sky, the
   flat brim's shadow taking his eyes, stubble, the cigar, the duster and bandolier.
+- The game's face outside the game, baked by the `ui` step into `assets/brand/`: the icon
+  (`paint_icon`: the stranger's hat and shoulders black against a banded setting sun on a
+  dusk-red tile, drawn at 4x and scaled down so the hat still reads at a browser tab's
+  16 px) is `config/icon`, so it's the window's, the Mac app's and the browser tab's; the
+  splash (`paint_splash`: the eyes close-up across the top, the title card's SUNDANCE and
+  its last line, the stranger small against the sun going down) is the boot splash, shown
+  hard-edged on the title's dark brown while a desktop build starts and while the browser
+  loads. The web page itself takes the same brown and a gold-to-rust progress bar (the Web
+  preset's `head_include`). The Windows exe keeps Godot's icon: changing it needs rcedit on
+  the runner (`application/modify_resources`).
 - The stranger dresses for the place. His usual colours are enemies.json's
   `player` palette, a dust-brown duster (San Miguel, and any level that says
   nothing); a level may give its own (`"stranger"` in levels.json, slot by slot over

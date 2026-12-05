@@ -821,6 +821,111 @@ def gen_ui(meta):
     region[mask] = np.dstack([col.astype(np.uint8), np.full((h, w), 255, np.uint8)])[mask]
     meta["ui"]["title"] = save(out, "sprites/ui/title.png")
 
+    # the game's face outside the game: the icon (the window, the dock, the browser's tab)
+    # and the splash shown while it loads; project.godot points at both
+    save(paint_icon(), "brand/icon.png")
+    save(paint_splash(out), "brand/splash.png")
+
+
+DUSK = (20, 14, 10)        # the title card's ground, the browser page's while it loads
+GOLD = (236, 196, 88)      # the title's top colour...
+RUST = (200, 60, 30)       # ...and its bottom one
+SHADOW = (16, 10, 8)       # the stranger against the sun
+
+
+def _sunset_disc(d, cx, cy, r, bands):
+    """The sun going down, gold at the top and rust at the foot, cut by the dark bars
+    of a spaghetti-western sky. Drawn row by row so the gradient stays in bands."""
+    for y in range(int(cy - r), int(cy + r) + 1):
+        dy = y - cy
+        half = math.sqrt(max(0.0, r * r - dy * dy))
+        t = (y - (cy - r)) / (2 * r)
+        col = tuple(int(GOLD[i] * (1 - t) + RUST[i] * t) for i in range(3))
+        if any(a <= t < b for a, b in bands):
+            continue
+        d.line([(cx - half, y), (cx + half, y)], fill=col)
+
+
+def _stranger(d, s, x, y, full=False):
+    """The stranger in black at scale s with his feet (full) or his chest (bust) at x, y:
+    the flat wide brim and the dented crown are what read at sixteen pixels."""
+    if full:   # standing, the poncho to his knees, legs apart
+        d.polygon([(x - 7 * s, y), (x - 4 * s, y - 14 * s), (x - 1 * s, y - 14 * s), (x - 3 * s, y)], fill=SHADOW)
+        d.polygon([(x + 7 * s, y), (x + 4 * s, y - 14 * s), (x + 1 * s, y - 14 * s), (x + 3 * s, y)], fill=SHADOW)
+        d.polygon([(x - 11 * s, y - 13 * s), (x + 11 * s, y - 13 * s), (x + 5 * s, y - 31 * s), (x - 5 * s, y - 31 * s)], fill=SHADOW)
+        top = y - 31 * s
+    else:      # a bust: shoulders under the poncho, filling the bottom of the icon
+        d.polygon([(x - 44 * s, y), (x + 44 * s, y), (x + 30 * s, y - 22 * s), (x + 8 * s, y - 30 * s),
+                   (x - 8 * s, y - 30 * s), (x - 30 * s, y - 22 * s)], fill=SHADOW)
+        top = y - 30 * s
+        s *= 2.1   # the hat big over the sun: it's the hat that says who it is
+    d.rectangle([x - 2 * s, top - 3 * s, x + 2 * s, top + 1], fill=SHADOW)      # neck
+    d.ellipse([x - 4 * s, top - 11 * s, x + 4 * s, top - 2 * s], fill=SHADOW)   # head
+    brim = top - 9 * s
+    d.ellipse([x - 13 * s, brim - 1.6 * s, x + 13 * s, brim + 1.6 * s], fill=SHADOW)
+    d.polygon([(x - 6 * s, brim), (x + 6 * s, brim), (x + 4.5 * s, brim - 6 * s), (x + 1 * s, brim - 5 * s),
+               (x - 1 * s, brim - 6 * s), (x - 4.5 * s, brim - 6 * s)], fill=SHADOW)
+
+
+def paint_icon():
+    """The stranger's hat and shoulders against a setting sun, on a dusk-red tile. Drawn
+    at four times its 256 px and scaled down, so it's clean at a browser tab's 16."""
+    K, N = 4, 256
+    W = N * K
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    sky = Image.new("RGBA", (W, W))
+    sd = ImageDraw.Draw(sky)
+    for y in range(W):   # dusk: blood red above, the sun's own rust low down
+        t = y / W
+        sd.line([(0, y), (W, y)], fill=(int(70 + 90 * t), int(14 + 26 * t), int(10 + 10 * t), 255))
+    _sunset_disc(sd, W / 2, W * 0.47, W * 0.33, [(0.56, 0.6), (0.68, 0.73), (0.8, 0.86)])
+    sd.rectangle([0, int(W * 0.84), W, W], fill=DUSK + (255,))
+    _stranger(sd, W / 90, W / 2, W, full=False)
+    mask = Image.new("L", (W, W), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, W - 1], radius=int(W * 0.18), fill=255)
+    img.paste(sky, (0, 0), mask)
+    return img.resize((N, N), Image.LANCZOS)
+
+
+def paint_splash(title):
+    """What shows while the game loads (the browser's page, a desktop build's first
+    moment): the stranger's eyes in close-up across the top, as the duel shows them, the
+    title card's own SUNDANCE and its last line under them, and him small and black
+    against the sun going down. 1280x720, the HUD's 2x pixels, hard edges, scaled up whole
+    to fill the window."""
+    W, H = 640 * UI_PIX, 360 * UI_PIX
+    img = Image.new("RGBA", (W, H), DUSK + (255,))
+    d = ImageDraw.Draw(img)
+    horizon = int(H * 0.86)
+    _sunset_disc(d, W / 2, horizon, 66 * UI_PIX, [(0.36, 0.4), (0.46, 0.51)])
+    d.rectangle([0, horizon, W, H], fill=DUSK + (255,))
+    d.line([(0, horizon), (W, horizon)], fill=(70, 14, 10), width=UI_PIX)
+    _stranger(d, UI_PIX * 1.2, W // 2, horizon, full=True)
+    eyes = Image.open(os.path.join(ASSETS, "sprites/ui/eyes.png")).convert("RGBA")
+    eyes = eyes.resize((W, eyes.height * W // eyes.width), Image.NEAREST)
+    img.alpha_composite(eyes, (0, int(H * 0.05)))
+    tw, th = title.shape[1], title.shape[0]
+    ty = int(H * 0.05) + eyes.height + 10 * UI_PIX
+    img.alpha_composite(Image.fromarray(title), ((W - tw) // 2, ty))
+
+    def face(size, bold):
+        for idx in range(6):
+            try:
+                f = ImageFont.truetype("/System/Library/Fonts/Supplemental/Rockwell.ttc", size, index=idx)
+            except Exception:
+                break
+            name = " ".join(f.getname())
+            if ("Bold" in name) == bold and "Italic" not in name:
+                return f
+        return ImageFont.load_default(size)
+
+    ink = (237, 219, 178)
+    d.fontmode = "1"
+    text = "One stranger. Five towns. Whoever pays."
+    f = face(12 * UI_PIX, False)
+    d.text(((W - d.textlength(text, font=f)) / 2, ty + th + 8 * UI_PIX), text, font=f, fill=ink)
+    return img
+
 
 # ---------------------------------------------------------------- sound
 
