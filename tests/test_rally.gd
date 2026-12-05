@@ -1,8 +1,11 @@
 extends SceneTree
 ## Cruz Verde's later fight, and what helps the stranger through it:
-##   waves    - seven waves; the sixth comes after a lull, announced ("rallying their
-##              troops outside the fort"), and the last two walk in badly armed: Navies
-##              and single-shot horse pistols (a coronel at their head with his own).
+##   waves    - seven waves, further apart from the fourth; the sixth comes after a
+##              lull, announced ("rallying their troops outside the fort"), and the
+##              last two straggle in badly armed: mostly single-shot horse pistols, a
+##              few Navies (a coronel at their head with his own). The seventh is only
+##              for a stranger still whole when the sixth walks in: hurt, and the
+##              sixth is the last (and the count of bands says so).
 ##   pickups  - a bandage or a stick of dynamite lying in the dirt is his for walking
 ##              over it, one of each at a time (a second stays lying there); the dead
 ##              leave them now and then.
@@ -69,6 +72,9 @@ func _process(delta: float) -> bool:
 func _waves() -> void:
 	step = "waves"
 	check(d.waves.size() == 7, "%d waves" % d.waves.size())
+	for i in range(4, 7):
+		var gap := float(d.waves[i]["at"]) - float(d.waves[i - 1]["at"])
+		check(gap >= 40.0, "wave %d only %.0f s after the one before" % [i + 1, gap])
 	var total := 15
 	for w in d.waves:
 		for gr in w["groups"]:
@@ -95,8 +101,65 @@ func _waves() -> void:
 		else:
 			check(e.weapon.kind in ["navy", "pistola"], "a %s came with a %s" % [e.kind, e.weapon.kind])
 	print("  the sixth wave's guns: %s" % guns)
-	check(guns.get("pistola", 0) > 0, "no horse pistols")
+	check(guns.get("pistola", 0) > guns.get("navy", 0), "more Navies than horse pistols: %s" % [guns])
 	for e in game.enemies:
+		e.die(Vector2.RIGHT)
+	_stragglers()
+	_spared()
+
+
+## The rabble walk in a few at a time, not as a band: the sixth's thirteen take a while.
+func _stragglers() -> void:
+	step = "stragglers"
+	d.queue.clear()
+	d._send(d.waves[5])
+	var n: int = d.queue.size()
+	var came := 0
+	var took := 0.0
+	d.next = 7   # (no more waves meanwhile)
+	while not d.queue.is_empty() and took < 60.0:
+		var before: int = d.queue.size()
+		d._process(0.1)
+		took += 0.1
+		came += before - d.queue.size()
+	check(came == n, "%d of %d walked in" % [came, n])
+	check(took > 8.0, "the sixth's %d walked in in %.1f s: a band, not stragglers" % [n, took])
+	var band := 0.0
+	d._send(d.waves[1])   # (a band, for comparison: eight down the south road)
+	while not d.queue.is_empty() and band < 60.0:
+		d._process(0.1)
+		band += 0.1
+	check(band < took / 2.0, "the second wave's band (%.1f s) no quicker than the stragglers (%.1f s)" % [band, took])
+	print("  stragglers: %d in %.1f s; a band of eight in %.1f s" % [n, took, band])
+
+
+## The seventh comes for a whole man, not for a hurt one (the stragglers still about,
+## so the fight's still on).
+func _spared() -> void:
+	step = "spared"
+	var p: Player = game.player
+	for hurt in [false, true]:
+		p.max_hp = 6
+		p.hp = 4 if hurt else 6
+		p.bleeding = false
+		p.limp_t = 0.0
+		d.next = 5
+		d.queue.clear()
+		d.clock = float(d.waves[5]["at"]) - 1.0
+		check(d.bands_left() == (1 if hurt else 2), "%s, %d bands left on the count" % ["hurt" if hurt else "whole", d.bands_left()])
+		d._process(1.5)
+		if hurt:
+			check(d.next == 7, "hurt, and the seventh still to come (next %d)" % d.next)
+			check(d.next_in() < 0.0, "hurt, and a countdown to a wave that isn't coming")
+		else:
+			check(d.next == 6, "whole, and the seventh not coming (next %d)" % d.next)
+			check(d.next_in() > 30.0, "whole: the seventh should be a while off (%.0f s)" % d.next_in())
+	check(game.stats.get("waves spared", 0) == 1, "%d waves spared" % game.stats.get("waves spared", 0))
+	d.queue.clear()
+	d.next = 5   # (waves still to come: the town isn't won when the last man here falls)
+	p.hp = 100000
+	p.max_hp = 6
+	for e in game.enemies:   # (the stragglers kept the fight going till now)
 		e.die(Vector2.RIGHT)
 
 
@@ -105,6 +168,9 @@ func _plan() -> void:
 	queue = [
 		[0.3, func():
 			step = "pickups"
+			for n in game.world.get_children():
+				if n is Pickup:
+					n.free()   # (the dead's leavings, from above: not these)
 			p.bandages = 0
 			p.sticks = 0
 			game._drop_ammo("bandage", p.global_position + Vector2(30, 0))
@@ -129,10 +195,14 @@ func _plan() -> void:
 					lying += 1
 			check(lying == 2, "%d left lying (the second of each should be)" % lying)
 			# the dead leave them now and then
-			var left := 0
+			for n in game.world.get_children():
+				if n is Pickup:
+					n.free()   # (counted: now only the dead's below)
 			for i in 40:
 				var e: Enemy = game._add_enemy("revolucionario", Iso.to_screen(Vector2(40, 40)) + Vector2(i * 3, 0), PackedVector2Array(), 0.0)
-				e.die(Vector2.RIGHT)
+				e.die(Vector2.RIGHT)],
+		[0.1, func():   # (what they leave lands a moment after)
+			var left := 0
 			for n in game.world.get_children():
 				if n is Pickup and n.kind in ["bandage", "dynamite"]:
 					left += 1
