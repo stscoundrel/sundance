@@ -2660,6 +2660,15 @@ seconds. A body dragged away leaves it behind.
   bottom-right, the counts to the top middle. The menus and title sit in the middle,
   and the eyes close-up is letterboxed. The film grain is a HUD pixel big. Headless
   runs (the tests) set the window to 1280x720.
+- Full screen: Alt+Enter, F11, or on a Mac Cmd+Ctrl+F (the window's green button works
+  too), from any screen, paused or not (`scripts/screen.gd`). Borderless, not
+  exclusive: alt-tab stays quick and the screen keeps its resolution. The view fit above
+  takes care of the rest, so full screen sees no further than a maximised window. The
+  HUD hears the key first (`Hud._input`), so the Enter in Alt+Enter never rides in,
+  restarts or picks a town. The game opens maximised; the choice is kept in
+  `user://settings.json` and put to the window once a sitting, at the first town built
+  (tests keep nothing, unless one names a `settings_file`). On the keys page under
+  MENUS. `tests/test_fullscreen.gd`.
 - Nothing the bandits do depends on the window. The one rule that did is the machine
   gun's rout: it takes the men "the stranger can see". That is now the 1280x720 view
   round the middle of the screen, whatever the window, so a big monitor doesn't break

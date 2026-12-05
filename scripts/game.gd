@@ -269,6 +269,7 @@ var stats := {}   # counts of AI events ("orders covering fire", "panic shot"...
 
 func _ready() -> void:
 	built_from = Time.get_ticks_msec()
+	Screen.open()   # (full screen, if that's how he left it)
 	if not Engine.has_meta("fixed_seed"):   # tests seed the RNG themselves
 		randomize()
 		Shutter.rng.randomize()
