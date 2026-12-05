@@ -1,0 +1,112 @@
+# Checks that the web build still works: the game is exported for the browser (the
+# "Web" preset: no threads, so plain static hosting serves it) and tools/web_smoke.py
+# rides into every town in a headless Chromium, failing on a town that never comes up,
+# one over the video memory budget, a console error, frames that stop, or user:// not
+# reaching the browser's storage. The desktop suite (ci.yml) covers the game itself;
+# this covers what only a browser can get wrong.
+# Only pull requests that touch what goes into the build run it.
+name: Web
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "scenes/**"
+      - "shaders/**"
+      - "assets/**"
+      - "data/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "tools/web_smoke.py"
+      - "tools/web-requirements.txt"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2   # keep with ci.yml and release.yml
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30   # about 5 minutes on a Mac; software WebGL on the runner is slower
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same editor cache as ci.yml's.
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-editor
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+
+      # Only the web template without threads is kept from the 1.3 GB archive.
+      - name: Cache the web template
+        id: web-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-web
+
+      - name: Download the web template
+        if: steps.web-cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz templates/web_nothreads_release.zip templates/version.txt && rm templates.tpz
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest" && mv templates/* "$dest/"
+
+      - name: Put Godot on the path
+        run: echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      - name: Cache the import
+        uses: actions/cache@v6
+        with:
+          path: .godot/imported
+          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'project.godot') }}
+          restore-keys: import-${{ env.GODOT_VERSION }}-
+
+      - name: Import assets
+        timeout-minutes: 10
+        run: godot --headless --path . --import
+
+      - name: Export for the web
+        timeout-minutes: 5
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          ls -l build/web
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: tools/web-requirements.txt
+
+      - name: Install Playwright and its Chromium
+        run: |
+          pip install -q -r tools/web-requirements.txt
+          python -m playwright install --with-deps chromium-headless-shell
+
+      - name: Ride into every town
+        timeout-minutes: 20
+        run: python tools/web_smoke.py

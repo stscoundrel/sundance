@@ -2740,3 +2740,13 @@ seconds. A body dragged away leaves it behind.
   game's look.
   No test may run on: the runner stops one after five minutes or at its first script
   error, and the CI jobs and steps carry time limits of their own.
+- The web build (experimental, the `Web` preset): Godot's web export without threads, so a
+  static host like GitHub Pages serves it with no special headers. `user://` (hints, the
+  funeral's record, the screen setting) lives in the browser's IndexedDB; Godot copies it
+  there when a file is written. First tried in Chromium on an Intel Mac (Radeon 5300M):
+  every town comes up within the same memory as on the desktop (0.8-1.7 GB), San Miguel's
+  first in about 5 s, and plays at 47-60 fps (the funeral lowest). Known gaps: the HUD's
+  SystemFont isn't there in a browser (it falls back to Godot's own), quitting does
+  nothing, Esc in full screen is the browser's before it's the game's, and one 185 MB
+  `index.pck` is over what a GitHub repository takes as a single file. `web.yml` exports it
+  on pull requests and `tools/web_smoke.py` rides into each town in headless Chromium.

@@ -1,0 +1,3 @@
+# Only for the web smoke test (tools/web_smoke.py), not the asset bake: Playwright drives
+# a headless Chromium through the web build. Pinned like the bake's tools.
+playwright==1.65.3
