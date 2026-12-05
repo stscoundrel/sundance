@@ -325,7 +325,11 @@ then `godot --headless --path . --export-release macOS build/macos/Sundance.zip`
 
 The `Web` preset exports the game for the browser without threads, so any static host
 serves it (no special headers): `index.html`, a 40 MB `index.wasm` (10 MB gzipped) and the
-game in a 185 MB `index.pck` (118 MB gzipped).
+game in a 185 MB `index.pck` (118 MB gzipped). In a browser the game draws at the page's
+own size, not a Retina screen's double (`allow_hidpi.web=false`), and the browser scales
+it up with hard pixel edges (the preset's `head_include`); and the music, which Godot
+mixes itself on the one thread, has a 100 ms buffer (`output_latency.web`) so a slow
+frame doesn't crackle it.
 
 `.github/workflows/pages.yml` puts it on GitHub Pages (https://stscoundrel.github.io/sundance/)
 when a release is published, so the browser game is always the latest release; Actions >
