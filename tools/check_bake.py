@@ -1,7 +1,9 @@
 """Compares baked assets by what they draw and sound like, not their bytes: another
 encoder can pack the same pixels differently, and that's no change to the game. Called
-by tools/check_bake.sh after a bake; exits 1 if any sprite or sound differs, or any
-other baked file differs at all.
+by tools/check_bake.sh after a bake; exits 1 if any sprite or sound differs, any other
+baked file differs at all, or one is no longer baked. A file only the new bake writes is
+listed but passes: it's new art (an icon, a new gun), and a package bump, what the check
+is for, can only change what's baked, not add to it.
     check_bake.py                 # this checkout's fresh bake against what's committed
     check_bake.py BASE HERE       # two checkouts' fresh bakes against each other (each
                                   # wrote its files after its own assets/.bake_stamp)
@@ -44,17 +46,20 @@ def compare(path, old, new):
 def against_committed():
     status = subprocess.run(["git", "status", "--porcelain", "--", "assets"],
                             capture_output=True, text=True, check=True).stdout.splitlines()
-    differ = []
+    differ, new = [], []
     for line in status:
         code, path = line[:2], line[3:]
+        if code == "??":
+            new.append(path)
+            continue
         if code.strip() != "M":
-            differ.append(f"{path} ({'new' if code == '??' else 'gone'})")
+            differ.append(f"{path} (gone)")
             continue
         old = subprocess.run(["git", "show", "HEAD:" + path], capture_output=True, check=True).stdout
         d = compare(path, old, open(path, "rb").read())
         if d:
             differ.append(d)
-    return len(status), differ
+    return len(status), differ, new
 
 
 def baked(root):
@@ -71,23 +76,27 @@ def baked(root):
 
 def between(base, here):
     a, b = baked(base), baked(here)
-    differ = [f"{p} (only the {'base' if p in a else 'pull request'} bakes it)" for p in sorted(a ^ b)]
+    differ = [f"{p} (only the base bakes it)" for p in sorted(a - b)]
     for p in sorted(a & b):
         d = compare(p, open(os.path.join(base, p), "rb").read(), open(os.path.join(here, p), "rb").read())
         if d:
             differ.append(d)
-    return len(a | b), differ
+    return len(a | b), differ, sorted(b - a)
 
 
 def main():
     if len(sys.argv) == 3:
-        n, differ = between(sys.argv[1], sys.argv[2])
+        n, differ, new = between(sys.argv[1], sys.argv[2])
         what = "the base's bake"
     else:
-        n, differ = against_committed()
+        n, differ, new = against_committed()
         what = "what's committed"
-    if n - len(differ):
-        print(f"{n - len(differ)} files the same to the eye and ear")
+    if n - len(differ) - len(new):
+        print(f"{n - len(differ) - len(new)} files the same to the eye and ear")
+    if new:
+        print(f"{len(new)} new, which only this bake writes (new art passes):")
+        for p in new[:40]:
+            print("   ", p)
     if differ:
         print(f"The bake came out different from {what}:")
         for d in differ[:40]:

@@ -303,7 +303,8 @@ Every pull request into main runs `.github/workflows/ci.yml`: the test suite
 `test-logs` artifact, kept a week). One that touches `tools/` or `data/` also runs
 `.github/workflows/bake.yml`: the sample bake done twice on one runner, with the base's
 tools and packages and with the pull request's, and compared (`tools/check_bake.sh
---against`). A pull request that changes the art on purpose fails it, as expected. Beyond
+--against`). A pull request that changes the art on purpose fails it, as expected; new art,
+files only the pull request bakes (a new icon, a new gun), is listed but passes. Beyond
 the per-test limit, each step and job has a time limit of its own (the tests job 30
 minutes, the bake 20), so nothing that hangs holds a runner for long. Dependabot
 (`.github/dependabot.yml`) opens a grouped pull request each month for the workflows'

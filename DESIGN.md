@@ -2747,7 +2747,8 @@ seconds. A body dragged away leaves it behind.
   few edge pixels, and the atlas packer then shares different frames), so the runner's
   bake never matched the Mac's. The tools' packages are pinned so bakes repeat; Dependabot
   proposes newer ones monthly, and the bake check is what says whether one changes the
-  game's look.
+  game's look. A file only the pull request bakes is new art, listed but passing: a bump
+  can change what's baked, never add to it; one only the base bakes still fails.
   No test may run on: the runner stops one after five minutes or at its first script
   error, and the CI jobs and steps carry time limits of their own.
 - The web build (experimental, the `Web` preset): Godot's web export without threads, so a
