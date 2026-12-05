@@ -36,7 +36,7 @@ env:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 30   # about 5 minutes on a Mac; software WebGL on the runner is slower
+    timeout-minutes: 15   # about 3 minutes, the template download included
     steps:
       - uses: actions/checkout@v7
 
@@ -108,5 +108,5 @@ jobs:
           python -m playwright install --with-deps chromium-headless-shell
 
       - name: Ride into every town
-        timeout-minutes: 20
+        timeout-minutes: 10   # about 90 s: each town up in 2-4 s, then 10 s in town
         run: python tools/web_smoke.py
