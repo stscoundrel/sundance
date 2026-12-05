@@ -307,7 +307,7 @@ the per-test limit, each step and job has a time limit of its own (the tests job
 minutes, the bake 20), so nothing that hangs holds a runner for long. Dependabot
 (`.github/dependabot.yml`) opens a grouped pull request each month for the workflows'
 actions and the tools' Python packages. Godot isn't one of them: raise `GODOT_VERSION` in
-both workflows by hand when the project moves to a new engine.
+the workflows by hand when the project moves to a new engine.
 
 The builds aren't signed with a certificate (the Mac app is signed only ad hoc, not
 notarized), so Windows' SmartScreen and macOS' Gatekeeper ask before the first start. Both
@@ -319,4 +319,25 @@ in the release stays above them.
 
 To export locally, install the 4.7.2 export templates (Editor > Manage Export Templates),
 then `godot --headless --path . --export-release macOS build/macos/Sundance.zip`
-(or `Windows`, `Linux`); `build/` is ignored.
+(or `Windows`, `Linux`); `build/` is ignored, and kept out of every export.
+
+### In a browser (experimental)
+
+The `Web` preset exports the game for the browser without threads, so any static host
+serves it (no special headers): `index.html`, a 40 MB `index.wasm` (10 MB gzipped) and the
+game in a 185 MB `index.pck` (118 MB gzipped). It isn't published anywhere yet.
+
+```bash
+godot --headless --path . --export-release Web build/web/index.html
+python3 -m http.server 8060 --directory build/web --bind 127.0.0.1   # then http://127.0.0.1:8060
+```
+
+`tools/web_smoke.py` rides into every town of that build in a headless Chromium, one fresh
+page each, and fails on a town that doesn't come up, one over the 2000 MB video memory
+budget, a console error, frames that stop, or `user://` (the hints) not reaching the
+browser's storage. It needs Playwright (`tools/.venv/bin/pip install -r
+tools/web-requirements.txt`, then `tools/.venv/bin/python -m playwright install
+chromium-headless-shell`); about 90 s on a Mac. Pull requests that touch what goes into the
+build run it on a runner too (`.github/workflows/web.yml`). Headless Chromium draws in
+software, so it says nothing of frame rate: that's still for a real browser and a real
+machine.
