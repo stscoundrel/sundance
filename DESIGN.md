@@ -189,13 +189,23 @@ lines are spoken, not rules: what's at stake, not how it works (the "first shot"
 and the timers are for the player to find).
 
 **Getting about.** The picker's rows show each town's points (below) and mark the
-ones won this sitting "quiet now" (not saved: a new game starts fresh); under them,
-"Leave the territory" quits. Esc goes back a step: the title to the picker, the
-guns to the picker, the picker to "Leave the territory" (Enter on it leaves, so Esc
-alone never quits). In town Esc brings up a menu with the town paused under it
+ones won "quiet now"; under them, "Leave the territory" quits. Esc goes back a step:
+the title to the picker, the guns to the picker, the picker to "Leave the territory"
+(Enter on it leaves, so Esc alone never quits). In a browser there's no leaving to
+offer (quitting would only stop the page; closing the tab does it), so neither the
+picker nor the menu has the row, and Esc on the picker stays where it is
+(`Game.in_browser()`, the `web` meta in tests). **What's kept between sittings**
+(`game._recall`, once a sitting, and `_remember`): his guns and kit as he rode in last,
+the towns won "quiet now", and the town he rode to last, which the game opens on, all
+in `user://settings.json` beside the full-screen setting (a browser's IndexedDB), so
+a reload of the page or a new start of the game picks up where he left off. A gun
+that can't be his (a trophy, two in a slot) or kit nobody sells is passed over.
+"Forget what he did" takes the "quiet now" marks with it, since they mark the same
+wins. A `--level` on the command line still wins over the kept town.
+`tests/test_remember.gd`. In town Esc brings up a menu with the town paused under it
 (`get_tree().paused`; the HUD layer runs on to draw it and hand it the keys, and the
 wind blows on): back to it, start this town over (at the guns), another town (the
-picker), leave. A win offers the next town in the picker's order: Enter rides on to
+picker), leave (not in a browser). A win offers the next town in the picker's order: Enter rides on to
 it, at the guns ("ride on to ..." in the menu too); after the last, Enter goes to
 the picker. A loss: Enter goes straight back to the same town's guns, to try it
 another way. The levels can still be played in any order. `tests/test_menu.gd`. A
@@ -1244,7 +1254,7 @@ or a click on a card goes on through its guns and then none; a click on a gun's
 name takes it, or puts it back. Enter or "ride in" (the mouse button that clicks it is
 the trigger's too, so his guns stay quiet until it comes up: `Player.menu_click`,
 `tests/test_ride_click.gd`). The choice is kept across
-restarts. He rides in with those and their cartridges (`Player.RESERVE`; guns
+restarts, and between sittings (see Getting about). He rides in with those and their cartridges (`Player.RESERVE`; guns
 sharing powder and ball add theirs to the one belt). Cartridges for a gun he hasn't
 got still go in his belt, ready for when he finds one. Three small slots over the
 gun panel show which he has (the one in hand outlined), and a line there says what
@@ -2753,7 +2763,7 @@ seconds. A body dragged away leaves it behind.
   error, and the CI jobs and steps carry time limits of their own.
 - The web build (experimental, the `Web` preset): Godot's web export without threads, so a
   static host like GitHub Pages serves it with no special headers. `user://` (hints, the
-  funeral's record, the screen setting) lives in the browser's IndexedDB; Godot copies it
+  funeral's record, the settings: the screen, his last guns and town) lives in the browser's IndexedDB; Godot copies it
   there when a file is written. First tried in Chromium on an Intel Mac (Radeon 5300M):
   every town comes up within the same memory as on the desktop (0.8-1.7 GB), San Miguel's
   first in about 5 s, and plays at 47-60 fps (the funeral lowest). On a Retina Mac,
@@ -2769,8 +2779,7 @@ seconds. A body dragged away leaves it behind.
   `powerPreference: "high-performance"`) does get it, but the funeral ran at half the
   frame rate there, in headless Chromium and in the player's Chrome alike: the frames are
   still copied to the Intel chip that drives the screen. So the page doesn't ask. Known gaps: the HUD's
-  SystemFont isn't there in a browser (it falls back to Godot's own), quitting does
-  nothing, and Esc in full screen is the browser's before it's the game's. `web.yml`
+  SystemFont isn't there in a browser (it falls back to Godot's own), and Esc in full screen is the browser's before it's the game's. `web.yml`
   exports it on pull requests and `tools/web_smoke.py` rides into each town in headless
   Chromium; `pages.yml` deploys it to GitHub Pages on each release, straight from the
   runner, so the 185 MB `index.pck` (over git's 100 MB file limit) never goes into the

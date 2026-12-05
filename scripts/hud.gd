@@ -722,7 +722,8 @@ func _pick_rect(i: int) -> Rect2:
 	if i < n:
 		return _row(i)
 	var r := _row(n).grow_individual(50, 0, 50, 0)
-	var w := (r.size.x - 20) / 3
+	var cols: int = game.way_out() - n + 1   # (two in a browser: no way out)
+	var w: float = (r.size.x - 10 * (cols - 1)) / cols
 	return Rect2(r.position + Vector2((i - n) * (w + 10), 4), Vector2(w, 20))
 
 
@@ -759,7 +760,7 @@ func _draw_levels() -> void:
 		draw_rect(q, BRASS if qon else Color(0.3, 0.22, 0.15), false, 2.0 if game.level_pick == i else 1.0)
 		_text(Vector2(q.position.x, q.position.y + 14), label, 10, Color(0.95, 0.75, 0.35) if qon else Color(INK, 0.6),
 			font, HORIZONTAL_ALIGNMENT_CENTER, q.size.x)
-	_text(Vector2(0, 340), "up / down and Enter, a number, or a click      Esc: the way out", 8, Color(INK, 0.5), null, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
+	_text(Vector2(0, 340), "up / down and Enter, a number, or a click" + ("" if game.in_browser() else "      Esc: the way out"), 8, Color(INK, 0.5), null, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
 	draw_colored_polygon(PackedVector2Array([mouse, mouse + Vector2(0, 11), mouse + Vector2(3, 8), mouse + Vector2(7, 8)]), BRASS)
 	draw_set_transform(Vector2.ZERO)
 

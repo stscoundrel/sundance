@@ -4,7 +4,8 @@ extends RefCounted
 ## (alt-tab stays quick, the screen keeps its resolution); the game draws small and
 ## scales up anyway, and sees no further full screen than in a window (game.VIEW_CAP).
 ## The choice is kept in user://settings.json, so a player who went full screen comes
-## back to it next time; the game first opens in a maximised window.
+## back to it next time; the game first opens in a maximised window. The same file
+## keeps what he chose last sitting (game._recall): his guns, kit, the towns left quiet.
 ##
 ## The tests never touch the player's own: under "fixed_seed" nothing is kept, unless
 ## a test names its own file (the "settings_file" meta).
@@ -30,12 +31,13 @@ static func kept() -> Dictionary:
 	return d if d is Dictionary else {}
 
 
-static func _keep(key: String, value) -> void:
+## These settings put in with the rest, and written.
+static func keep(some: Dictionary) -> void:
 	var path := _file()
 	if path == "":
 		return
 	var d := kept()
-	d[key] = value
+	d.merge(some, true)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d, " "))
@@ -60,7 +62,7 @@ static func is_full() -> bool:
 static func toggle() -> void:
 	var full := not is_full()
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_MAXIMIZED)
-	_keep("fullscreen", full)
+	keep({"fullscreen": full})
 
 
 ## Is this key the one that toggles it? Alt+Enter (either Enter), F11, Cmd+Ctrl+F.

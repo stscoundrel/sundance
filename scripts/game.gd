@@ -10,7 +10,8 @@ const BUDGET := 12   # loadout points where a level names none: a good gun in ea
 static var chosen_level := ""
 static var open_on := ""
 var brief_at := 0   # when the briefing came up (wall clock: only for not reading past it on the same click)
-static var ridden := {}         # the towns he's left quiet this sitting (the picker marks them)
+static var ridden := {}         # the towns he's left quiet (the picker marks them), kept between sittings
+static var _recalled := false   # what he chose last sitting taken from settings.json, once
 var menu: Array[String] = []    # Esc's menu, while it's up (the town stands still under it)
 var menu_pick := 0
 var keys_open := false          # the menu's page of keys is up over it
@@ -362,6 +363,7 @@ func _ready() -> void:
 		Arms.rng.seed = 157
 		peso_rng.seed = 113
 	_parse_args()
+	_recall()
 	_setup_input()
 	meta = _load_json(META_PATH)
 	enemy_data = _load_json(ENEMIES_PATH)
@@ -469,6 +471,36 @@ func _maybe_posse() -> void:
 			and (director == null or director.all_in()):   # (the funeral's: every faction's help in first)
 		posse = Posse.new(self)
 		posse.form()
+
+
+## The game's first moment this sitting: the guns and kit he chose, the towns he
+## left quiet and the town he rode to last, as he left them (Screen's settings.json,
+## which a browser keeps in the page's own storage). Then a reload of the page or a
+## start of the game picks up where he was. A --level on the command line still wins.
+func _recall() -> void:
+	if _recalled:
+		return
+	_recalled = true
+	var d := Screen.kept()
+	var guns: Array[String] = []
+	for k in d.get("guns", []):
+		if k is String and Player.SLOT.has(k) and not k in Player.TROPHIES \
+				and guns.all(func(g): return Player.SLOT[g] != Player.SLOT[k]):   # (one a slot)
+			guns.append(k)
+	if not guns.is_empty():
+		picked = guns
+	if d.get("kit") is Array:
+		kit.assign(d["kit"].filter(func(k): return k in ["bandage", "dynamite"]))
+	for id in d.get("quiet", []):
+		if id is String:
+			ridden[id] = true
+	if d.get("town") is String and not _args.has("level") and not _args.has("credits"):
+		chosen_level = d["town"]
+
+
+## What he's chosen, kept for next time (nothing under the tests: see Screen).
+func _remember() -> void:
+	Screen.keep({"guns": picked, "kit": kit, "quiet": ridden.keys(), "town": level_entry.get("id", "")})
 
 
 ## The level: the one the tests ask for, or named on the command line (--level=id),
@@ -838,9 +870,15 @@ func e_also() -> Array:
 
 
 ## The picker's last row: after the towns, forgetting his record, forgetting the
-## hints, then the way out.
+## hints, then the way out. In a browser there's no way out to offer (quitting would
+## only freeze the page): the tab's own close does that, so the hints row is the last.
 func way_out() -> int:
-	return levels.size() + 2
+	return levels.size() + (1 if in_browser() else 2)
+
+
+## Played in a web page, not the installed game (the "web" meta plays at it in tests).
+static func in_browser() -> bool:
+	return OS.has_feature("web") or Engine.has_meta("web")
 
 
 ## This one: on to the guns if it's the town already loaded, else load it (the
@@ -853,8 +891,9 @@ func pick_level(i: int) -> void:
 	if i == levels.size() + 1:
 		forget_hints()
 		return
-	if i >= way_out():
-		get_tree().quit()
+	if i >= levels.size() + 2:
+		if not in_browser():
+			get_tree().quit()
 		return
 	var l: Dictionary = levels[i]
 	sfx("close", null, -8.0)
@@ -875,6 +914,7 @@ func ride_to(id: String, at: String) -> void:
 	chosen_level = id
 	open_on = at
 	riding_to = id
+	Screen.keep({"town": id})   # (a reload of the page comes back to where he was riding)
 	state = "riding"
 	menu.clear()
 	hud.hide_title()
@@ -896,7 +936,8 @@ func _escape() -> void:
 		"title":
 			_to_levels()
 		"levels":
-			level_pick = way_out()
+			if not in_browser():   # (no way out on a web page to send him to)
+				level_pick = way_out()
 			forget_armed = false
 			hints_armed = false
 			sfx("close", null, -14.0)
@@ -917,7 +958,9 @@ func open_menu() -> void:
 	menu.assign(["resume"])
 	if state == "won" and not next_level().is_empty():
 		menu.append("next")
-	menu.append_array(["keys", "again", "levels", "quit"])
+	menu.append_array(["keys", "again", "levels"])
+	if not in_browser():   # (leaving is the tab's to do in a browser)
+		menu.append("quit")
 	menu_pick = 0
 	get_tree().paused = true
 	sfx("close", null, -10.0)
@@ -973,7 +1016,8 @@ func menu_choose(k: String) -> void:
 		"levels":
 			ride_to(level_entry["id"], "levels")
 		"quit":
-			get_tree().quit()
+			if not in_browser():
+				get_tree().quit()
 
 
 ## What Enter does at the end of a town, on the end screen's last line.
@@ -1166,6 +1210,7 @@ func _ride_in() -> void:
 	start_guns = picked.duplicate()
 	start_kit = kit.filter(func(k): return k in kit_offered())
 	kit_chosen = true
+	_remember()
 	player.menu_click = true   # (a click on RIDE IN is the trigger's button too: it isn't his first shot)
 	begin()
 
@@ -2906,6 +2951,8 @@ func forget_record() -> void:
 		return
 	forget_armed = false
 	Record.forget()
+	ridden.clear()   # (the towns' "quiet now" goes with the wins it marked)
+	_remember()
 	hud.toast("Forgotten. He rides in with a clean name.")
 	sfx("bell", null, -8.0, 0.0)
 
@@ -3018,6 +3065,7 @@ func _on_enemy_died(e: Actor) -> void:
 	if alive_enemies() == 0 and state == "play" and not coming and cargo == null:   # (the cargo's won at the wagon)
 		state = "won"
 		ridden[level_entry["id"]] = true
+		_remember()
 		_keep_record()
 		end_time = Time.get_ticks_msec()
 		hud.show_message("THE TOWN IS QUIET" if not player.down else "FROM THE DIRT", _tally().trim_suffix("   -   "), onward())
@@ -3075,6 +3123,7 @@ func end_level(won: bool, title: String, sub := "") -> void:
 	end_time = Time.get_ticks_msec()
 	if won:
 		ridden[level_entry["id"]] = true
+		_remember()
 		_keep_record()
 	else:
 		Engine.time_scale = 0.35

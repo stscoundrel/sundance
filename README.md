@@ -212,6 +212,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_hints.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_goals.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_menu.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fullscreen.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_remember.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_hanging.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_captive.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_yard.gd
@@ -331,7 +332,9 @@ game in a 185 MB `index.pck` (118 MB gzipped). In a browser the game draws at th
 own size, not a Retina screen's double (`allow_hidpi.web=false`), and the browser scales
 it up with hard pixel edges (the preset's `head_include`); and the music, which Godot
 mixes itself on the one thread, has a 100 ms buffer (`output_latency.web`) so a slow
-frame doesn't crackle it.
+frame doesn't crackle it. There's no "Leave the territory" in a browser (closing the
+tab does that), and like the installed game it keeps the player's last guns, kit, town
+and the towns won in the browser's storage, so a reload picks up where they left off.
 
 `.github/workflows/pages.yml` puts it on GitHub Pages (https://stscoundrel.github.io/sundance/)
 when a release is published, so the browser game is always the latest release; Actions >
