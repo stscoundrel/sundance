@@ -2745,7 +2745,16 @@ seconds. A body dragged away leaves it behind.
   funeral's record, the screen setting) lives in the browser's IndexedDB; Godot copies it
   there when a file is written. First tried in Chromium on an Intel Mac (Radeon 5300M):
   every town comes up within the same memory as on the desktop (0.8-1.7 GB), San Miguel's
-  first in about 5 s, and plays at 47-60 fps (the funeral lowest). Known gaps: the HUD's
+  first in about 5 s, and plays at 47-60 fps (the funeral lowest). On a Retina Mac,
+  Chrome draws WebGL on the Intel chip, not the Radeon, and at the screen's 2x the page
+  is four times the pixels: San Miguel ran at 33 fps in a 1440x900 window (2880x1800
+  drawn). So the web build draws at the page's own size (`allow_hidpi.web=false`; the
+  browser scales it up, `image-rendering: pixelated` keeping the edges hard, which costs
+  pixel art nothing at its 3x zoom): 60 fps, not one slow frame. Sound effects play as
+  the browser's own samples, but the score is Godot's layered and interactive streams,
+  which only Godot's mixer plays, on the game's one thread; a slow frame starved it and
+  the music came out rough. It has a 100 ms buffer on the web (`output_latency.web`),
+  which delays nothing but the music. Known gaps: the HUD's
   SystemFont isn't there in a browser (it falls back to Godot's own), quitting does
   nothing, and Esc in full screen is the browser's before it's the game's. `web.yml`
   exports it on pull requests and `tools/web_smoke.py` rides into each town in headless
