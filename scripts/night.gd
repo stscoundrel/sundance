@@ -76,7 +76,7 @@ func setup(g: Node, cfg: Dictionary) -> void:
 		if item["kind"] == "lantern":
 			_add({"kind": "porch", "at": item["at"], "r": PORCH, "item": item})
 	for f in game.fires:
-		_add({"kind": "fire", "at": f.global_position, "r": CAMPFIRE, "fire": f, "tint": FIRE})
+		_add({"kind": "fire", "at": f.global_position, "r": CAMPFIRE * f.size, "fire": f, "tint": FIRE})
 	var patrols: bool = cfg.get("patrol_lanterns", true)
 	for e in game.enemies:
 		if e.tdata.get("lantern", patrols and e.patrol.size() > 1):

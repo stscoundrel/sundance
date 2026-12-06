@@ -847,7 +847,22 @@ map are built.
   over the ford (the headframe, the stamp mill, the ore bin where a marksman covers the
   ford), and down the road Silverhand's big house with the forecourt before it, and
   across the road the yard, where the guards drink round the bonfire, card tables and
-  a pole; the bunkhouse behind it, the dark way back to the river.
+  a pole; the bunkhouse behind it, the dark way back to the river. The corners have
+  their own: on the miners' bank the burying ground of the strike's dead, an old ore
+  shed and its given-up diggings, pines on the hill, a well by the road; on the
+  company's, the mill's spoil heaps and pines, the corral by the stable, the
+  bunkhouse's water tower, rail ties stacked for the railroad to come, and the
+  telegraph along the road.
+- **The party's lights.** The yard is dressed for a fiesta: lines of lanterns strung
+  round it on poles (`lanterns_x`/`lanterns_y`, three lanterns to a line, paper
+  pennants between), the wake's long tables and benches, a goat on the spit, and the
+  bonfire, a campfire made big (the map's `"size"`, 1.6: drawn bigger and lighting
+  `CAMPFIRE * size`) and stacked to burn past dawn (`"fuel"` 5). Lamp posts
+  (`lamp_post`) light the big house's forecourt. Every one of those lanterns is a
+  building's lantern as far as the game's concerned (`world.LANTERNS`, baked as
+  overlays): it lights the ground under it by night, and a round puts it out for good.
+  So the party is a bright island and the rest of the valley dark, and the stranger can
+  shoot the island smaller.
 - **The river** (the map's `"river"`; `scripts/river.gd`, `game.river`). Its banks are
   `[y, west x, east x]` rows down the map; `"ford"` and `"bridge"` are rows of y. The
   deep water no man walks or wades: its cells are shut to paths and its banks stop a
@@ -864,8 +879,8 @@ map are built.
   own (riflemen in dusters for its guards, cowboys walking the rounds with lanterns,
   hillbillies for its strikebreakers, a poacher on the ore bin, gamblers and drunkards
   at the party, rurales at the big house), and the music is Silencio's. The powder,
-  the charge, the plunger and the prisoner aren't working yet; the bonfire is a
-  campfire, and burns out like one.
+  the charge, the plunger and the prisoner aren't working yet, and there's no band or
+  dancing; the party is set, not yet going.
 
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).

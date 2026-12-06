@@ -1277,7 +1277,8 @@ func _build_world() -> void:
 		if o["type"] == "campfire":   # a fire laid by the posts, burning (each at its own stage: the map's "fuel")
 			var fire := Campfire.new()
 			var ffp: Array = meta["objects"]["campfire"]["footprint"]
-			fire.setup(self, Iso.to_screen(og + Vector2(ffp[0], ffp[1]) * 0.5), o.get("end", ""), float(o.get("fuel", 1.0)))
+			fire.setup(self, Iso.to_screen(og + Vector2(ffp[0], ffp[1]) * 0.5), o.get("end", ""), float(o.get("fuel", 1.0)),
+					float(o.get("size", 1.0)))
 			world.add_child(fire)
 			fires.append(fire)
 		if o.has("worn"):   # shot up before the stranger ever got here

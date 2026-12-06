@@ -93,13 +93,52 @@ PROPS = [
     ("barrel", 56.0, 45.0), ("barrel", 56.7, 45.2), ("barrel", 72.0, 57.6), ("barrel", 72.7, 57.4),
     ("crate_stack", 61.0, 44.6), ("crate", 66.0, 58.2), ("wagon", 64.0, 60.6),
     ("pole", 68.4, 55.4),
+    # and dressed for it: lines of lanterns strung round the yard with the fiesta's
+    # pennants, the long tables from the wake set out with benches, a goat on the spit
+    ("lanterns_x", 55.5, 43.4), ("lanterns_x", 60.5, 43.4), ("lanterns_x", 65.5, 43.4),
+    ("lanterns_x", 56.0, 59.4), ("lanterns_x", 61.0, 59.4),
+    ("lanterns_y", 53.9, 48.5), ("lanterns_y", 73.4, 50.0),
+    ("feast_x", 64.6, 44.9), ("bench_x", 64.6, 44.4), ("bench_x", 64.6, 46.0),
+    ("feast_y", 71.2, 51.2), ("bench_y", 70.7, 51.2), ("bench_y", 72.3, 51.2),
+    ("cookfire", 59.8, 57.0),
+    # the big house's forecourt lit for the guests coming and going
+    ("lamp_post", 63.0, 36.2), ("lamp_post", 76.4, 36.2),
     # behind the bunkhouse, the dark way out to the river
     ("woodpile", 51.0, 66.0), ("barrel", 66.0, 64.6), ("dead_tree", 49.0, 72.0), ("rock_c", 47.4, 58.0),
     ("rock", 47.0, 50.0), ("agave", 76.0, 70.0), ("cactus", 70.0, 74.0), ("dead_tree_b", 77.0, 12.0),
+    # the north-west: the miners' own burying ground, the strike's dead under new
+    # crosses; the old diggings by the ore shed given up; pines on the hill
+    ("fence_x", 14.0, 7.4), ("fence_x", 18.0, 7.4),
+    ("cross", 15.0, 8.6), ("cross", 16.6, 8.6), ("cross", 18.2, 8.6), ("cross", 19.8, 8.6),
+    ("mound", 14.7, 9.2), ("mound", 16.3, 9.2), ("mound", 17.9, 9.2), ("mound", 19.5, 9.2),
+    ("cross", 15.8, 11.0), ("cross", 17.4, 11.0), ("mound", 15.5, 11.6), ("mound", 17.1, 11.6),
+    ("pine", 2.4, 3.0), ("pine", 5.0, 13.6), ("pine", 1.6, 22.4), ("pine", 25.6, 1.4), ("pine", 24.0, 25.4),
+    ("pine", 15.0, 28.0),
+    ("rubble", 8.4, 23.6), ("rubble", 9.0, 26.4), ("stump", 18.6, 18.6), ("wagon_over", 20.0, 16.4),
+    ("ties_x", 7.0, 20.4), ("well", 14.4, 34.0),
+    # the miners' bank south of the road, on the way up from the camp
+    ("dead_tree", 9.0, 47.6), ("rock", 20.0, 50.0), ("stump", 16.4, 43.4),
+    ("washline_b", 23.4, 63.8), ("covered_wagon", 25.4, 70.8), ("pine", 2.6, 75.6), ("pine", 26.4, 75.4),
+    ("rock_b", 6.0, 78.0), ("rock", 20.0, 78.4),
+    # the north-east: the mill's spoil heaps, ore carts, pines up the hill
+    ("rock_c", 66.0, 6.0), ("rubble", 68.0, 7.8), ("rubble", 70.2, 5.4), ("rubble", 65.0, 9.6),
+    ("ties_x", 67.6, 14.2), ("crate_stack", 70.0, 11.6), ("sacks", 64.4, 19.6), ("wagon", 66.6, 19.2),
+    ("pine", 74.0, 2.4), ("pine", 77.4, 7.2), ("pine", 72.4, 16.4), ("pine", 77.6, 20.4), ("pine", 61.4, 1.6),
+    ("pine", 45.6, 3.6), ("pine", 48.4, 10.4),
+    # the telegraph along the company road, wire to the city
+    ("telegraph", 49.0, 36.6), ("telegraph", 57.0, 36.6), ("telegraph", 79.0, 36.6),
+    # the south-east: the corral by the stable, the bunkhouse's water tower, rail
+    # ties stacked for the company's railroad to come
+    ("fence_y", 74.4, 50.0), ("fence_y", 74.4, 54.0), ("fence_x", 74.4, 58.0), ("fence_x", 76.0, 49.8),
+    ("horse_grey", 75.4, 52.0), ("horse_sorrel", 76.2, 55.4), ("trough", 77.6, 50.6),
+    ("water_tower", 67.6, 69.6), ("ties_x", 57.6, 72.0), ("ties_x", 61.6, 74.0), ("covered_wagon", 51.6, 75.0),
+    ("pine", 75.0, 65.6), ("pine", 77.6, 73.6), ("pine", 72.0, 77.4), ("pine", 46.6, 76.4),
+    ("rock", 60.0, 78.4), ("rock_b", 66.0, 76.4),
 ]
 
-# The fires: the miners' own, low; one by the mine head's guard; the yard's bonfire.
-FIRES = [(13.0, 63.2, 0.5), (56.0, 22.0, 0.8), (63.6, 50.6, 1.0)]
+# The fires: the miners' own, low; one by the mine head's guard; the yard's bonfire,
+# big and built up to last the night.
+FIRES = [(13.0, 63.2, 0.5, 1.0), (56.0, 22.0, 0.8, 1.0), (63.6, 50.6, 5.0, 1.6)]   # (x, y, fuel, size: the bonfire's stacked to burn till dawn)
 
 # Facing, as the screen goes: west along the road 206, east 26, north 334, south 154.
 W, E, NORTH, S = 206, 26, 334, 154
@@ -195,7 +234,8 @@ def check_river(objects, people):
 
 def main():
     objects = [{"type": k, "x": x, "y": y} for k, x, y in BUILDINGS_AT + TENTS + PROPS]
-    objects += [{"type": "campfire", "x": x, "y": y, "fuel": f} for x, y, f in FIRES]
+    objects += [dict({"type": "campfire", "x": x, "y": y, "fuel": f}, **({"size": k} if k != 1.0 else {}))
+                for x, y, f, k in FIRES]
     solid = layout.check(N, objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS
                          + [dict(CENTER, kind="centre"), dict(PLAYER, kind="stranger")])
     check_river(objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS + [PLAYER])
