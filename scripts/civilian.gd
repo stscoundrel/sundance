@@ -362,7 +362,10 @@ func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {})
 
 func sees(pos: Vector2) -> bool:
 	var to := pos - global_position
-	return to.length() < VIEW and abs(facing.angle_to(to)) < FOV and game.line_of_sight(global_position, pos, false)
+	var rng := VIEW
+	if game.night:   # (after dark, only near, unless there's a light on him)
+		rng = game.night.reach(Enemy.NEAR, pos, VIEW)
+	return to.length() < rng and abs(facing.angle_to(to)) < FOV and game.line_of_sight(global_position, pos, false)
 
 
 ## Gunfire: close, or in sight within earshot, and he's off.

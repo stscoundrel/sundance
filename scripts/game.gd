@@ -68,6 +68,7 @@ var enemies: Array[Enemy] = []
 var civilians: Array[Civilian] = []
 var doors := PackedVector2Array()   # doorsteps townsfolk can run inside from
 var fires: Array[Campfire] = []   # a snowbound town's campfires (see Campfire)
+var night: Night = null           # a town after dark, its lights (a level's "night": see Night)
 var houses: Array[Dictionary] = []   # a snowbound town's buildings with doors: {type, corner, doors, inside, in, chimney, windows}
 var innocents := 0                  # townsfolk the hero has shot
 var quiet_after := 45.0             # seconds without gunfire or a fight before the town stirs again
@@ -362,6 +363,7 @@ func _ready() -> void:
 		Coffin.rng.seed = 151
 		Arms.rng.seed = 157
 		peso_rng.seed = 113
+		Night.rng.seed = 181
 	_parse_args()
 	_recall()
 	_setup_input()
@@ -379,6 +381,10 @@ func _ready() -> void:
 	tex_scale = float(meta.get("tex_scale", 1.0))
 	_build_world()
 	_spawn_actors()
+	if level_entry.has("night"):
+		night = Night.new()
+		add_child(night)
+		night.setup(self, level_entry["night"])
 	if (level_entry.has("waves") and not Engine.has_meta("no_waves")) or level.has("sleepers") \
 			or (level.has("camps") and not Engine.has_meta("no_camps")):   # (tests of the cargo leave the army out)
 		director = Director.new()
@@ -861,7 +867,8 @@ func _levels_input(event: InputEvent) -> void:
 ## has: the gallows, his partner's pole, the machine gun, the plunger, the gold, his coffin.
 func e_also() -> Array:
 	var has := {"gallows": hanging != null, "captive": captive != null, "mgun": mgun != null,
-		"plunger": minefield != null, "strongbox": strongbox != null, "coffin": coffin != null}
+		"plunger": minefield != null, "strongbox": strongbox != null, "coffin": coffin != null,
+		"lantern": night != null}
 	var out := []
 	for k in hints["keys"]["e_also"]:
 		if has.get(k, false):
@@ -1738,6 +1745,8 @@ func _process(delta: float) -> void:
 				sun_wind.volume_db = -12.0 + linear_to_db(maxf(0.001, snowfall.clear))
 			for k in ["sat", "contrast", "lift"]:
 				mat.set_shader_parameter(k, lerpf(g[k], SUN[k], c))
+	if night:   # the colour going out of the world after dark, and back with the sun
+		mat.set_shader_parameter("sat", lerpf(SUN["sat"], 0.62, night.dark_now()))
 	mat.set_shader_parameter("hurt", hurt_fx)
 	if player and player.down:
 		# the colour going out of it as he bleeds, and his heart, slowing
@@ -2878,6 +2887,8 @@ func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void
 			den["alarm"] = pos
 			if den["heat"] >= DEN_HEAT:
 				rally("gunfire")
+	if night and kind in ["shot", "enemy_shot"]:
+		night.flash(pos, "shot")   # (the muzzle flash, lighting him and all round him a moment)
 	if kind == "shot" and source == player:
 		_note_fire(player.global_position)
 	raise_alarm({"shot": 1.0, "enemy_shot": 0.3, "blast": 6.0}.get(kind, 0.0), pos)
@@ -3640,6 +3651,8 @@ func stick_landed(d: Dynamite) -> void:
 func blast(at: Vector2, by: Actor, r := Dynamite.R, core := Dynamite.CORE, mine := false) -> void:
 	blast_mine = mine   # (for the length of the blast: whose death it is, if it's his)
 	dyn_cd = DYN_CD
+	if night:
+		night.flash(at, "blast")
 	stats["blasts"] = stats.get("blasts", 0) + 1
 	var hurt: Array[Actor] = []
 	hurt.append(player)

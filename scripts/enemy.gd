@@ -464,6 +464,8 @@ const SHELTER_COLD := 0.65               # chance he goes in out of a squall, hi
 static var warm_rng := RandomNumberGenerator.new()
 var warm_at := INF           # game.clock of his next warming
 var warm_fire: Campfire = null
+var lamp: Dictionary = {}       # the lantern in his hand, after dark (Night); {} none
+var relight: Dictionary = {}    # the light gone out he's off to light again (errand "relight")
 
 
 ## Everything that makes this bandit who he is comes from his type in
@@ -659,6 +661,14 @@ func view_range() -> float:
 	return VIEW * (1.2 if wary or st == St.COMBAT else 1.0) * game.sight * eyes().x   # (snow falling, a squall: see Snowfall)
 
 
+## After dark, how far he sees into the dark: his near band, less if he's standing in
+## light himself (a lantern in his hand, by a fire), his eyes on it (see Night).
+func dark_reach() -> float:
+	if game.night and game.night.dazzled(global_position):
+		return NEAR * Night.DAZZLE
+	return NEAR
+
+
 func half_fov() -> float:
 	return FOV * 0.5 * (1.4 if wary or st == St.COMBAT else 1.0) * eyes().y
 
@@ -675,6 +685,8 @@ func eyes() -> Vector2:
 		return Vector2(0.35, 0.5)
 	if st == St.ERRAND and (errand == "nature" or errand == "warm") and errand_t > 0.0:
 		return Vector2(0.3, 0.45)
+	if st == St.ERRAND and errand == "relight" and errand_t > 0.0:
+		return Vector2(0.35, 0.5)   # (striking matches at it)
 	return Vector2.ONE
 
 
@@ -684,6 +696,8 @@ func visibility_of(pos: Vector2, low: bool, check_near := true) -> float:
 	if low and st == St.COMBAT and dist < ALERT_OVER:
 		low = false   # in a fight and this close, he's watching for a head over that crate
 	var rng := view_range()
+	if game.night:
+		rng = game.night.reach(dark_reach(), pos, rng)   # (in the dark, only as near as his near band)
 	if dist > rng:
 		return 0.0
 	var close := dist < 22.0 and not low
@@ -747,6 +761,8 @@ func _perceive(delta: float) -> void:
 	if pool_look <= 0.0:
 		pool_look = 0.5
 		_look_at_pools()
+		if game.night and _think_relight():
+			return
 	var lead := _blood(delta)
 	if not lead.is_empty():
 		_follow_blood(lead)
@@ -1884,6 +1900,8 @@ func _errand(delta: float) -> void:
 			_shelter_errand()
 		"warm":
 			_warm_errand(delta)
+		"relight":
+			_relight_errand(delta)
 		_:
 			_go_back()
 
@@ -1942,6 +1960,8 @@ func _habits(delta: float) -> bool:
 		desired = home_facing.rotated(0.4)   # (turned a little, out of the wind)
 		if smoke_t >= SMOKE_STRIKE and smoke_t - delta < SMOKE_STRIKE:
 			game.sfx("match", global_position, -10.0, 0.08, habit_rng)
+			if game.night:
+				game.night.flash(global_position + facing * 4.0, "match")
 		if smoke_t >= SMOKE_LIGHT:
 			smoke_t = -1.0
 			puff_until = game.clock + habit_rng.randf_range(SMOKE_PUFF.x, SMOKE_PUFF.y)
@@ -2218,6 +2238,62 @@ func _warm_errand(delta: float) -> void:
 	pose = "warm"
 	errand_t += delta
 	if errand_t >= errand_len:
+		errand = ""
+		errand_t = 0.0
+		_go_back()
+
+
+## After dark: a light he knows burns gone out, and he's off to light it again
+## (wary now: lanterns don't blow themselves out). True if he's gone.
+func _think_relight() -> bool:
+	if not st in [St.GUARD, St.PATROL, St.RETURN] or alarm_role != "" or in_posse or posted() \
+			or reaction != "" or sees_player or not lamp.is_empty():
+		return false
+	var l: Dictionary = game.night.out_light_seen_by(self)
+	if l.is_empty():
+		return false
+	var p: Vector2 = game.night.where(l)
+	var spot := p + (global_position - p).normalized() * 10.0
+	var way: PackedVector2Array = game.find_path(global_position, spot)
+	if way.is_empty() or way[way.size() - 1].distance_to(spot) > 24.0:
+		return false
+	l["relighter"] = self
+	relight = l
+	wary = true
+	st = St.ERRAND
+	errand = "relight"
+	errand_t = 0.0
+	errand_len = Night.RELIGHT_T
+	errand_at = spot
+	errand_face = (p - spot).normalized()
+	path = way
+	path_i = 0
+	repath_t = 0.6
+	_mark("?")
+	_say(_line("relight", ["Who put the light out?", "Damn wind...", "¿Quién apagó la luz?", "Who's out there?"], Night.rng))
+	_log("goes to light a lantern again")
+	return true
+
+
+func _relight_errand(delta: float) -> void:
+	var l := relight
+	if l.is_empty() or l["broken"] or not l["out"] or l["relighter"] != self \
+			or (l["kind"] == "porch" and l["item"]["state"] > 0):
+		relight = {}
+		errand = ""   # (shot out since, or lit by someone else)
+		_go_back()
+		return
+	if errand_t <= 0.0 and global_position.distance_to(errand_at) > 6.0 and not follow_path(walk):
+		return
+	velocity = Vector2.ZERO
+	desired = errand_face
+	errand_t += delta
+	if errand_t >= Night.RELIGHT_STRIKE and errand_t - delta < Night.RELIGHT_STRIKE:
+		game.sfx("match", global_position, -10.0, 0.08, habit_rng)
+		game.night.flash(errand_at + errand_face * 6.0, "match")
+	if errand_t >= errand_len:
+		game.night.relight(l)
+		relight = {}
 		errand = ""
 		errand_t = 0.0
 		_go_back()

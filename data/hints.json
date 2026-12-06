@@ -231,7 +231,8 @@
    "mgun": "by the machine gun: get on it, or off",
    "plunger": "by the plunger: fire the mines",
    "strongbox": "by the gold: take it up, or set it down",
-   "coffin": "in your coffin: a blow on the lid, or hurry the padre"
+   "coffin": "in your coffin: a blow on the lid, or hurry the padre",
+   "lantern": "hold by a lantern: put the light out"
   }
  }
 }

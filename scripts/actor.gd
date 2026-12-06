@@ -184,6 +184,8 @@ func has_anim(key: String) -> bool:
 
 
 func _upper_key(name: String) -> String:
+	if anim_gun == "lantern" and weapon and not _anims.has("upper/lantern/" + name):
+		return "upper/%s/%s" % [weapon.kind, name]   # (a smoke, a bandage: the lantern set down a moment)
 	return "upper/%s/%s" % [anim_gun if anim_gun != "" else weapon.kind, name]
 
 
@@ -238,6 +240,8 @@ func _upper_choice() -> String:
 				for a in ["cock", "lever"]:   # whichever this gun has
 					if has_anim(_upper_key(a)):
 						return a
+	if anim_gun == "lantern" and velocity.length() > 4.0 and has_anim(_upper_key("swing")):
+		return "swing"   # (walking his rounds, the lantern swinging with his stride)
 	return "aim"
 
 

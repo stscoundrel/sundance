@@ -110,6 +110,12 @@ def template_guns():
                         for g in option["guns"]:
                             need(_DATA["types"][k]["template"], g, _DATA["types"][k])
                         champion(_DATA["types"][k]["template"], option.get("champion", 0), option["guns"])
+        # a town after dark ("night"): whoever walks his rounds with a lantern (every
+        # patrol's, unless the night or his placement says otherwise: see Night)
+        if "night" in lv:
+            for e in mp["enemies"]:
+                if e.get("lantern", lv["night"].get("patrol_lanterns", True) and len(e.get("patrol", [])) > 1):
+                    need(_DATA["types"][e["kind"]]["template"], "lantern")
         # a town where they've left their long guns with the horses ("arms": the
         # funeral): a man with no pistol of his own has a Navy on him (Enemy._pick_loadout)
         if mp.get("arms"):
@@ -936,6 +942,30 @@ def _colours():
     return m
 
 
+LANTERN_TIN = (58, 54, 48)
+LANTERN_GLASS = (255, 222, 150)   # the flame through the glass: as bright as the bake goes
+
+
+def _lantern(hand):
+    """A tin-and-glass lantern hanging from the left hand by its bail, straight down
+    whatever the arm's doing (it hangs, it doesn't point): a pierced cap, a fat glass
+    chimney lit from inside, a tin base. Returns (model, the glass's middle)."""
+    h = np.array(hand, float)
+    k = 1.35   # (drawn bigger than life, as the guns are: at a sprite's size it has to read)
+    m = Cloud()
+    top = h + [0.0, 0.0, -0.06 * k]
+    m += beam(h + [0.0, -0.035 * k, -0.01], top + [0, -0.035 * k, 0], 0.007, LANTERN_TIN)   # the bail, from the fist
+    m += beam(h + [0.0, 0.035 * k, -0.01], top + [0, 0.035 * k, 0], 0.007, LANTERN_TIN)
+    m += frustum(top, top + [0, 0, -0.05 * k], 0.025 * k, 0.05 * k, LANTERN_TIN)          # the cap
+    mid = top + [0, 0, -0.13 * k]
+    m += ellipsoid(mid, (0.05 * k, 0.05 * k, 0.08 * k), LANTERN_GLASS)                     # the glass, lit
+    for a in (0.0, math.pi / 2, math.pi, 3 * math.pi / 2):                                # its guard wires
+        o = np.array([math.cos(a) * 0.052 * k, math.sin(a) * 0.052 * k, 0.0])
+        m += beam(top + [0, 0, -0.05 * k] + o, top + [0, 0, -0.21 * k] + o, 0.005, LANTERN_TIN)
+    m += frustum(top + [0, 0, -0.2 * k], top + [0, 0, -0.24 * k], 0.055 * k, 0.06 * k, LANTERN_TIN)  # the base
+    return m, mid
+
+
 def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
     """Belt and up: torso, coat body and cape, arms, head, hat and gun, posed by `up`
     (hip-relative) and placed with the hip at height H. Returns (cloud, muzzle point);
@@ -1193,6 +1223,10 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
 
     if weapon == "banner":
         m += _colours()
+    lamp_at = None
+    if weapon == "lantern":
+        lm, lamp_at = _lantern(up["hL"])
+        m += lm
     if up.get("rod"):   # a ramrod held in the right fist, its end down the barrel
         h, gd = np.array(up["hR"], float), up["gun"]["D"]
         m += beam(h + gd * 0.05, h - gd * 0.5, 0.007, (176, 178, 184))
@@ -1211,6 +1245,8 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
     R = rot_z(up.get("twist", 0.0)) @ rot_y(up.get("lean", 0.0))
     m.transform(R)
     m.translate((0, 0, H))
+    if lamp_at is not None:   # (the lantern's glass stands in for a muzzle: where the light is)
+        muzzle = lamp_at
     if muzzle is not None:
         muzzle = R @ muzzle + [0, 0, H]
     if extra is not None and muzzle2 is not None:
@@ -1276,6 +1312,18 @@ def _key_poses(w):
         k = _key_poses("colt")
         for name in ("aim", "kick", "cock"):
             k[name] = P(k[name], eL=V(0.0, 0.27, 0.24), hL=V(0.1, 0.25, 0.14))
+        return k
+    if w == "lantern":
+        # a lantern on his rounds after dark: his gun put up, the lantern hanging from
+        # his left hand, held a little out from the leg; walking, the arm swings with
+        # his stride and the lantern with it (Night)
+        k = _key_poses("unarmed")
+        hold = dict(eL=V(0.0, 0.32, 0.2), hL=V(0.04, 0.36, -0.0))
+        k["aim"] = P(k["aim"], **hold)
+        k["low"] = k["aim"]
+        for i in range(8):
+            ph = math.sin(i * math.pi / 4)
+            k["swing_%d" % i] = P(k["aim"], eL=V(-0.01 + 0.03 * ph, 0.32, 0.2), hL=V(0.04 + 0.11 * ph, 0.36, 0.0 + 0.03 * abs(ph)))
         return k
     if w == "rollingblock":
         # worked like the Sharps, but the short gun sits forward, its sawn grip in the
@@ -1770,13 +1818,15 @@ def upper_anims(w):
     k = _key_poses(w)
     a = {}
 
-    def add(name, poses, fps, loop=False, events=None):
-        a[name] = {"poses": poses, "fps": fps, "loop": loop, "events": events or {}}
+    def add(name, poses, fps, loop=False, events=None, speed=False):
+        a[name] = {"poses": poses, "fps": fps, "loop": loop, "events": events or {}, "speed": speed}
     add("aim", [k["aim"]], 1, True)
-    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry"):
+    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern"):
         add("fire", [k["kick"], lerp_pose(k["kick"], k["aim"], 0.4), k["aim"]], 12)
     if w == "unarmed":
         pass
+    elif w == "lantern":   # (in step with the legs' walk: eight frames on the distance walked, as theirs)
+        add("swing", [k["swing_%d" % i] for i in range(8)], 9, True, speed=True)
     elif w == "prayer":
         add("bless", [k["bless_a"], k["bless_b"], k["bless_c"], k["bless_d"]], 2.5, True)
     elif w == "carpentry":
@@ -1951,7 +2001,7 @@ def upper_anims(w):
         kick = P(sky, hR=V(0.06, -0.2, 1.06), gun=G((0.02, -0.2, 1.02), (-0.15, 0.0, 1.0)))
         add("salute", [lerp_pose(k["aim"], sky, 0.5), sky, sky, kick, kick, sky, sky, lerp_pose(sky, k["aim"], 0.5)], 6)
     add("stab", [k["stab_a"], k["stab_b"], k["stab_b"], lerp_pose(k["stab_b"], k["aim"], 0.5)], 12)
-    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry"):
+    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern"):
         add("bandage", [k["band_a"], k["band_a"], lerp_pose(k["band_a"], k["band_b"], 0.5), k["band_b"], k["band_b"],
                         lerp_pose(k["band_b"], k["band_a"], 0.5)], 4, True)
         add("haul", [k["haul"]], 1, True)
@@ -2203,6 +2253,8 @@ def bake_job(job):
     elif layer == "upper":
         anim = upper_anims(weapon)[name]
         info = {"fps": anim["fps"], "loop": anim["loop"], "events": {str(k): v for k, v in anim["events"].items()}}
+        if anim.get("speed"):
+            info["speed"] = True
         extras = [{} for _ in anim["poses"]]
         models = [build_upper(look, weapon, p, extra=x) for p, x in zip(anim["poses"], extras)]
     elif layer == "gasp":
