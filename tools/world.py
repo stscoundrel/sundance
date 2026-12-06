@@ -2642,6 +2642,86 @@ CHUNKED = {"boxcar_a": (1, 3), "boxcar_b": (1, 3), "boxcar_burnt": (1, 3), "flat
            "loco_wreck": (1, 3), "tender": (1, 2), "carreta": (0, 2)}
 
 
+
+# ---------------------------------------------------------------- Puente de Plata
+
+def tent(seed=0):
+    """A miner's tent: patched canvas over a ridge pole, its flap tied back at the
+    +y end on the dark inside, guy ropes pegged out at the sides."""
+    W, D = 2 * T, 3 * T
+    rng = np.random.default_rng(seed)
+    base = (np.array([206.0, 196, 170]) * (0.92 + 0.12 * rng.random())).tolist()
+
+    def canvas(P, N):
+        c = np.tile(base, (len(P), 1))
+        c *= (0.86 + 0.18 * hash01(np.floor(P[:, 1] * 1.6), np.floor(P[:, 2] * 1.6) + seed))[:, None]   # (the panels sewn)
+        patch = hash01(np.floor(P[:, 1] * 2.2) + 7, np.floor(P[:, 2] * 2.6) + seed) > 0.9
+        c[patch] = c[patch] * np.array([0.82, 0.76, 0.66])
+        c[P[:, 2] < 0.25] *= 0.78   # (the hem, dirty)
+        return c
+    rise, o = 2.0, 0.06
+    m = gable_roof(W, D, 0.02, rise, canvas, along_y=True, overhang=o)
+    back = tri((0, 0, 0.02), (W, 0, 0.02), (W / 2, 0, 0.02 + rise), canvas, BSP)
+    back.N[:] = (0, -1, 0)
+    m += back
+    inside = tri((0.25, D - 0.05, 0.02), (W - 0.25, D - 0.05, 0.02), (W / 2, D - 0.05, rise - 0.15), solid((34, 30, 26)), BSP)
+    inside.N[:] = (0, 1, 0)
+    m += inside
+    for side in (0, 1):   # the flap, tied back each side
+        x0 = 0.0 if side == 0 else W
+        flap = tri((x0, D, 0.02), (W / 2, D, rise), ((x0 + W / 2) / 2 + (-0.35 if side == 0 else 0.35), D + 0.12, rise * 0.45),
+                   canvas, BSP)
+        flap.N[:] = (0, 1, 0)
+        m += flap
+    pole = (110, 86, 60)
+    m += beam((W / 2, -0.15, 0), (W / 2, -0.15, rise + 0.25), 0.04, pole)
+    m += beam((W / 2, D + 0.15, 0), (W / 2, D + 0.15, rise + 0.25), 0.04, pole)
+    m += beam((W / 2, -0.15, rise + 0.06), (W / 2, D + 0.15, rise + 0.06), 0.035, pole)
+    for y in (0.5, D - 0.5):
+        for x, out in ((0.0, -0.75), (W, 0.75)):
+            m += beam((x, y, 0.9), (x + out, y, 0.0), 0.012, (150, 140, 120))   # guy ropes
+    return m
+
+
+def headframe():
+    """The mine's headframe over the shaft: four raking timber legs up to a deck, the
+    sheave wheel on top that the hoist rope runs over, back braces down to the hoist
+    house's side, and the shaft's black mouth in its timbered collar at the foot."""
+    S = 4 * T
+    m = Cloud()
+    wood, dark = (112, 84, 58), (86, 64, 44)
+    c = S / 2
+    top = 7.6
+    m += box((c - 1.0, c - 1.0, 0.0), (c + 1.0, c + 1.0, 0.35), planks((96, 74, 52), board=0.24, seed=3), BSP)   # the collar
+    m += box((c - 0.75, c - 0.75, 0.35), (c + 0.75, c + 0.75, 0.37), solid((14, 12, 12)), BSP, skip=("-z",))  # the shaft
+    feet = [(0.35, 0.35), (S - 0.35, 0.35), (0.35, S - 0.35), (S - 0.35, S - 0.35)]
+    heads = [(c - 0.7, c - 0.7), (c + 0.7, c - 0.7), (c - 0.7, c + 0.7), (c + 0.7, c + 0.7)]
+    for (fx, fy), (hx, hy) in zip(feet, heads):
+        m += beam((fx, fy, 0), (hx, hy, top), 0.13, wood)
+    for z in (2.2, 4.4, 6.2):   # girts round the legs, and an X in each face
+        k = z / top
+        pts = [(f[0] + (h[0] - f[0]) * k, f[1] + (h[1] - f[1]) * k) for f, h in zip(feet, heads)]
+        for a, b in ((0, 1), (1, 3), (3, 2), (2, 0)):
+            m += beam((*pts[a], z), (*pts[b], z), 0.07, dark)
+    for a, b in ((0, 1), (1, 3), (3, 2), (2, 0)):
+        m += beam((*feet[a], 0.3), (heads[b][0], heads[b][1], 4.4), 0.05, dark)
+    m += box((c - 1.0, c - 1.0, top), (c + 1.0, c + 1.0, top + 0.18), planks(wood, board=0.2, vertical=True, mud=0), BSP)
+    # the sheave: a big spoked wheel stood on edge, turned along x
+    wc = np.array([c, c, top + 1.15])
+    for i in range(48):
+        a0, a1 = i / 48 * 2 * math.pi, (i + 1) / 48 * 2 * math.pi
+        m += beam(wc + [math.cos(a0) * 0.95, 0, math.sin(a0) * 0.95], wc + [math.cos(a1) * 0.95, 0, math.sin(a1) * 0.95],
+                  0.06, (64, 60, 58))
+    for i in range(8):
+        a = i / 8 * 2 * math.pi
+        m += beam(wc, wc + [math.cos(a) * 0.95, 0, math.sin(a) * 0.95], 0.025, (80, 76, 72))
+    m += beam((c - 0.25, c, top + 0.18), wc + [-0.1, 0, 0], 0.06, dark)
+    m += beam((c + 0.25, c, top + 0.18), wc + [0.1, 0, 0], 0.06, dark)
+    m += beam(wc + [0.95, 0, 0], (c + 0.95, c, 0.4), 0.015, (40, 38, 36))   # the hoist rope down the shaft
+    m += beam(wc + [-0.95, 0, 0.1], (0.2, c, 1.2), 0.015, (40, 38, 36))     # and back to the hoist house
+    return m
+
+
 BUILDINGS = {
     # name: (builder, footprint (tiles), collision type, fade, colliders (tiles, relative))
     "saloon": (saloon, (7, 6), "wall", True, None),
@@ -2796,6 +2876,14 @@ BUILDINGS = {
                                    hang="COFFINS"), (5, 4), "wall", True, None),
     "mason": (lambda: frontier(4, 4, 3.2, 4.4, bricks((170, 160, 146), (206, 198, 184)), "MASON", (52, 48, 46),
                                ink=(236, 230, 214)), (4, 4), "wall", True, None),
+    # Puente de Plata
+    "tent": (lambda: tent(0), (2, 3), "cover", False, None),
+    "tent_b": (lambda: tent(5), (2, 3), "cover", False, None),
+    "headframe": (headframe, (4, 4), "post", True, [[1.0, 1.0, 3.0, 3.0], [0.1, 0.1, 0.6, 0.6], [3.4, 0.1, 3.9, 0.6], [0.1, 3.4, 0.6, 3.9], [3.4, 3.4, 3.9, 3.9]]),
+    "powder_hut": (lambda: frontier(3, 3, 2.8, 4.4, planks((128, 96, 70), seed=59), "POWDER", (150, 36, 28)),
+                   (3, 3), "wall", True, None),
+    "mill": (lambda: frontier(5, 5, 4.0, 6.0, planks((132, 128, 118), seed=61), "STAMP MILL", (56, 52, 48), hang="ORE"),
+             (5, 5), "wall", True, None),
 }
 
 # What Silencio wears snowed over (see `snowed`): the town's buildings, and the props

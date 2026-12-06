@@ -461,6 +461,54 @@ def gen_ground(meta, level, key="ground"):
             img[dd < 0.42] = (238, 242, 248)                         # the chips heaped round it
             img[dd < 0.3] = np.array([30, 40, 50]) + 14 * n_small[dd < 0.3][:, None]
 
+        # a river ("river": its banks as [y, west x, east x] down the map): deep water,
+        # dark and slow, a wet dark rim of mud along each bank; where the ford is, the
+        # bed comes up near the top, paler, stones showing; and the bridge's deck laid
+        # over it all, planks across, its stringers along the edges, piers under it
+        rv = level.get("river")
+        if rv:
+            bk = np.array(rv["banks"], np.float32)
+            xw = np.interp(gy, bk[:, 0], bk[:, 1]) + (n_mid - 0.5) * 0.5
+            xe = np.interp(gy, bk[:, 0], bk[:, 2]) + (n_mid - 0.5) * 0.5
+            wet = (gx > xw) & (gx < xe) & (gy > -M) & (gy < N + M)
+            edge = np.minimum(gx - xw, xe - gx)
+            f0, f1 = rv["ford"]
+            ford = wet & (gy > f0 + (n_small - 0.5) * 0.6) & (gy < f1 + (n_small - 0.5) * 0.6)
+            deep = wet & ~ford
+            water = np.array([[44, 66, 82], [52, 76, 92], [62, 88, 104]], np.float32)
+            shallow = np.array([[96, 112, 112], [110, 126, 124], [124, 138, 132]], np.float32)
+            flow = lnoise(xs * 0.35, ys * 2.2, 10 * K, 21)   # (streaks with the current, down the map)
+            wq = np.clip((0.6 * flow + 0.25 * n_mid + 0.15 * fine) * 3, 0, 2.99).astype(int)
+            img[deep] = water[wq[deep]] * np.clip(0.75 + 0.25 * np.minimum(edge[deep], 3) / 3, 0, 1)[:, None] ** -0.3
+            img[deep & (np.abs(flow - 0.5) < 0.015)] *= 1.25                           # glints on the current
+            img[ford] = shallow[np.clip((0.5 * n_small + 0.5 * fine) * 3, 0, 2.99).astype(int)[ford]]
+            stone = ford & (_hash(np.floor(gx * 3).astype(np.int64), np.floor(gy * 3).astype(np.int64), 31) > 0.86) \
+                & (fine > 0.3)
+            img[stone] = np.array([150, 144, 130], np.float32) * (0.8 + 0.3 * n_small[stone])[:, None]
+            img[ford & (np.abs(flow - 0.5) < 0.02)] = (176, 190, 190)                  # ripples over the stones
+            rim = ~wet & (np.minimum(np.abs(gx - xw), np.abs(gx - xe)) < 0.55 + (n_small - 0.5) * 0.3) \
+                & (gy > -M) & (gy < N + M)
+            img[rim] = mud[np.clip((n_small * 0.7 + fine * 0.3) * 3, 0, 2.99).astype(int)[rim]] * 0.9
+            b0, b1 = rv["bridge"]
+            bw = float(np.interp((b0 + b1) / 2, bk[:, 0], bk[:, 1])) - 1.6
+            be = float(np.interp((b0 + b1) / 2, bk[:, 0], bk[:, 2])) + 1.6
+            deck = (gx > bw) & (gx < be) & (gy > b0) & (gy < b1)
+            for px in rv.get("piers", []):   # the piers' feet, standing out of the water either side
+                pier = (np.abs(gx - px) < 0.42) & (((gy > b0 - 0.45) & (gy <= b0)) | ((gy >= b1) & (gy < b1 + 0.45)))
+                img[pier] = np.array([86, 76, 64], np.float32) * (0.8 + 0.3 * n_small[pier])[:, None]
+            shadow = (gx > bw) & (gx < be) & (gy >= b1) & (gy < b1 + 0.5) & wet
+            img[shadow] *= 0.55
+            board = np.floor(gx * 4.2).astype(np.int64)
+            wood = np.array([128, 96, 66], np.float32) * (0.78 + 0.3 * _hash(board, np.zeros_like(board), 33))[..., None]
+            img[deck] = wood[deck] * (0.92 + 0.12 * n_small[deck])[:, None]
+            img[deck & ((gx * 4.2 - board) < 0.1)] *= 0.6                               # the gaps between planks
+            string = deck & ((gy - b0 < 0.22) | (b1 - gy < 0.22))
+            img[string] = np.array([92, 68, 48], np.float32) * (0.85 + 0.2 * n_small[string])[:, None]
+            nail = deck & ~string & (np.abs((gx * 4.2 - board) - 0.5) < 0.06) & (np.minimum(gy - b0, b1 - gy) < 0.45) \
+                & (np.minimum(gy - b0, b1 - gy) > 0.3)
+            img[nail] *= 0.7
+            road |= wet | deck   # (no grass or pebbles on the water, or the planks)
+
         # the railroad: ballast, ties and two rails; where it's been torn up ("gaps"),
         # the rails gone, the ties scattered, the ballast kicked about
         gravel = np.array([[70, 64, 60], [82, 76, 70], [96, 88, 80]], np.float32)   # dark, cindery: it doesn't read as sand
@@ -1502,6 +1550,23 @@ def gen_sfx(meta):
         env = (1 - np.exp(-ht / 0.15)) * np.exp(-ht / (dur * 0.35)) * (0.5 + rolls)
         write(take, room(crack + rumble * env * 3.0, hrng, 0.6, 0.4), meta, 0.85, 1.4)
 
+
+    # Wading the ford (Puente de Plata): a step through knee-deep water, a slosh and a
+    # trickle of drops after it. Its own dice, so nothing before it changes.
+    wrng = np.random.default_rng(1906)
+    for i in range(3):
+        n = int(SR * 0.42)
+        t = t_of(0.42)
+        swell = np.minimum(1, t / 0.05) * np.exp(-np.maximum(0, t - 0.05) / 0.09)
+        slosh = bandpass(wrng.normal(0, 1, n), 250, 1400) * swell
+        slosh += lowpass(wrng.normal(0, 1, n), 180) * swell * 0.8
+        for _ in range(9):   # the drops, falling back
+            k = int(wrng.uniform(0.08, 0.36) * SR)
+            f0 = wrng.uniform(900, 2200)
+            d = t_of(0.03)
+            blip = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.5 * d / 0.03)) / SR) * np.exp(-d / 0.008)
+            slosh[k:k + len(blip)] += blip[:max(0, n - k)] * wrng.uniform(0.08, 0.25)
+        write("wade" + ("" if i == 0 else "_%d" % (i + 1)), slosh, meta, 0.5)
 
 def gen_music(meta):
     print("  music")

@@ -34,6 +34,6 @@ func _process(delta: float) -> void:
 	sprite.frame = int(t * 9.0) % 4
 	var g := Iso.to_grid(position)
 	var n: float = game.size
-	if g.x > n + 3 or g.y < -3 or g.y > n + 3:
+	if g.x > n + 3 or g.y < -3 or g.y > n + 3 or (game.river and game.river.deep(position)):   # (the river takes one)
 		position = Iso.to_screen(Vector2(-3, randf_range(0, n)))
 		_new_speed()

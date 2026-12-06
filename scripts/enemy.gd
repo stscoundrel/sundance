@@ -1620,6 +1620,8 @@ func _physics_process(delta: float) -> void:
 	facing = facing.rotated(clamp(facing.angle_to(desired), -turn * delta, turn * delta))
 
 	var before := global_position
+	if game.river and game.river.wading(global_position):
+		velocity *= River.WADE   # (knee-deep in the ford)
 	move_and_slide()
 	_check_stuck(delta, before)
 	update_anim(delta)

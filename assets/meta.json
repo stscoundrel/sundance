@@ -1107372,6 +1107372,434 @@
     ]
    ],
    "doors": []
+  },
+  "tent": {
+   "file": "res://assets/sprites/world/tent.png",
+   "anchor": [
+    161,
+    92
+   ],
+   "footprint": [
+    2,
+    3
+   ],
+   "collide": "cover",
+   "fade": false,
+   "colliders": [
+    [
+     0,
+     0,
+     2,
+     3
+    ]
+   ],
+   "doors": []
+  },
+  "tent_b": {
+   "file": "res://assets/sprites/world/tent_b.png",
+   "anchor": [
+    161,
+    92
+   ],
+   "footprint": [
+    2,
+    3
+   ],
+   "collide": "cover",
+   "fade": false,
+   "colliders": [
+    [
+     0,
+     0,
+     2,
+     3
+    ]
+   ],
+   "doors": []
+  },
+  "headframe": {
+   "file": "res://assets/sprites/world/headframe.png",
+   "anchor": [
+    178,
+    374
+   ],
+   "footprint": [
+    4,
+    4
+   ],
+   "collide": "post",
+   "fade": true,
+   "colliders": [
+    [
+     1.0,
+     1.0,
+     3.0,
+     3.0
+    ],
+    [
+     0.1,
+     0.1,
+     0.6,
+     0.6
+    ],
+    [
+     3.4,
+     0.1,
+     3.9,
+     0.6
+    ],
+    [
+     0.1,
+     3.4,
+     0.6,
+     3.9
+    ],
+    [
+     3.4,
+     3.4,
+     3.9,
+     3.9
+    ]
+   ],
+   "doors": []
+  },
+  "powder_hut": {
+   "file": "res://assets/sprites/world/powder_hut.png",
+   "anchor": [
+    200,
+    154
+   ],
+   "footprint": [
+    3,
+    3
+   ],
+   "collide": "wall",
+   "fade": true,
+   "colliders": [
+    [
+     0,
+     0,
+     3,
+     3
+    ]
+   ],
+   "doors": [
+    [
+     1.5,
+     3.4
+    ]
+   ],
+   "paint": "wood",
+   "shutters": [
+    {
+     "file": "res://assets/sprites/world/shutters/powder_hut_0.png",
+     "cell": [
+      90,
+      102
+     ],
+     "frames": 4,
+     "anchor": [
+      -33,
+      13
+     ],
+     "at": [
+      3.0,
+      1.5
+     ],
+     "z": 1.0
+    }
+   ],
+   "glass": [
+    {
+     "file": "res://assets/sprites/world/glass/powder_hut_0.png",
+     "cell": [
+      34,
+      63
+     ],
+     "frames": 1,
+     "anchor": [
+      -55,
+      -4
+     ],
+     "shutter": 0,
+     "span": [
+      [
+       3.0,
+       1.1
+      ],
+      [
+       3.0,
+       1.9
+      ]
+     ],
+     "z": [
+      1.0,
+      2.1
+     ]
+    }
+   ],
+   "lanterns": [
+    {
+     "file": "res://assets/sprites/world/lantern/powder_hut_0.png",
+     "cell": [
+      13,
+      30
+     ],
+     "frames": 2,
+     "anchor": [
+      172,
+      10
+     ],
+     "at": [
+      0.5800000000000001,
+      4.056
+     ]
+    }
+   ]
+  },
+  "mill": {
+   "file": "res://assets/sprites/world/mill.png",
+   "anchor": [
+    296,
+    201
+   ],
+   "footprint": [
+    5,
+    5
+   ],
+   "collide": "wall",
+   "fade": true,
+   "colliders": [
+    [
+     0,
+     0,
+     5,
+     5
+    ]
+   ],
+   "doors": [
+    [
+     2.5,
+     5.4
+    ]
+   ],
+   "paint": "wood",
+   "shutters": [
+    {
+     "file": "res://assets/sprites/world/shutters/mill_0.png",
+     "cell": [
+      99,
+      85
+     ],
+     "frames": 4,
+     "anchor": [
+      236,
+      -53
+     ],
+     "at": [
+      1.25,
+      5.0
+     ],
+     "z": 0.9
+    },
+    {
+     "file": "res://assets/sprites/world/shutters/mill_1.png",
+     "cell": [
+      99,
+      84
+     ],
+     "frames": 4,
+     "anchor": [
+      116,
+      -113
+     ],
+     "at": [
+      3.75,
+      5.0
+     ],
+     "z": 0.9
+    },
+    {
+     "file": "res://assets/sprites/world/shutters/mill_2.png",
+     "cell": [
+      90,
+      102
+     ],
+     "frames": 4,
+     "anchor": [
+      -141,
+      -29
+     ],
+     "at": [
+      5.0,
+      1.25
+     ],
+     "z": 1.0
+    },
+    {
+     "file": "res://assets/sprites/world/shutters/mill_3.png",
+     "cell": [
+      90,
+      102
+     ],
+     "frames": 4,
+     "anchor": [
+      -21,
+      -89
+     ],
+     "at": [
+      5.0,
+      3.75
+     ],
+     "z": 1.0
+    }
+   ],
+   "glass": [
+    {
+     "file": "res://assets/sprites/world/glass/mill_0.png",
+     "cell": [
+      32,
+      41
+     ],
+     "frames": 1,
+     "anchor": [
+      199,
+      -71
+     ],
+     "shutter": 0,
+     "span": [
+      [
+       0.8099999999999999,
+       5.0
+      ],
+      [
+       1.69,
+       5.0
+      ]
+     ],
+     "z": [
+      0.9,
+      2.2
+     ]
+    },
+    {
+     "file": "res://assets/sprites/world/glass/mill_1.png",
+     "cell": [
+      37,
+      43
+     ],
+     "frames": 1,
+     "anchor": [
+      79,
+      -131
+     ],
+     "shutter": 1,
+     "span": [
+      [
+       3.31,
+       5.0
+      ],
+      [
+       4.1899999999999995,
+       5.0
+      ]
+     ],
+     "z": [
+      0.9,
+      2.2
+     ]
+    },
+    {
+     "file": "res://assets/sprites/world/glass/mill_2.png",
+     "cell": [
+      34,
+      63
+     ],
+     "frames": 1,
+     "anchor": [
+      -163,
+      -46
+     ],
+     "shutter": 2,
+     "span": [
+      [
+       5.0,
+       0.85
+      ],
+      [
+       5.0,
+       1.65
+      ]
+     ],
+     "z": [
+      1.0,
+      2.1
+     ]
+    },
+    {
+     "file": "res://assets/sprites/world/glass/mill_3.png",
+     "cell": [
+      34,
+      63
+     ],
+     "frames": 1,
+     "anchor": [
+      -43,
+      -106
+     ],
+     "shutter": 3,
+     "span": [
+      [
+       5.0,
+       3.35
+      ],
+      [
+       5.0,
+       4.15
+      ]
+     ],
+     "z": [
+      1.0,
+      2.1
+     ]
+    }
+   ],
+   "lanterns": [
+    {
+     "file": "res://assets/sprites/world/lantern/mill_0.png",
+     "cell": [
+      13,
+      30
+     ],
+     "frames": 2,
+     "anchor": [
+      220,
+      -62
+     ],
+     "at": [
+      1.58,
+      6.056
+     ]
+    }
+   ],
+   "signs": [
+    {
+     "file": "res://assets/sprites/world/sign/mill_0.png",
+     "cell": [
+      68,
+      83
+     ],
+     "frames": 8,
+     "anchor": [
+      156,
+      -82
+     ],
+     "at": [
+      3.54,
+      6.088
+     ]
+    }
+   ]
   }
  },
  "tumbleweed": {
@@ -1107507,7 +1107935,10 @@
   "rain": "res://assets/sfx/rain.wav",
   "thunder": "res://assets/sfx/thunder.wav",
   "thunder_2": "res://assets/sfx/thunder_2.wav",
-  "thunder_3": "res://assets/sfx/thunder_3.wav"
+  "thunder_3": "res://assets/sfx/thunder_3.wav",
+  "wade": "res://assets/sfx/wade.wav",
+  "wade_2": "res://assets/sfx/wade_2.wav",
+  "wade_3": "res://assets/sfx/wade_3.wav"
  },
  "ground": {
   "file": "res://assets/sprites/ground.png",
@@ -1109332,5 +1109763,25 @@
   "credits": {
    "path": "res://assets/music/credits.ogg"
   }
+ },
+ "ground_puente": {
+  "strips": [
+   [
+    "res://assets/sprites/ground_puente_0.png",
+    0
+   ],
+   [
+    "res://assets/sprites/ground_puente_1.png",
+    4608
+   ]
+  ],
+  "size": [
+   9216,
+   4608
+  ],
+  "origin": [
+   -1536,
+   -128
+  ]
  }
 }

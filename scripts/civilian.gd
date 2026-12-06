@@ -627,6 +627,8 @@ func _physics_process(delta: float) -> void:
 	if velocity.length() > 1.0 and not watching:
 		desired = velocity.normalized()
 	facing = facing.rotated(clamp(facing.angle_to(desired), -3.0 * delta, 3.0 * delta))
+	if game.river and game.river.wading(global_position):
+		velocity *= River.WADE
 	move_and_slide()
 	update_anim(delta)
 

@@ -1,0 +1,108 @@
+class_name River
+extends Node
+## A river down the map (a level's "river", Puente de Plata's): deep, slow water no man
+## can walk or wade, though a round or a look goes over it as over open ground; the
+## bridge that carries the road across, its deck as good as the road; and beside it,
+## upstream, the ford, the bed come up near the top. Wading the ford is slow, and loud:
+## every step a slosh that carries, even crouched, so the darkest way across the river
+## is also the one a man hears. The banks are [y, west x, east x] down the map, tiles.
+
+const WADE := 0.6         # of his pace, in the ford: knee-deep
+const SPLASH := 90.0      # px a wading step's heard (a walking step on dry ground, 55)
+const SPLASH_LOW := 60.0  # crouched, feeling for the stones: quieter, never quiet
+const SPLASH_T := 0.5     # s between a wading man's steps
+
+static var rng := RandomNumberGenerator.new()   # (the splashes' own dice: the town's stay as seeded)
+
+var game: Node
+var banks: Array
+var ford: Vector2      # rows of y the ford covers, top and bottom (it runs up to the deck)
+var bridge: Vector2    # rows of y the deck covers
+var _splashed := {}    # man -> game time of his last splash
+
+
+func setup(g: Node, cfg: Dictionary) -> void:
+	game = g
+	banks = cfg["banks"]
+	ford = Vector2(cfg["ford"][0], cfg["ford"][1])
+	bridge = Vector2(cfg["bridge"][0], cfg["bridge"][1])
+	_block()
+
+
+## The water's west and east edges (x, tiles) at row y; none, off the banks' ends.
+func across(y: float) -> Vector2:
+	for i in banks.size() - 1:
+		var a: Array = banks[i]
+		var b: Array = banks[i + 1]
+		if y >= float(a[0]) and y <= float(b[0]):
+			var k := 0.0 if b[0] == a[0] else (y - float(a[0])) / (float(b[0]) - float(a[0]))
+			return Vector2(lerpf(a[1], b[1], k), lerpf(a[2], b[2], k))
+	return Vector2(INF, -INF)
+
+
+func _wet(g: Vector2) -> bool:
+	var x := across(g.y)
+	return g.x > x.x and g.x < x.y
+
+
+func _deep_g(g: Vector2) -> bool:
+	return _wet(g) and not (g.y >= ford.x and g.y <= bridge.y)
+
+
+## In the deep water (nobody can be: the banks stop him; for placing things).
+func deep(pos: Vector2) -> bool:
+	return _deep_g(Iso.to_grid(pos))
+
+
+## In the ford, wading.
+func wading(pos: Vector2) -> bool:
+	var g := Iso.to_grid(pos)
+	return _wet(g) and g.y >= ford.x and g.y < ford.y
+
+
+## On the bridge's deck, over the water.
+func on_bridge(pos: Vector2) -> bool:
+	var g := Iso.to_grid(pos)
+	return _wet(g) and g.y >= bridge.x and g.y <= bridge.y
+
+
+## The deep water shut off: the cells nobody's paths cross, and the banks a man walks
+## into and stops (the layer posts are on: it stops a body, not a round or a look).
+func _block() -> void:
+	var n: int = game.size * 2
+	for i in n:
+		for j in n:
+			var c := Vector2i(i, j)
+			if _deep_g((Vector2(c) + Vector2(0.5, 0.5)) * 0.5):
+				game.astar.set_point_solid(c, true)
+				game._solid[c] = game._solid.get(c, 0) + 1
+	var body := StaticBody2D.new()
+	body.collision_layer = Iso.LAYER_POST
+	body.collision_mask = 0
+	for span in [Vector2(-4.0, ford.x), Vector2(bridge.y, game.size + 4.0)]:
+		var ys: Array[float] = [span.x]
+		for b in banks:
+			if float(b[0]) > span.x and float(b[0]) < span.y:
+				ys.append(float(b[0]))
+		ys.append(span.y)
+		var pts := PackedVector2Array()
+		for y in ys:
+			pts.append(Iso.to_screen(Vector2(across(y).x, y)))
+		for k in range(ys.size() - 1, -1, -1):
+			pts.append(Iso.to_screen(Vector2(across(ys[k]).y, ys[k])))
+		var poly := CollisionPolygon2D.new()
+		poly.polygon = pts
+		body.add_child(poly)
+	game.statics.add_child(body)
+
+
+## The company's men and the townsfolk in the ford, sloshing: each step heard (the
+## stranger's own are his, in Player).
+func _physics_process(_delta: float) -> void:
+	for group in [game.enemies, game.civilians]:
+		for m in group:
+			if not is_instance_valid(m) or not m.alive or m.velocity.length() < 4.0 or not wading(m.global_position):
+				continue
+			if game.clock - _splashed.get(m, -INF) >= SPLASH_T:
+				_splashed[m] = game.clock
+				game.sfx("wade", m.global_position, -6.0, 0.1, rng)
