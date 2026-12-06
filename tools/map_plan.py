@@ -26,6 +26,25 @@ for i in range(x0, x1):
 for j in range(y0, y1):
     dr.line([(0, (j - y0) * S), (im.width, (j - y0) * S)], fill=(205, 185, 145))
     dr.text((2, (j - y0) * S + 2), str(j), fill=(120, 100, 80))
+rv = d.get("river")
+if rv:   # the deep water, the ford paler, the bridge's deck brown
+    bk = rv["banks"]
+    pts = [((b[1] - x0) * S, (b[0] - y0) * S) for b in bk] + [((b[2] - x0) * S, (b[0] - y0) * S) for b in reversed(bk)]
+    dr.polygon(pts, fill=(90, 120, 160))
+
+    def across(y):
+        for (ya, wa, ea), (yb, wb, eb) in zip(bk, bk[1:]):
+            if ya <= y <= yb:
+                k = (y - ya) / (yb - ya) if yb > ya else 0
+                return wa + (wb - wa) * k, ea + (eb - ea) * k
+        return bk[0][1], bk[0][2]
+    f0, f1 = rv["ford"]
+    (w0, e0), (w1, e1) = across(f0), across(f1)
+    dr.polygon([((w0 - x0) * S, (f0 - y0) * S), ((e0 - x0) * S, (f0 - y0) * S), ((e1 - x0) * S, (f1 - y0) * S),
+                ((w1 - x0) * S, (f1 - y0) * S)], fill=(150, 180, 200))
+    b0, b1 = rv["bridge"]
+    w, e = across((b0 + b1) / 2)
+    dr.rectangle([((w - 1.6 - x0) * S, (b0 - y0) * S), ((e + 1.6 - x0) * S, (b1 - y0) * S)], fill=(140, 100, 64))
 for r in d.get("streets", []):
     dr.rectangle([((r[0] - x0) * S, (r[1] - y0) * S), ((r[2] - x0) * S, (r[3] - y0) * S)], outline=(160, 140, 220))
 for o in d["objects"]:

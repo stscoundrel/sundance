@@ -69,6 +69,7 @@ var civilians: Array[Civilian] = []
 var doors := PackedVector2Array()   # doorsteps townsfolk can run inside from
 var fires: Array[Campfire] = []   # a snowbound town's campfires (see Campfire)
 var night: Night = null           # a town after dark, its lights (a level's "night": see Night)
+var river: River = null           # the river down the map, its ford and bridge (a level's "river": see River)
 var houses: Array[Dictionary] = []   # a snowbound town's buildings with doors: {type, corner, doors, inside, in, chimney, windows}
 var innocents := 0                  # townsfolk the hero has shot
 var quiet_after := 45.0             # seconds without gunfire or a fight before the town stirs again
@@ -364,6 +365,7 @@ func _ready() -> void:
 		Arms.rng.seed = 157
 		peso_rng.seed = 113
 		Night.rng.seed = 181
+		River.rng.seed = 191
 	_parse_args()
 	_recall()
 	_setup_input()
@@ -1262,6 +1264,10 @@ func _build_world() -> void:
 	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.update()
+	if level.has("river"):
+		river = River.new()
+		add_child(river)
+		river.setup(self, level["river"])
 
 	for o in level["objects"]:
 		var spr := _place_object(o["type"], Vector2(o["x"], o["y"]))

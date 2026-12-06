@@ -93,11 +93,11 @@ draws the 8-direction characters, buildings and props in 2:1 isometric pixel art
 sounds are synthesised. Each map is laid out by its own script, `tools/make_town.py`
 (San Miguel, `data/town.json`), `tools/make_cruz_verde.py` (`data/cruz_verde.json`),
 `tools/make_train.py` (Paso Esperanza, `data/train.json`), `tools/make_silencio.py`
-(`data/silencio.json`) and `tools/make_funeral.py` (A Good Man Never Dies,
-`data/funeral.json`), sharing `tools/layout.py`, which refuses overlapping objects or anyone
+(`data/silencio.json`), `tools/make_puente.py` (Puente de Plata, `data/puente.json`) and
+`tools/make_funeral.py` (A Good Man Never Dies, `data/funeral.json`), sharing `tools/layout.py`, which refuses overlapping objects or anyone
 placed inside things and writes the guard posts. A map with a `"ground"` key gets its own
 ground baked by `gen_assets.py ground` (`"snow"` bakes it white, with `"ice"` for frozen
-water; `"weather": "grey"` bakes wet grey earth). Objects in `world.SNOWY` are baked a second
+water; `"weather": "grey"` bakes wet grey earth; `"river"` paints a river, its ford and bridge). Objects in `world.SNOWY` are baked a second
 time under snow, their `"snow"` skin, which a map with `"skin": "snow"` (Silencio) wears in
 place of the plain look; they're lit under cloud (`render(overcast=True)`, faint shadows) to
 go with its `"weather": "snow"`. Character animations are baked in parallel from key poses
@@ -201,6 +201,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_peso.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_flirt.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_habits.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_night.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_river.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_snowcover.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_shelter.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fires.gd
@@ -277,7 +278,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_perf.gd                 #
 godot --path . -s tests/profile.gd                        # where a big fight's frame goes (also --headless)
 ```
 
-Flags go after `--`: `--skip-title` (no title, briefing or loadout screen; rides in with Colt, coach gun and Winchester, or `--guns=navy,spencer`, one a slot), `--level=ID` (a level from `data/levels.json`, e.g. `san_miguel_35`, or `san_miguel_night` to try the night), `--at=GX,GY` (start tile), `--bot` (autopilot that shoots
+Flags go after `--`: `--skip-title` (no title, briefing or loadout screen; rides in with Colt, coach gun and Winchester, or `--guns=navy,spencer`, one a slot), `--level=ID` (a level from `data/levels.json`, e.g. `san_miguel_35`, or `san_miguel_night` to try the night, `puente` for Puente de Plata as far as it's built), `--at=GX,GY` (start tile), `--bot` (autopilot that shoots
 and logs hits and bandit reactions; `--bot=miss` shoots just past them), `--alert` (trigger the close-up), `--rattle` (near-miss every bandit once), `--gasp` (every downed man tries his last gasp), `--throw-at=GX,GY` and `--toss-at=GX,GY` (where a stick or a peso lands, in place of the mouse), `--freeze` (no title, everyone stands still), `--nails=N` (nails in his coffin lid at the funeral before the sermon adds any; `--at` starts him out of it), `--record=good|middling|bad|worst` (a made-up record for the funeral's sermon, in place of the one his wins have kept), `--credits` (straight to the end credits over the burial ground, the breakout's last card; `--credits=buried` for FINE), `--shot=PATH --shot-time=SECONDS` (save a
 screenshot and quit). The window opens maximized; a screenshot at a set size needs a small
 script that calls `DisplayServer.window_set_mode(WINDOW_MODE_WINDOWED)` and

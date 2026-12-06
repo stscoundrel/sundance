@@ -201,6 +201,9 @@ func _physics_process(delta: float) -> void:
 		throw_t -= delta
 		if throw_t <= 0.0:
 			_let_go()
+	var wade: bool = game.river != null and game.river.wading(global_position)
+	if wade:
+		velocity *= River.WADE   # (knee-deep in the ford)
 	move_and_slide()
 	_find_knife_target()
 	if dragging:
@@ -223,7 +226,13 @@ func _physics_process(delta: float) -> void:
 		else:
 			_handle_actions()
 
-	if input != Vector2.ZERO and not crouched:
+	if input != Vector2.ZERO and wade:   # (every step a slosh, crouched or not)
+		step_t -= delta
+		if step_t <= 0.0:
+			step_t = River.SPLASH_T
+			game.make_noise(global_position, River.SPLASH_LOW if crouched else River.SPLASH, "step", self)
+			game.sfx("wade", null, -8.0, 0.1)
+	elif input != Vector2.ZERO and not crouched:
 		step_t -= delta
 		if step_t <= 0.0:
 			step_t = 0.36

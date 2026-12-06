@@ -829,6 +829,44 @@ Hauling a body shakes the snow off it; let it lie again and it starts over. So i
 Silencio a body dragged off the street and left through a squall is gone. On game
 time; no dice.
 
+**Puente de Plata** (the sixth level, between Silencio and the funeral, in the making;
+level id `puente`, hidden from the picker till it's done; `tools/make_puente.py`,
+`data/puente.json`; `tests/test_river.gd`). A silver-mining company celebrates breaking
+a strike, and the miners pay the stranger to blow the company's bridge in the night.
+The plan is in phases (night, the map, the company's men, the party, the bridge and
+the prisoner, dawn and the rest); the night (see "After dark", under Stealth) and the
+map are built.
+
+- **The valley.** 80 tiles. A river runs down the map, north to south, and splits it:
+  west the miners' bank, east the company's. The stranger comes in on the trail past
+  the miners' camp in the south-west corner (tents in rows, their fire low), up through
+  the scrub and the rocks on the west bank, where the plunger will go, to the toll at
+  the west end of the bridge. The road crosses the river on the bridge; just upstream,
+  beside it, is the ford. On the company's bank: the bridge-keeper's powder hut at the
+  bridgehead, the ore wagons waiting on the road for sunrise, the mine head up the hill
+  over the ford (the headframe, the stamp mill, the ore bin where a marksman covers the
+  ford), and down the road Silverhand's big house with the forecourt before it, and
+  across the road the yard, where the guards drink round the bonfire, card tables and
+  a pole; the bunkhouse behind it, the dark way back to the river.
+- **The river** (the map's `"river"`; `scripts/river.gd`, `game.river`). Its banks are
+  `[y, west x, east x]` rows down the map; `"ford"` and `"bridge"` are rows of y. The
+  deep water no man walks or wades: its cells are shut to paths and its banks stop a
+  body (the post layer), but a look and a round go over it as over open ground. The
+  bridge's deck is road. The ford is open, but knee-deep: anyone in it goes at 0.6 of
+  his pace, and every step sloshes (`"wade"`), heard 90 px off where a dry step carries
+  55, and 60 px crouched, so a crouch doesn't make the darkest way across a quiet one.
+  The company's men and the townsfolk splash too, heard on their own dice
+  (`River.rng`). A tumbleweed that rolls into the deep water is taken, and blows in
+  again from the west edge. The ground bake paints it (`gen_assets.gen_ground`): dark
+  water streaked with the current, a mud rim, the ford paler with stones showing, and
+  the deck's planks across it, its piers' feet, a rail on the downstream side.
+- **For now** the company is played by men from the other towns standing in for its
+  own (riflemen in dusters for its guards, cowboys walking the rounds with lanterns,
+  hillbillies for its strikebreakers, a poacher on the ore bin, gamblers and drunkards
+  at the party, rurales at the big house), and the music is Silencio's. The powder,
+  the charge, the plunger and the prisoner aren't working yet; the bonfire is a
+  campfire, and burns out like one.
+
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
 The stranger's own funeral. Everyone he crossed in the other four towns has come to

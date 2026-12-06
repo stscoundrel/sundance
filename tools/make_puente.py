@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Lays out Puente de Plata and writes data/puente.json: a river valley in the silver
+country, the night the company broke the strike. The river runs down the map, north
+to south, deep and slow; one bridge carries the road over it, and a ford beside it,
+just upstream, is the only place a man can wade. West of the river is the miners'
+bank: their camp of tents, dark and quiet, and the rocks over the bridge where the
+plunger goes. East is the company's: the bridge-keeper's powder hut at the bridgehead,
+the mine head up the hill over the ford, the ore wagons waiting for sunrise, and down
+the road Silverhand's big house, his ball inside it, and across the road from it the
+yard, where his guards drink round a bonfire and a man is tied to a pole.
+
+The stranger comes in on the trail past the miners' camp, in the south-west corner.
+
+Usage: tools/.venv/bin/python tools/make_puente.py
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import layout  # noqa: E402
+
+N = 80
+
+# The river: its banks as [y, west x, east x], top of the map to the bottom (past the
+# edges, so it runs off them); the ford, as rows of y, upstream of the bridge and
+# running up to its deck; the bridge's deck, as rows of y (it spans bank to bank,
+# and a tile and a half onto each); its piers, by x, the middle one the charge's.
+RIVER = {
+    "banks": [[-8, 33.5, 43.0], [0, 33.5, 43.0], [18, 33.2, 43.8], [30, 34.0, 43.0], [46, 33.2, 44.0],
+              [62, 35.0, 45.0], [80, 34.2, 44.2], [88, 34.2, 44.2]],
+    "ford": [30.5, 37.0],
+    "bridge": [37.0, 40.0],
+    "piers": [36.0, 38.6, 41.2],
+}
+
+STREETS = [
+    [0, 37.2, 33, 39.8],       # the miners' road down to the bridge
+    [44, 37.2, 80, 39.8],      # the company road, from the bridge past the big house and on east
+    [50, 16, 53, 37.2],        # the ore road down from the mine head
+    [2.5, 39.8, 5.5, 60],      # the trail up from the camp to the road
+    [0, 59, 5.5, 62],          # and in from the west, where he comes
+]
+
+BUILDINGS_AT = [
+    # the miners' bank
+    ("jacal", 27, 32.5),            # the toll at the west bridgehead
+    ("cabin_b", 12, 22),            # an old ore shed, given up
+    # the company's bank
+    ("powder_hut", 46.5, 33.0),     # the bridge-keeper's: the company's powder
+    ("headframe", 53.5, 9.0),       # the mine head, up the hill over the ford
+    ("mill", 58.5, 13.0),
+    ("casa_grande", 66, 25),        # Silverhand's big house, its front to the road
+    ("barracks", 55, 64),           # the guards' bunkhouse, behind the yard
+    ("stable", 73.5, 43.5),
+]
+
+# The miners' camp: tents in rows, south-west, where the people paying him sleep.
+TENTS = [(6, 53), (10.5, 53.5), (15, 53), (19.5, 54), (7, 59), (12, 58.8), (17, 59.2), (22, 60.0),
+         (8, 66), (13.5, 66.5), (19, 66), (10, 72), (16, 72.5)]
+TENTS = [("tent" if i % 3 else "tent_b", x, y) for i, (x, y) in enumerate(TENTS)]
+
+PROPS = [
+    # the miners' camp: their fire, their gear, a cart
+    ("crate", 9.4, 57.4), ("barrel", 14.4, 57.0), ("sacks", 20.0, 57.8), ("wagon", 22.5, 66.2),
+    ("crate", 16.4, 64.0), ("barrel", 6.2, 64.2), ("woodpile", 12.0, 70.0),
+    # rocks along the west bank: the plunger's, over the bridge, and a way up it in the dark
+    ("rock_c", 24.0, 43.6), ("rock", 26.6, 46.2), ("rock_b", 28.8, 44.4), ("rock", 27.8, 48.8),
+    ("rock_b", 30.6, 46.8), ("rock", 29.6, 27.4), ("rock_c", 30.0, 23.0), ("rock_b", 28.6, 20.4),
+    ("rock", 31.2, 52.2), ("rock_b", 30.2, 56.0), ("rock", 31.0, 12.0), ("rock_b", 29.0, 6.0),
+    # the scrub north of the road, dead trees and agave
+    ("dead_tree", 8.0, 10.0), ("dead_tree_b", 20.0, 6.0), ("dead_tree", 4.0, 30.0), ("dead_tree_b", 22.0, 30.0),
+    ("agave", 15.0, 14.0), ("agave", 6.0, 18.0), ("agave", 25.0, 15.0), ("agave", 18.6, 33.4),
+    ("cactus", 10.0, 33.0), ("cactus", 24.0, 10.0), ("cactus", 2.0, 46.0), ("cactus", 13.0, 46.0),
+    # the bank's reeds, either side
+    ("reeds", 32.6, 14.0), ("reeds_b", 32.4, 24.0), ("reeds", 32.6, 50.0), ("reeds_b", 33.6, 60.0),
+    ("reeds", 44.0, 16.0), ("reeds_b", 44.2, 50.0), ("reeds", 45.0, 64.0), ("reeds_b", 44.4, 26.0),
+    # the bridge: its rail on the downstream side, over the deep water
+    ("fence_x", 32.4, 39.75), ("fence_x", 36.6, 39.75), ("fence_x", 40.8, 39.75),
+    # the bridgehead: the keeper's stores
+    ("crate", 50.0, 33.6), ("dyn_crate", 50.0, 35.0), ("barrel", 45.0, 41.2),
+    # the mine head: the ore bin over the ford, timbers, carts of ore
+    ("crate_stack", 46.6, 25.0), ("ties_x", 47.0, 22.0), ("wagon", 54.0, 18.2), ("sacks", 57.6, 19.4),
+    ("rock_c", 47.0, 15.0), ("rock", 50.0, 5.0), ("rock_b", 62.0, 8.0),
+    # the ore wagons on the road's north side, waiting for sunrise
+    ("wagon", 53.6, 33.8), ("wagon", 56.8, 33.8), ("wagon", 60.0, 33.8),
+    # before the big house: the band's chairs on the forecourt, lamps along it
+    ("chair", 68.0, 33.0), ("chair", 69.0, 33.2), ("chair", 70.0, 33.0), ("hitch", 64.0, 35.6),
+    ("hitch", 74.5, 35.6),
+    # the yard: the guards' party round the bonfire, card tables, barrels, the pole
+    ("table", 57.4, 47.6), ("chair", 56.8, 47.2), ("chair", 58.2, 48.4), ("chair", 57.0, 48.6),
+    ("table", 58.4, 54.4), ("chair", 57.8, 54.0), ("chair", 59.2, 55.0),
+    ("table", 70.0, 47.8), ("chair", 69.4, 47.4), ("chair", 70.8, 48.6),
+    ("barrel", 56.0, 45.0), ("barrel", 56.7, 45.2), ("barrel", 72.0, 57.6), ("barrel", 72.7, 57.4),
+    ("crate_stack", 61.0, 44.6), ("crate", 66.0, 58.2), ("wagon", 64.0, 60.6),
+    ("pole", 68.4, 55.4),
+    # behind the bunkhouse, the dark way out to the river
+    ("woodpile", 51.0, 66.0), ("barrel", 66.0, 64.6), ("dead_tree", 49.0, 72.0), ("rock_c", 47.4, 58.0),
+    ("rock", 47.0, 50.0), ("agave", 76.0, 70.0), ("cactus", 70.0, 74.0), ("dead_tree_b", 77.0, 12.0),
+]
+
+# The fires: the miners' own, low; one by the mine head's guard; the yard's bonfire.
+FIRES = [(13.0, 63.2, 0.5), (56.0, 22.0, 0.8), (63.6, 50.6, 1.0)]
+
+# Facing, as the screen goes: west along the road 206, east 26, north 334, south 154.
+W, E, NORTH, S = 206, 26, 334, 154
+SW, NW = 180, 270
+
+ENEMIES = [
+    # the bridge: the sober ones
+    {"kind": "rifleman", "x": 29.0, "y": 36.4, "facing": E},                       # at the toll, looking over the bridge
+    {"kind": "cowboy", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]]},   # walking the deck, a lantern
+    {"kind": "rifleman", "x": 46.0, "y": 40.6, "facing": W},                       # at the far bridgehead
+    {"kind": "cowboy", "x": 50.6, "y": 41.0, "patrol": [[50.6, 41.0], [50.6, 31.6], [45.4, 31.6]]},   # round the powder hut
+    {"kind": "pistolero", "x": 31.4, "y": 30.0, "patrol": [[31.4, 30.0], [31.4, 42.0]]},   # the west bank, a lantern
+    # the mine head over the ford: the marksman on the ore bin, a man at the fire
+    {"kind": "poacher", "x": 47.6, "y": 27.6, "facing": SW},
+    {"kind": "rifleman", "x": 55.0, "y": 21.0, "facing": S},
+    # before the big house: the government's guests
+    {"kind": "rural", "x": 66.4, "y": 34.6, "facing": S},
+    {"kind": "rural", "x": 73.4, "y": 34.6, "facing": S},
+    # the yard: the party
+    {"kind": "gunslinger", "x": 62.0, "y": 49.4, "facing": E},                     # by the fire, the guest of honour
+    {"kind": "gambler", "x": 58.0, "y": 46.8, "facing": S},
+    {"kind": "gambler", "x": 59.6, "y": 53.8, "facing": W},
+    {"kind": "drunkard", "x": 65.6, "y": 49.0, "facing": W},
+    {"kind": "drunkard", "x": 64.6, "y": 53.4, "facing": NORTH},
+    {"kind": "drunkard", "x": 71.0, "y": 49.2, "facing": SW},
+    {"kind": "hillbilly", "x": 61.6, "y": 52.6, "facing": E},
+    {"kind": "hillbilly", "x": 57.6, "y": 51.0, "facing": E},
+    {"kind": "hillbilly", "x": 69.4, "y": 51.6, "facing": W},
+    {"kind": "bandido", "x": 67.4, "y": 56.6, "facing": E},                        # by the pole
+    {"kind": "cowboy", "x": 54.2, "y": 42.6, "patrol": [[54.2, 42.6], [72.6, 42.6], [72.6, 60.2], [54.2, 60.2]]},   # round the yard
+]
+
+CIVILIANS = [
+    # the miners, up late at their fire
+    {"kind": "peon", "x": 11.8, "y": 63.6, "facing": E},
+    {"kind": "peon", "x": 14.8, "y": 64.0, "facing": W},
+    {"kind": "townsman", "x": 13.2, "y": 64.9, "facing": NORTH},
+    {"kind": "townswoman", "x": 18.4, "y": 58.6, "facing": W},
+    # Silverhand's guests, out on the forecourt for the air
+    {"kind": "gentleman", "x": 67.4, "y": 35.0, "facing": W},
+    {"kind": "townswoman", "x": 68.2, "y": 35.4, "facing": W},
+    {"kind": "gentleman", "x": 71.6, "y": 34.8, "facing": S},
+    # hired for the party
+    {"kind": "saloon_girl", "x": 63.0, "y": 47.8, "facing": S},
+    {"kind": "saloon_girl", "x": 66.0, "y": 51.4, "facing": W},
+]
+
+HOLDOUTS = [{"name": "big house", "x": 70.0, "y": 32.4}, {"name": "bunkhouse", "x": 60.0, "y": 68.6},
+            {"name": "toll", "x": 28.5, "y": 36.2}]
+ENTRIES = [{"name": "the west road", "x": 0.7, "y": 38.5}, {"name": "the east road", "x": 79.3, "y": 38.5},
+           {"name": "the mine road", "x": 51.5, "y": 0.7}]
+CENTER = {"x": 60.0, "y": 38.5}   # (the road before the ore wagons)
+PLAYER = {"x": 1.6, "y": 60.4}    # in on the trail past the camp
+
+BUILDING_KINDS = {k for k, *_ in BUILDINGS_AT}
+
+
+def wet(x, y, pad=0.0):
+    """Is (x, y) in the deep water (not the ford, not on the deck)? `pad` tiles of
+    the bank counted in."""
+    bk = RIVER["banks"]
+    for (y0, w0, e0), (y1, w1, e1) in zip(bk, bk[1:]):
+        if y0 <= y <= y1:
+            k = (y - y0) / (y1 - y0) if y1 > y0 else 0.0
+            xw, xe = w0 + (w1 - w0) * k, e0 + (e1 - e0) * k
+            if not (xw - pad < x < xe + pad):
+                return False
+            return not (RIVER["ford"][0] <= y <= RIVER["bridge"][1])
+    return False
+
+
+def check_river(objects, people):
+    """Exit if anyone stands, walks or is placed solid in the deep water."""
+    errors = []
+    for o in objects:
+        if layout.BUILDINGS[o["type"]][2] == "none":
+            continue
+        fp = layout.footprint(o["type"], o["x"], o["y"])
+        if any(wet(x, y, 0.2) for x in (fp[0], fp[2]) for y in (fp[1], fp[3])):
+            errors.append(f"{o['type']} at {o['x']},{o['y']} stands in the river")
+    for e in people:
+        pts = [(e["x"], e["y"])] + [tuple(q) for q in e.get("patrol", [])]
+        for a, b in zip(pts, pts[1:] + pts[-1:]):
+            for i in range(11):
+                x, y = a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10
+                if wet(x, y, 0.3):
+                    errors.append(f"{e.get('kind', e.get('name'))} at {x:.1f},{y:.1f} is in the river")
+                    break
+    if errors:
+        print("\n".join(errors))
+        sys.exit(1)
+
+
+def main():
+    objects = [{"type": k, "x": x, "y": y} for k, x, y in BUILDINGS_AT + TENTS + PROPS]
+    objects += [{"type": "campfire", "x": x, "y": y, "fuel": f} for x, y, f in FIRES]
+    solid = layout.check(N, objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS
+                         + [dict(CENTER, kind="centre"), dict(PLAYER, kind="stranger")])
+    check_river(objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS + [PLAYER])
+    posts = [p for p in layout.make_posts(N, STREETS, solid, ENEMIES, PLAYER, BUILDING_KINDS, wanted=80)
+             if not any(wet(x, y, 0.4) for x, y in [(p["x"], p["y"])] + [tuple(q) for q in p.get("patrol", [])])][:64]
+    layout.write("puente.json", {
+        "name": "Puente de Plata",
+        "size": N,
+        "ground": "ground_puente",
+        "streets": STREETS,
+        "mud": [],
+        "river": RIVER,
+        "objects": objects,
+        "player": PLAYER,
+        "enemies": ENEMIES,
+        "civilians": CIVILIANS,
+        "holdouts": HOLDOUTS,
+        "posts": posts,
+        "entries": ENTRIES,
+        "center": CENTER,
+        "posse": False,
+    })
+    print("Puente de Plata: %d buildings, %d tents, %d props, %d company men, %d folk, %d guard posts" % (
+        len(BUILDINGS_AT), len(TENTS), len(PROPS), len(ENEMIES), len(CIVILIANS), len(posts)))
+
+
+if __name__ == "__main__":
+    main()
