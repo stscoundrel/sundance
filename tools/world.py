@@ -2722,6 +2722,46 @@ def headframe():
     return m
 
 
+def lamp_post():
+    """A lantern on a post with an arm, the company's along its yard and its roads:
+    a pool of light on the ground under it at night, and a lantern to be shot out."""
+    c = 0.25 * T
+    wood = (98, 74, 52)
+    m = box((c - 0.06, c - 0.06, 0), (c + 0.06, c + 0.06, 2.6), solid(wood), 0.02)
+    m += beam((c, c, 2.5), (c, c + 0.5, 2.5), 0.035, wood)                 # the arm, out over the ground
+    m += beam((c, c, 2.15), (c, c + 0.3, 2.48), 0.025, wood)              # and its brace
+    LANTERNS.append((c, c + 0.45, 2.48))
+    return m
+
+
+def lantern_line(along_x=True, seed=0):
+    """The party's lights: a line strung between two poles, sagging, with three
+    lanterns hung from it and the paper pennants of a fiesta between them, red, white
+    and green. Each lantern lights the ground under it, and each can be shot out."""
+    L = 5.0
+    rng = np.random.default_rng(301 + seed)
+    p = (lambda u, z: (u, 0.15, z)) if along_x else (lambda u, z: (0.15, u, z))
+    m = Cloud()
+    wood = (104, 80, 56)
+    for u in (0.1, L - 0.1):
+        a, b = p(u, 0), p(u, 2.75)
+        m += box((a[0] - 0.05, a[1] - 0.05, 0), (b[0] + 0.05, b[1] + 0.05, 2.75), solid(wood), 0.02)
+    sag = lambda u: 2.65 - 0.3 * math.sin(math.pi * (u - 0.1) / (L - 0.2))
+    us = np.linspace(0.1, L - 0.1, 30)
+    for a, b in zip(us[:-1], us[1:]):
+        m += beam(p(a, sag(a)), p(b, sag(b)), 0.01, (60, 56, 50))
+    cols = [(196, 44, 40), (226, 220, 200), (52, 128, 70), (220, 160, 40), (60, 90, 170)]
+    for i, u in enumerate(np.arange(0.4, L - 0.3, 0.32)):   # the pennants, hung point down
+        col = cols[(i + int(rng.integers(0, 2))) % len(cols)]
+        z = sag(u)
+        for k in range(5):
+            w = 0.1 * (1 - k / 5)
+            m += beam(p(u - w, z - 0.04 * k), p(u + w, z - 0.04 * k), 0.018, col)
+    for u in (L * 0.25, L * 0.5, L * 0.75):
+        LANTERNS.append(p(u, sag(u)))
+    return m
+
+
 BUILDINGS = {
     # name: (builder, footprint (tiles), collision type, fade, colliders (tiles, relative))
     "saloon": (saloon, (7, 6), "wall", True, None),
@@ -2884,6 +2924,9 @@ BUILDINGS = {
                    (3, 3), "wall", True, None),
     "mill": (lambda: frontier(5, 5, 4.0, 6.0, planks((132, 128, 118), seed=61), "STAMP MILL", (56, 52, 48), hang="ORE"),
              (5, 5), "wall", True, None),
+    "lamp_post": (lamp_post, (0.5, 0.5), "post", False, None),
+    "lanterns_x": (lambda: lantern_line(True, 0), (4, 0.24), "none", False, None),
+    "lanterns_y": (lambda: lantern_line(False, 1), (0.24, 4), "none", False, None),
 }
 
 # What Silencio wears snowed over (see `snowed`): the town's buildings, and the props

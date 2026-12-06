@@ -7,7 +7,9 @@ extends Node2D
 ## men of the posts nearby come over to warm their hands at it (Enemy, "warm"), and a
 ## post whose fire is out is a cold one, its men the quicker to go in out of a squall.
 ## Flames, a warm glow on the snow, sparks, smoke and a crackle: all on game time, the
-## flicker only a look.
+## flicker only a look. A map's "size" makes a bigger one (Puente de Plata's bonfire,
+## the yard's party round it): drawn bigger, lighting further by night, and with a
+## "fuel" over a stack's worth it burns the night through.
 
 const BURN_T := 210.0     # s from a full stack to cold
 const FEED := 0.5         # what an armful adds
@@ -16,14 +18,17 @@ const LOW := 0.08         # under this it's embers: nobody warms at it, and it s
 var game: Node
 var end := ""             # whose end of town: "outlaws" or "hunters"
 var fuel := 1.0
+var size := 1.0
 var hiss: AudioStreamPlayer2D
 
 
-func setup(g: Node, at: Vector2, side: String, start: float) -> void:
+func setup(g: Node, at: Vector2, side: String, start: float, big := 1.0) -> void:
 	game = g
 	position = at
 	end = side
 	fuel = start
+	size = big
+	scale = Vector2.ONE * big
 	# (sorted with everyone by its place on the ground, and after the stones and ash of
 	# the prop it sits in, which it was added after)
 	if game.meta["sfx"].has("crackle"):
@@ -39,7 +44,7 @@ func lit() -> bool:
 
 
 func lay_on() -> void:
-	fuel = minf(1.0, fuel + FEED)
+	fuel = maxf(fuel, minf(1.0, fuel + FEED))   # (a bonfire stacked for the night isn't cut down to one armful)
 	game.stats["fires fed"] = game.stats.get("fires fed", 0) + 1
 
 
