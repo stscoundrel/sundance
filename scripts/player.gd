@@ -261,6 +261,13 @@ func _handle_actions() -> void:
 		return
 	elif tied:
 		tied.cut_t = 0.0
+	if game.night:   # after dark: E held by a lantern (and nobody to knife) puts it out
+		if Input.is_action_pressed("knife") and knife_t < 0.0 and bandage_t < 0.0 and knife_cand == null:
+			if game.night.dousing(global_position, get_physics_process_delta_time()):
+				grab_t = 0.0
+				return
+		else:
+			game.night.douse_t = 0.0
 	if Input.is_action_pressed("knife") and knife_t < 0.0 and bandage_t < 0.0:
 		grab_t += get_physics_process_delta_time()
 		if grab_t >= DRAG_GRAB:

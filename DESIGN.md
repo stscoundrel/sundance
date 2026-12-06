@@ -1523,6 +1523,52 @@ carried, which you collect by walking over them.
   spots you even when crouched, the **far band** only spots you standing.
 - Walls block sight completely. Low cover (crates, barrels, wagons, troughs,
   coffins) blocks sight only while you crouch behind it, and always stops bullets.
+- **After dark** (a level's `"night"`, `scripts/night.gd`, `shaders/night.gdshader`;
+  `tests/test_night.gd`; for Puente de Plata, to come: see the hidden
+  `san_miguel_night` to try it, `--level=san_miguel_night`). What a man sees by is
+  the light the stranger stands in: in a lantern's pool he's seen as far as by day,
+  out in the dark only as near as the man's near band, crouched or standing (townsfolk
+  the same). A man standing in light himself (a lantern in his hand, by a fire) has his
+  eyes on it, and sees into the dark only 0.6 of that, so a carrier is a light the
+  stranger sees coming from far off while the carrier sees nothing past his own pool.
+  - *The lights*: the lanterns out front of the porches (`game.fragile`'s: shot, out
+    for good), the campfires (by their fuel), and the lanterns the men on their rounds
+    carry (every patrol's by default; a placement's `"lantern"` says otherwise). It's
+    baked into his left arm (`tools/chars.py`'s "lantern" upper set, his gun put up
+    meanwhile): hanging from the fist by its bail, swinging with his stride on the
+    distance walked, as his legs do; a pose the set hasn't got (a smoke, a bandage)
+    falls back to his gun's. A body never baked with one gets a small drawn lantern at
+    his side instead. A carrier who falls, or goes for his gun in earnest, drops his
+    lantern, and it lies there burning, lighting up his body for anyone passing. And
+    the short ones: every shot's muzzle flash (0.09 s, lighting the shooter and all
+    round him), a blast (0.45 s, wide), a match struck for a cigar or a lantern.
+  - *Putting one out*: E held 0.7 s beside a lantern lit, hung or lying (not while the
+    knife has a man; an E box over it, "[hold E] put the light out" by the gun panel):
+    silent, but he's standing in its light while he does it. A man at his post or on
+    his rounds who sees a light gone out ("Who put the light out?", wary now) walks
+    over and strikes a match at it, 3 s, and it's lit again. A shot-out one stays out.
+  - *Its look*: one rectangle over the view, multiplied into the town beneath it: a
+    cold moon blue, each light a warm ellipse on the ground (2:1, as the ground is
+    drawn) in four hard steps, dithered (4x4, ordered) on the art's own pixels where
+    they break up, the way the old games drew a light, not a smooth glow; the lamps
+    and fires flickering (a look only), the colour of the world turned down. A map
+    of where the buildings stand, made once from their sprites (each pixel the y of
+    its building's middle, the frontmost on top), keeps a lamp behind a building off
+    it: a man walking behind a house with his lantern lights the ground round it,
+    never its roof. Ghosts, the HUD and the snow are over it. The cones lie under it
+    with the town, so a far band only shows where a light falls across it (where
+    he'd be seen that far); the band a man sees into the dark by (his near band, or
+    the shorter dazzled one) is drawn the stronger, to read through the night.
+    The lights go to the shader as a list of points (48 at most, those near the
+    view), so it costs the same in a browser. In the game a lamp's light doesn't
+    carry through a wall (a line of sight from it); on the screen its pool still
+    reaches round a corner onto the ground (only buildings are kept dark).
+  - *The dawn* (`"dawn"`: [when, how long], game seconds; without one the night
+    lasts): the blue goes grey and pink, then the sun's up, the lights count for
+    nothing and a man sees as far as by day, everywhere.
+  - Not yet: torches for the search parties, moon shadows and clouds, the signal
+    rocket (see the plan for Puente de Plata). A dropped lantern is still drawn (a
+    tin box on its side), not baked.
 - Being seen fills a suspicion meter (faster when closer). A **?** means
   suspicious, **!** means alerted.
 - **Noise**: gunshots (loud, per weapon) and standing footsteps (very short range).

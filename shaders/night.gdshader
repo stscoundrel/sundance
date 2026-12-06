@@ -1,0 +1,70 @@
+shader_type canvas_item;
+render_mode blend_mul, unshaded;
+
+// The night over the town (Night): everything in the world under it is multiplied
+// by the moonlight, a cold blue, except where a lantern, a torch, a fire or a muzzle
+// flash throws its warm pool. The pools are ellipses on the ground, as wide again as
+// they are deep (the ground is drawn at 2:1), and they come in a few hard steps,
+// dithered at the edges on the art's own pixels (a world pixel each), the way the
+// old games drew a light: not a smooth glow. A lamp behind a building (further up the
+// town than the building's middle, by the buildings' map) doesn't light it. As the
+// dawn comes up the blue goes grey-pink and then to nothing at all.
+
+const int MAX_LIGHTS = 48;
+const float STEPS = 4.0;
+uniform vec4 lights[MAX_LIGHTS];   // x, y in the world, radius (px across the ground), strength
+uniform vec3 tints[MAX_LIGHTS];    // the colour of each
+uniform int count = 0;
+uniform float dark = 1.0;          // 1 the dead of night .. 0 day
+uniform vec3 moon = vec3(0.30, 0.36, 0.56);
+uniform vec3 dawn = vec3(0.86, 0.66, 0.64);
+// Where the buildings stand: each pixel the y of its building's middle, 0 none.
+uniform sampler2D occ : filter_nearest, repeat_disable;
+uniform bool occ_on = false;
+uniform vec2 occ_origin = vec2(0.0);
+uniform float occ_scale = 0.5;
+uniform vec2 occ_size = vec2(1.0);
+
+varying vec2 wpos;
+
+void vertex() {
+	wpos = VERTEX;   // (drawn at the world's origin: its vertices are where they are in the town)
+}
+
+// An ordered dither, 4x4: where the steps of a pool break up into each other.
+float bayer(vec2 px) {
+	int x = int(mod(px.x, 4.0));
+	int y = int(mod(px.y, 4.0));
+	int i = x + y * 4;
+	const float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	return (m[i] + 0.5) / 16.0;
+}
+
+void fragment() {
+	vec2 px = floor(wpos);   // the art's pixel this is
+	float front = 0.0;
+	if (occ_on) {
+		vec2 uv = ((px - occ_origin) * occ_scale + 0.5) / occ_size;
+		if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
+			front = texture(occ, uv).r;
+		}
+	}
+	float dither = bayer(px);
+	vec3 lit = vec3(0.0);
+	for (int i = 0; i < MAX_LIGHTS; i++) {
+		if (i >= count) {
+			break;
+		}
+		if (front > 0.0 && lights[i].y < front) {
+			continue;   // a building between the lamp and the eye
+		}
+		vec2 d = (px + 0.5 - lights[i].xy) * vec2(1.0, 2.0);
+		float r = lights[i].z;
+		float f = (1.0 - smoothstep(r * 0.3, r, length(d))) * lights[i].w;
+		f = floor(f * STEPS + dither) / STEPS;
+		lit = max(lit, tints[i] * f);
+	}
+	vec3 sky = mix(dawn, moon, smoothstep(0.25, 1.0, dark));
+	vec3 night = min(sky + lit, vec3(1.25));
+	COLOR = vec4(mix(vec3(1.0), night, dark), 1.0);
+}

@@ -4,12 +4,19 @@ extends Node2D
 ## crouching hero; the outer band only sees him standing. Purely a picture: the
 ## rays are cast every other frame (half the cones on each), and only when he has
 ## moved or turned since, and the cone is shown and on screen.
+##
+## After dark (Night) the whole cone lies under the night with the town, so its far
+## band only shows where a light falls across it, which is where he'd see the
+## stranger that far; and the band he sees into the dark by (his near band, less if
+## he's standing in light) is drawn the stronger, so it still reads through the
+## night (and still goes under the buildings, as a cone always has).
 
 const RAYS := 18
 
 var enemy: Enemy
 var far := PackedVector2Array()
 var near := PackedVector2Array()
+var dark_rim := PackedVector2Array()   # (after dark: how far he sees into it, each way)
 var _frame := 0
 var _cast := Vector4.INF   # x, y, facing angle and range of the last cast
 var _drawn := -1           # the state whose colour it was drawn in
@@ -26,18 +33,21 @@ func refresh() -> void:
 		return
 	if far.size() > 0 and (_frame % 2 == 0 or not _on_screen()):
 		return
+	var night: Night = enemy.game.night
 	var half := enemy.half_fov()
 	var r := enemy.view_range()
+	var dr := enemy.dark_reach() if night else 0.0
 	var base := enemy.facing.angle()
-	var now := Vector4(position.x, position.y, base, r * half)
+	var now := Vector4(position.x, position.y, base, r * half + dr * 1000.0)
 	if far.size() > 0 and absf(now.x - _cast.x) < 1.0 and absf(now.y - _cast.y) < 1.0 \
 			and absf(angle_difference(now.z, _cast.z)) < 0.02 and now.w == _cast.w:
-		if enemy.st != _drawn:
-			queue_redraw()
+		if enemy.st != _drawn or (night and night.dark_now() < 1.0):
+			queue_redraw()   # (a new colour; or the dawn fading the dark band)
 		return   # standing still, looking the same way: the same cone
 	_cast = now
 	far.clear()
 	near.clear()
+	dark_rim.clear()
 	var mask := Iso.LAYER_WALL
 	for i in RAYS + 1:
 		var a := base - half + 2.0 * half * i / RAYS
@@ -48,6 +58,7 @@ func refresh() -> void:
 			len = max(2.0, position.distance_to(hit["position"]))
 		far.append(d * len)
 		near.append(d * min(len, Enemy.NEAR))
+		dark_rim.append(d * min(len, dr))
 	queue_redraw()
 
 
@@ -61,14 +72,7 @@ func _draw() -> void:
 	_drawn = enemy.st
 	if not enemy.alive or far.size() < 2:
 		return
-	var base: Color
-	match enemy.st:
-		Enemy.St.COMBAT:
-			base = Color(0.9, 0.15, 0.08)
-		Enemy.St.INVESTIGATE, Enemy.St.SEARCH:
-			base = Color(1.0, 0.62, 0.15)
-		_:
-			base = Color(1.0, 0.96, 0.78)
+	var base := _colour()
 	var combat := enemy.st == Enemy.St.COMBAT
 	var cf := Color(base, 0.04 if combat else 0.10)
 	var cn := Color(base, 0.07 if combat else 0.18)
@@ -76,11 +80,28 @@ func _draw() -> void:
 	# against a wall would only trip up triangulating it)
 	_fan(far, cf)
 	_fan(near, cn)
+	var night: Night = enemy.game.night
+	var dk := night.dark_now() if night else 0.0
+	if dk > 0.02 and dark_rim.size() >= 2:   # the band he sees into the dark by, bright enough to read through it
+		_fan(dark_rim, Color(base, (0.3 if combat else 0.55) * dk))
+		var rim := PackedVector2Array([Vector2.ZERO])
+		rim.append_array(dark_rim)
+		rim.append(Vector2.ZERO)
+		draw_polyline(rim, Color(base, (0.5 if combat else 1.0) * dk), 1.0)
 	var edge := Color(base, 0.15 if combat else 0.35)
 	var line := PackedVector2Array([Vector2.ZERO])
 	line.append_array(far)
 	line.append(Vector2.ZERO)
 	draw_polyline(line, edge, 1.0)
+
+
+func _colour() -> Color:
+	match enemy.st:
+		Enemy.St.COMBAT:
+			return Color(0.9, 0.15, 0.08)
+		Enemy.St.INVESTIGATE, Enemy.St.SEARCH:
+			return Color(1.0, 0.62, 0.15)
+	return Color(1.0, 0.96, 0.78)
 
 
 func _fan(rim: PackedVector2Array, c: Color) -> void:
