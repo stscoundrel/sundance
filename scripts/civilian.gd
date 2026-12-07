@@ -69,12 +69,17 @@ extends Actor
 ## drinking at their posts, a glass to each, and back for more when it's empty. A
 ## screamer ("screams") cries murder at a killing or a body he comes on, and the men
 ## near enough come to see; then he's off with the rest, to the house ("refuge").
+## The party's band ("role": "band", each with his "instrument") sit on their stools
+## and play while it lasts (see Band); a fright and they run like the guests, and the
+## music's over. While it plays the saloon girls near it dance instead of flirting:
+## out on the floor with a drunk man of the company's, turning round and round, and
+## now and then the two pairs swap partners.
 
 enum St { IDLE, WALK, FLEE, COWER, SNITCH, GONE, TO_BODY, MEASURE, DRAG, TO_BLESS, BLESS, TO_GRAVE, MOURN,
 	TO_GUN, PICK, HAUL, TO_STUMP, ORATE, TO_SCAR, SURVEY, TO_FIX, FIX, TO_SWEEP, SWEEP, HERD,
 	SHELTER, TO_PADRE, CARRY_IN, TO_PATIENT, TREAT, TO_DOWNED, TEND, TO_PIT, DIG,
 	TO_LOAD, LOAD, TO_WAGON, STOW, BOARD, TO_BEAU, FLIRT, CHOP, TO_FIRE, FEED, TO_BLOCK,
-	TO_SERVE, SERVE, TO_PANTRY, PANTRY }
+	TO_SERVE, SERVE, TO_PANTRY, PANTRY, TO_DANCE, DANCE }
 
 const WALK := 18.0
 const RUN := 52.0
@@ -293,6 +298,26 @@ var glasses := 0               # left on the waiter's tray
 var served: Actor              # who he's taking one to
 var serve_t := 0.0
 var body_look := 0.0
+# The band and the dance (see Band): all on their own dice, on game time.
+const DANCE_FIRST := Vector2(4.0, 15.0)  # s into the level before a girl's out to dance
+const DANCE_T := Vector2(20.0, 40.0)     # s a pair turn together
+const DANCE_REST := Vector2(10.0, 25.0)  # s she sits one out
+const DANCE_AGAIN := 60.0                # s before the same man's asked again
+const DANCE_REACH := 260.0               # px from the floor: the men she'll take out on it
+const DANCE_ON := 0.5                    # chance she's straight off to another man after one
+const SWAP := 0.5                        # chance, another pair on the floor, they change partners
+const PAIR_R := 7.0                      # px: each of the pair from their middle
+const SPIN := TAU / 4.8                  # rad/s: once round every four bars of the vals
+const DANCE_LINES := ["¿Bailamos, guapo?", "Dance with me, cowboy.", "Come on, señor!", "Just one dance."]
+const SWAP_LINES := ["¡Cambio!", "Change partners!", "Your turn, chula."]
+static var dance_rng := RandomNumberGenerator.new()
+var band := false
+var dancer: Enemy              # (a girl's) the man she's dancing with
+var dance_c := Vector2.ZERO    # the middle of their turning
+var dance_a := 0.0             # how far round they've turned
+var dance_t := 0.0             # left of this dance
+var dance_cd := INF            # till she's out to dance again
+var seat_facing := Vector2.DOWN
 
 
 func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {}) -> void:
@@ -316,11 +341,16 @@ func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {})
 	reveller = tdata.get("role", "") == "reveller"
 	waiter = tdata.get("role", "") == "waiter"
 	screams = tdata.get("screams", false)
+	band = tdata.get("role", "") == "band"
+	if flirts and g.level.has("band"):
+		dance_cd = g.clock + dance_rng.randf_range(DANCE_FIRST.x, DANCE_FIRST.y)
 	flirt_cd = flirt_rng.randf_range(FLIRT_FIRST.x, FLIRT_FIRST.y) if flirts else 0.0
 	if guest:
 		dice = guest_rng
 	elif reveller or waiter:
 		dice = party_rng
+	elif band:
+		dice = dance_rng
 	elif woodcutter:
 		dice = wood_rng
 	elif sister or barber or local or shy:
@@ -393,6 +423,9 @@ func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {})
 	elif waiter:
 		anim_gun = "tray"        # the tray up on his hand (his place, by the house's door, is his pantry)
 		glasses = TRAY
+	elif band:
+		anim_gun = tdata.get("instrument", "fiddle")   # his fiddle, guitar or cornet, held whatever happens
+		seated = true
 	home = pos
 	if tdata.has("refuge"):   # where he runs: that house's door (the party's guests, into the big house)
 		var r: Vector2 = Iso.to_screen(Vector2(tdata["refuge"][0], tdata["refuge"][1]))
@@ -407,6 +440,7 @@ func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {})
 	facing = Vector2.from_angle(deg_to_rad(facing_deg))
 	desired = facing
 	at_grave = facing
+	seat_facing = facing
 	wait = _rr(1.0, 6.0)
 	t = _rf() * 10.0
 	if tdata.get("indoors", false):
@@ -506,6 +540,8 @@ func alarm(from: Vector2, scary: bool) -> void:
 		if is_instance_valid(beau) and beau.sweetheart == self:
 			beau.sweetheart = null   # (he's got other things on his mind now, and so has she)
 		beau = null
+	_let_go_of_dancer()
+	seated = false
 	if local:
 		near_shot = game.clock   # (a fright of any kind: they give it a while before coming back)
 	if carrier and not src.is_empty():
@@ -695,6 +731,8 @@ func _physics_process(delta: float) -> void:
 			_woodcut(delta)
 		St.TO_SERVE, St.SERVE, St.TO_PANTRY, St.PANTRY:
 			_serve(delta)
+		St.TO_DANCE, St.DANCE:
+			_dance(delta)
 	if (carried or load_kind != "") and pose == "":
 		pose = "carry"
 	if velocity.length() > 1.0 and not watching:
@@ -800,6 +838,9 @@ func _idle(delta: float) -> void:
 	if waiter:
 		_next_glass()
 		return
+	if band:
+		_play()
+		return
 	if mourner:
 		_go_inside(false)   # home again, and in at the door
 		return
@@ -823,7 +864,10 @@ func _idle(delta: float) -> void:
 				return
 	if _calm() and _find_work():
 		return
-	if flirts:
+	if _dances():   # (the band's playing near her place: she'd sooner dance than flirt)
+		if game.clock >= dance_cd and _calm() and _go_dance():
+			return
+	elif flirts:
 		flirt_cd -= delta
 		if flirt_cd <= 0.0 and _calm() and game.flirting_ok() and _go_to_beau():
 			return
@@ -2127,6 +2171,152 @@ func _cry_murder(at: Vector2, say := true) -> void:
 		_say(_line("scream", SCREAM_LINES))
 	game.make_noise(at, BODY_EAR, "scream", self)
 	game.stats["screams"] = game.stats.get("screams", 0) + 1
+
+
+# ------------------------------------------------------------------ the band and the dance
+
+## A player of the band: on his stool, his instrument going while the band plays,
+## held quiet in his lap once it's stopped. Back from a fright, he goes back to his
+## stool, but the band won't strike up again that night.
+func _play() -> void:
+	velocity = Vector2.ZERO
+	if global_position.distance_to(home) > 4.0:
+		seated = false
+		path = game.find_path(global_position, home)
+		path_i = 0
+		st = St.WALK
+		return
+	seated = true
+	if not watching:
+		desired = seat_facing
+	if game.band and game.band.playing:
+		pose = "play"
+
+
+## A girl of the party's, the band playing within earshot of her place.
+func _dances() -> bool:
+	return flirts and game.band != null and game.band.playing and game.band.hears(home)
+
+
+## Out to one of the drunk men near the floor (Enemy.would_dance), whoever hasn't
+## had a turn with a girl lately. None, and she looks again in a few seconds.
+func _go_dance() -> bool:
+	var free: Array[Enemy] = []
+	for e in game.enemies:
+		if e.would_dance() and game.clock - float(e.get_meta("danced", -1000.0)) > DANCE_AGAIN \
+				and e.home.distance_to(game.band.floor_at) < DANCE_REACH:
+			free.append(e)
+	if free.is_empty():
+		dance_cd = game.clock + dance_rng.randf_range(4.0, 8.0)
+		return false
+	dancer = free[dance_rng.randi() % free.size()]
+	var taken: Array[Vector2] = []   # (the other pairs' turning, and anyone standing on the floor)
+	for c in game.civilians:
+		if c != self and c.dancer != null:
+			taken.append(c.dance_c)
+		elif c != self and c.alive and c.st != St.GONE:
+			taken.append(c.global_position)
+	for e in game.enemies:
+		if e != dancer and e.alive and e.dance_with == null:
+			taken.append(e.global_position)
+	dance_c = game.band.floor_spot(dance_rng, taken)
+	dance_a = dance_rng.randf() * TAU
+	dance_t = dance_rng.randf_range(DANCE_T.x, DANCE_T.y)
+	dancer.set_meta("danced", game.clock)
+	dancer.ask_to_dance(self)
+	st = St.TO_DANCE
+	path = game.find_path(global_position, _my_spot())
+	path_i = 0
+	if shout_t <= 0.0 and dance_rng.randf() < 0.5:
+		var own: Dictionary = tdata.get("shouts", {})
+		var lines: Array = own.get("dance", DANCE_LINES)
+		_say(lines[dance_rng.randi() % lines.size()])
+	game.stats["dances"] = game.stats.get("dances", 0) + 1
+	return true
+
+
+## Her place in the pair, and his: either side of their middle, opposite each other.
+func _my_spot() -> Vector2:
+	return dance_c - Vector2.from_angle(dance_a) * PAIR_R
+
+
+func his_spot() -> Vector2:
+	return dance_c + Vector2.from_angle(dance_a) * PAIR_R
+
+
+func is_dancing() -> bool:
+	return st == St.DANCE
+
+
+func _dance(delta: float) -> void:
+	if not _dances() or not is_instance_valid(dancer) or not dancer.alive or dancer.dance_with != self \
+			or not (dancer.st == Enemy.St.ERRAND and dancer.errand == "dance"):
+		_leave_floor()   # (the music's stopped, or he's been called away, or worse)
+		return
+	if st == St.TO_DANCE:
+		if global_position.distance_to(_my_spot()) > 6.0 and not _follow(walk):
+			return
+		st = St.DANCE
+	if dancer.errand_t > 0.0:   # (he's out here with her: round they go)
+		dance_a += SPIN * delta
+		dance_t -= delta
+	var at := _my_spot()   # (her place goes round with the turning: she keeps to it)
+	var round_ := -(at - dance_c).orthogonal() * SPIN if dancer.errand_t > 0.0 else Vector2.ZERO
+	velocity = (round_ + (at - global_position) * 4.0).limit_length(maxf(walk, round_.length() * 1.5))
+	if not watching:
+		desired = (dancer.global_position - global_position).normalized()
+	pose = "dance"
+	if dance_t <= 0.0:
+		_done_dancing()
+
+
+## The dance over: with another pair turning nearby they may change partners; else
+## she lets him go, and either asks another or sits one out.
+func _done_dancing() -> void:
+	var other: Civilian = null
+	for c in game.civilians:
+		if c != self and c.alive and c.st == St.DANCE and is_instance_valid(c.dancer) and c.dancer.alive:
+			other = c
+			break
+	if other and dance_rng.randf() < SWAP:
+		swap_with(other)
+		return
+	_let_go_of_dancer()
+	if dance_rng.randf() < DANCE_ON and _go_dance():
+		return
+	_leave_floor()
+
+
+## The two pairs change partners: each man crosses to the other girl, and round again.
+func swap_with(other: Civilian) -> void:
+	var mine := dancer
+	var theirs := other.dancer
+	dancer = theirs
+	other.dancer = mine
+	theirs.dance_with = self
+	mine.dance_with = other
+	mine.set_meta("danced", game.clock)
+	theirs.set_meta("danced", game.clock)
+	dance_t = dance_rng.randf_range(DANCE_T.x, DANCE_T.y)
+	other.dance_t = dance_rng.randf_range(DANCE_T.x, DANCE_T.y)
+	if shout_t <= 0.0:
+		_say(SWAP_LINES[dance_rng.randi() % SWAP_LINES.size()])
+	game.stats["partners swapped"] = game.stats.get("partners swapped", 0) + 1
+
+
+## Off the floor and home again, a while before the next.
+func _leave_floor() -> void:
+	_let_go_of_dancer()
+	dance_cd = game.clock + dance_rng.randf_range(DANCE_REST.x, DANCE_REST.y)
+	st = St.WALK
+	path = game.find_path(global_position, home)
+	path_i = 0
+
+
+func _let_go_of_dancer() -> void:
+	if is_instance_valid(dancer) and dancer.dance_with == self:
+		dancer.dance_with = null
+	dancer = null
 
 
 # ------------------------------------------------------------------ the cemetery

@@ -9,6 +9,8 @@ extends SceneTree
 ##   fort   - Cruz Verde asleep plays only the tension; the shooting
 ##            starts and the tension gives way to the battle, back once it's long over.
 ##   town   - San Miguel's tension and battle, the same parts as Cruz Verde's.
+##   night  - Puente de Plata's night, unease and fight; the band's vals baked to
+##            loop; away from the band, the night plays in full.
 ##   train  - Paso Esperanza's pieces: nothing till he rides in, then the build; the
 ##            first soldier on the map brings the call and the action; won, the win;
 ##            his death fades it all.
@@ -97,11 +99,21 @@ func _process(delta: float) -> bool:
 		game.queue_free()
 		_ride("san_miguel")
 		return false
+	if town == "puente":
+		step = "night"
+		check(Array(m.roles) == ["calm", "unease", "fight"], "Puente de Plata's layers: %s" % [m.roles])
+		check(m.level["calm"] > 0.99 and m.level["fight"] == 0.0, "the quiet night isn't the night alone: %s" % m.level)
+		check(m.ducked < 0.01, "ducked by a band he's nowhere near")
+		var vals: Dictionary = game.meta["music"].get("puente_vals", {})
+		check(vals.has("path") and (load(vals["path"]) as AudioStreamOggVorbis).loop, "the band's vals isn't baked to loop")
+		game.queue_free()
+		_ride("train")
+		return false
 	step = "town"
 	check(Array(m.roles) == ["calm", "fight"], "San Miguel's layers: %s" % [m.roles])
 	check(m.level["calm"] > 0.99 and m.level["fight"] == 0.0, "the held town isn't the tension: %s" % m.level)
 	game.queue_free()
-	_ride("train")
+	_ride("puente")
 	return false
 
 

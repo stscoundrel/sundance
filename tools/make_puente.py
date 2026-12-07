@@ -83,8 +83,8 @@ PROPS = [
     ("rock_c", 47.0, 15.0), ("rock", 50.0, 5.0), ("rock_b", 62.0, 8.0),
     # the ore wagons on the road's north side, waiting for sunrise
     ("wagon", 53.6, 33.8), ("wagon", 56.8, 33.8), ("wagon", 60.0, 33.8),
-    # before the big house: the band's chairs on the forecourt, lamps along it
-    ("chair", 68.0, 33.0), ("chair", 69.0, 33.2), ("chair", 70.0, 33.0), ("hitch", 64.0, 35.6),
+    # before the big house: hitching rails either side of the forecourt, lamps along it
+    ("hitch", 64.0, 35.6),
     ("hitch", 74.5, 35.6),
     # the yard: the guards' party round the bonfire, card tables, barrels, the pole
     ("table", 57.4, 47.6), ("chair", 56.8, 47.2), ("chair", 58.2, 48.4), ("chair", 57.0, 48.6),
@@ -177,7 +177,7 @@ ENEMIES = [
     {"kind": "gambler", "x": 58.0, "y": 46.8, "facing": S},
     {"kind": "gambler", "x": 59.6, "y": 53.8, "facing": W},
     {"kind": "saloon_girl", "x": 70.4, "y": 46.8, "facing": S},                    # one of the company's own, at the card table
-    {"kind": "drunkard", "x": 65.6, "y": 49.0, "facing": W},
+    {"kind": "drunkard", "x": 67.8, "y": 50.4, "facing": W},                      # (off the dance floor, by it)
     {"kind": "drunkard", "x": 64.6, "y": 53.4, "facing": NORTH},
     {"kind": "drunkard", "x": 71.0, "y": 49.2, "facing": SW},
     {"kind": "strikebreaker", "x": 61.6, "y": 52.6, "facing": E, "drunk": True},
@@ -218,7 +218,11 @@ CIVILIANS = [
     # the waiters, out of the big house's door with their trays and back for more
     {"kind": "waiter", "x": 71.4, "y": 33.0, "facing": S, "refuge": BIG_HOUSE},
     {"kind": "waiter", "x": 72.2, "y": 33.3, "facing": S, "refuge": BIG_HOUSE, "palette": 1},
-    # hired for the party
+    # hired for the party: the band on their stools south of the feast table, facing
+    # the dance floor and the fire, and the girls, who'd sooner dance than stand
+    {"kind": "fiddler", "x": 64.6, "y": 46.9, "facing": S, "refuge": BIG_HOUSE},
+    {"kind": "guitarist", "x": 65.6, "y": 46.8, "facing": S, "refuge": BIG_HOUSE},
+    {"kind": "cornetist", "x": 66.6, "y": 46.9, "facing": S, "refuge": BIG_HOUSE},
     {"kind": "saloon_girl", "x": 63.0, "y": 47.8, "facing": S},
     {"kind": "saloon_girl", "x": 66.0, "y": 51.4, "facing": W},
 ]
@@ -230,6 +234,9 @@ ENTRIES = [{"name": "the west road", "x": 0.7, "y": 38.5}, {"name": "the east ro
 # The party: its heart in the yard, and as far as it reaches (the forecourt too, not
 # the bridge): the men posted within it drink (see Enemy, "party").
 PARTY = {"x": 65.0, "y": 46.0, "r": 13.0}
+# The band: where it plays from and how far it's heard (tiles), and the dance floor
+# before it, where the girls take the drunk men to turn (see Band).
+BAND = {"x": 65.6, "y": 46.9, "r": 18.0, "floor": [65.6, 49.3], "floor_r": 1.5}
 CENTER = {"x": 60.0, "y": 38.5}   # (the road before the ore wagons)
 PLAYER = {"x": 1.6, "y": 60.4}    # in on the trail past the camp
 
@@ -298,6 +305,7 @@ def main():
         "center": CENTER,
         "posse": False,
         "party": PARTY,
+        "band": BAND,
     })
     print("Puente de Plata: %d buildings, %d tents, %d props, %d company men, %d folk, %d guard posts" % (
         len(BUILDINGS_AT), len(TENTS), len(PROPS), len(ENEMIES), len(CIVILIANS), len(posts)))

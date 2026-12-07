@@ -42,6 +42,7 @@ var _death := ""
 var ghost: Node2D          # his silhouette, shown over buildings that hide him
 var occluded := false
 var anim_gun := ""         # play another gun's upper-body set ("unarmed": hiding his)
+var seated := false        # on a stool (a band's player): the "seat" legs, a stool baked under him
 var killer: Actor          # who shot him dead
 var propped := false       # alive, but down in the dirt: drawn whole from _death like the dead
 var lie_dir := -1          # which way his hurtbox is laid along him, lying there
@@ -246,6 +247,8 @@ func _upper_choice() -> String:
 
 
 func _legs_choice(moving: bool) -> String:
+	if seated and not moving and has_anim("legs/seat"):
+		return "legs/seat"
 	if crouched or pose == "cower":
 		return "legs/cwalk" if moving else "legs/crouch"
 	if stagger_t > 0.0:

@@ -497,6 +497,7 @@ var talk_with: Enemy = null     # who he's talking to
 var talk_until := 0.0
 var sky_at := INF
 var relight: Dictionary = {}    # the light gone out he's off to light again (errand "relight")
+var dance_with: Civilian = null # a saloon girl who's taken him out on the floor (errand "dance": see Band)
 
 
 ## Everything that makes this bandit who he is comes from his type in
@@ -741,6 +742,8 @@ func eyes() -> Vector2:
 		return Vector2(0.3, 0.45)
 	if st == St.ERRAND and errand == "relight" and errand_t > 0.0:
 		return Vector2(0.35, 0.5)   # (striking matches at it)
+	if st == St.ERRAND and errand == "dance":
+		return Vector2(0.35, 0.5)   # (eyes for her, and his feet)
 	return Vector2.ONE
 
 
@@ -1667,7 +1670,7 @@ func _physics_process(delta: float) -> void:
 		give_way_t -= delta
 		velocity = give_way
 	var own_velocity := velocity
-	if st != St.GUARD and not (st == St.ERRAND and errand_t > 0.0 and (errand == "warm" or errand == "nature")):
+	if st != St.GUARD and not (st == St.ERRAND and ((errand_t > 0.0 and (errand == "warm" or errand == "nature")) or errand == "dance")):
 		_separate()   # (one at a fire or a wall holds his place: the one coming up finds his own)
 	var fleeing := (reaction in ["dash", "hide"] and not hiding) or (reaction == "flee" and path_i < path.size())
 	if own_velocity.length() > 1.0 and (fleeing or not (aiming or (st == St.COMBAT and sees_player))):
@@ -1960,6 +1963,8 @@ func _errand(delta: float) -> void:
 			_warm_errand(delta)
 		"relight":
 			_relight_errand(delta)
+		"dance":
+			_dance_errand(delta)
 		_:
 			_go_back()
 
@@ -2131,6 +2136,57 @@ func _habits(delta: float) -> bool:
 func would_drink() -> bool:
 	return alive and at_party() and _at_ease() and drink_t < 0.0 and smoke_t < 0.0 and talk_with == null \
 		and global_position.distance_to(home) <= 6.0 and has_anim(_upper_key("drink"))
+
+
+## Would he go out on the floor with a girl now: drunk enough to, at his post at the
+## party, at his ease, nothing in his hands nor on his mind (see Band).
+func would_dance() -> bool:
+	return alive and is_drunk() and at_party() and _at_ease() and drink_t < 0.0 and smoke_t < 0.0 \
+		and talk_with == null and dance_with == null and global_position.distance_to(home) <= 6.0 \
+		and has_anim(_upper_key("dance"))
+
+
+## A girl's asked him: out to the floor with her, his post left to look after itself.
+func ask_to_dance(girl: Civilian) -> void:
+	_break_off()
+	st = St.ERRAND
+	errand = "dance"
+	errand_t = 0.0
+	dance_with = girl
+	path_to(girl.his_spot())
+	if Civilian.dance_rng.randf() < 0.4:
+		_say(_line("dance", ["Well, now!", "¡Ándale pues!", "Don't mind if I do.", "Hic! Lead on."], Civilian.dance_rng))
+	_log("dances")
+
+
+## Out on the floor: to his place across from her, then round and round with her
+## while the band plays. She lets him go, the music stops or she runs, and he's back
+## to his post.
+func _dance_errand(delta: float) -> void:
+	var g := dance_with
+	if g == null or not is_instance_valid(g) or not g.alive or g.dancer != self \
+			or not g.st in [Civilian.St.TO_DANCE, Civilian.St.DANCE] or game.band == null or not game.band.playing:
+		if g and is_instance_valid(g) and g.dancer == self:
+			g.dancer = null
+		dance_with = null
+		errand = ""
+		errand_t = 0.0
+		_go_back()
+		return
+	var at := g.his_spot()
+	if errand_t <= 0.0 and global_position.distance_to(at) > 8.0:   # (on his way out to her)
+		if path.is_empty() or path_i >= path.size() or path[path.size() - 1].distance_to(at) > 10.0:
+			path_to(at)
+		follow_path(walk)
+		return
+	errand_t += delta
+	var to := at - global_position   # (his place goes round with the turning: he keeps to it, and a step to catch up)
+	var round_: Vector2 = -(at - g.dance_c).orthogonal() * Civilian.SPIN if g.is_dancing() else Vector2.ZERO
+	velocity = round_ + to * 4.0
+	velocity = velocity.limit_length(maxf(walk, round_.length() * 1.5))
+	desired = (g.global_position - global_position).normalized()
+	if g.is_dancing():
+		pose = "dance"
 
 
 ## A waiter at his elbow with the tray: he takes a glass and drinks it there and then,

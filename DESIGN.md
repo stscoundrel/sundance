@@ -888,8 +888,11 @@ map and the company's men are built.
   detective walks the dark between the yard and the bridgehead with none. Silverhand's
   guests, glass in hand, mingle in knots on the forecourt and a few in the yard, and
   two waiters carry trays out from the big house to them and to the drinking men (see
-  Townsfolk). The music is still Silencio's. The powder, the charge, the plunger and the prisoner aren't working
-  yet, and there's no band or dancing yet.
+  Townsfolk). A band of three plays a vals on stools by the bonfire, and the saloon
+  girls take the drunk men out to dance before it (see Townsfolk, "A party's band and
+  the dance"). The band's heard only near it; everywhere else it's the level's own
+  score, which keeps out of the band's way (see Look and feel, the music). The powder,
+  the charge, the plunger and the prisoner aren't working yet.
 
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
@@ -2194,6 +2197,28 @@ carried, which you collect by walking over them.
   - *battle*, the fight: Cruz Verde's band (the galloping bass, flammed snare,
     rasgueados, whips, bell, choir, shouts) with the same theme on two trumpets in
     thirds, the twang doubling them an octave down on the third phrase.
+  Puente de Plata's (12/8 at 70, D minor walking down to A, 32 bars, 110 s round) is
+  night, unease and fight, its own tune (`PUENTE_TUNE`) running through them:
+  - *night*, the calm: mostly silence and the river, a sound and then nothing for a
+    few seconds, as Cruz Verde's tension (`PUENTE_QUIET`): a low string plucked and
+    left to ring, crickets in the grass, an owl, the mine's bell up the hill, a
+    whistled scrap of the tune, a high harmonic, a lone note on the guitar, a drum
+    swelling into no blow.
+  - *unease*: a low string pulsing on one and four, a slow heartbeat on the timpani
+    off the beat, a high string trembling every eight bars.
+  - *fight*: Cruz Verde's band (the galloping bass, flammed snare and no backbeat,
+    rasgueados, timpani, shouts), the mine's bell at each phrase, the tune on two
+    trumpets in thirds.
+  The company's band plays its own piece in the yard (`puente_vals`, round and round,
+  77 s): a vals at 150, A minor lifting into A major for the second strain, the
+  fiddle on the tune sliding into its notes, the cornet answering in the gaps and
+  taking the tune an octave down the second time round, the fiddle over it, then the
+  two in thirds; the guitar on the bass on one and the chord on two and three; no
+  drum; dry, a band in a yard at night. It's heard where it's played (see Townsfolk,
+  "A party's band and the dance"). The score makes way for it: the nearer he is to a
+  band that's playing, the quieter the whole score goes (`Band.duck`, `Music.ducked`,
+  over 1.5 s), and none at all within half the band's reach; it's back once the band
+  has stopped.
   The funeral's is pieces in turn, like Paso Esperanza's; a score in pieces says in
   meta.json where it starts, which piece runs into which, which happening brings
   which piece and from which, and how each switch waits (`PIECE_SPECS`).
@@ -2220,7 +2245,7 @@ carried, which you collect by walking over them.
   - *buried*, the moment the earth's in: the march's last chord on the organ and the
     bell, three times. His death leaves this one playing; shot dead in the fight, the
     score fades as everywhere.
-  `tests/test_music.gd` covers the five towns' scores and their rules. The layers are Ogg
+  `tests/test_music.gd` covers the towns' scores and their rules. The layers are Ogg
   Vorbis (about 185 kbps, under 3 MB each), imported to loop. Silencio's fight layer
   suits its hush; the other towns' firefights want more drive, action rather than lament.
 
@@ -2635,6 +2660,37 @@ palettes or `palettes_from` a bandit type, `speed`, `nerve`, `snitch`, `wander`,
   door (a placement's `"refuge"`: the nearest door to that tile), till it's quiet.
   The drunks' rounds at the sky don't bother them. Their own dice
   (`Civilian.party_rng`), on game time.
+- **A party's band and the dance** (Puente de Plata; the map's `"band"`: where it
+  plays from, how far it's heard and the dance floor before it; `scripts/band.gd`,
+  `tests/test_band.gd`). Knobs, so another town's party could have one. *The band*
+  (`role: "band"`, each with his `"instrument"`: `fiddler`, `guitarist`, `cornetist`,
+  Mexican players in white shirts and black trousers on the `peon` body) sit on
+  stools south of the feast table facing the fire, playing ("play": a bow sawing
+  across the fiddle under his chin, a strum across the guitar in his lap, the cornet
+  up and down at his lips; seated on the "seat" legs, a stool baked under him, only
+  for bodies that play). Their vals comes from where they sit (`Band.tune`, a
+  positional player): loud by the fire, fainter over the yard and the forecourt,
+  gone 18 tiles off, well short of the river. The band plays while one of them's
+  still on his stool. They're screamers like the guests: a killing in front of them,
+  a body or a shot they hear, and they're off into the big house with their
+  instruments, the music stops (a short fade), and it doesn't start again that
+  night. Back out once it's quiet, they sit on their stools with their instruments
+  in their laps. Shooting one is shooting an innocent. They never snitch.
+  *The dance*: while the band plays, a saloon girl whose place is within its
+  hearing dances instead of flirting. Every so often (4-15 s in, then 10-25 s
+  between) she takes a drunk man of the company's at his ease near the floor (within
+  260 px of it; `Enemy.would_dance`: drunk, at his post at the party, nothing in his
+  hands or on his mind, not asked in the last minute) out to a spot on the floor
+  clear of the other pairs, "¿Bailamos, guapo?". There they face each other a few
+  steps apart and turn round their middle, once every four bars, swaying ("dance":
+  her left hand up in his, her right holding her skirt out; his gun hanging low),
+  20-40 s. His eyes are on her and his feet, 0.35 of his reach (errand `"dance"`),
+  and his post's left to look after itself. Done, with another pair on the floor,
+  half the time they change partners ("¡Cambio!"); else she lets him go back to his
+  post and half the time asks another straight off. Anything that calls him away
+  (a noise to look into, the fight) ends it, and she goes back to her place; the
+  music stopping ends every dance. Their own dice (`Civilian.dance_rng`), on game
+  time.
 - **Shy** (`"shy"`: Silencio's townsmen and women, in winter coats and black shawls).
   Shut in between two gangs, they keep to their own doorsteps, and an armed man on
   the move walking within 95 px in their sight (either gang's, or the stranger) has

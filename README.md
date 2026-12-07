@@ -107,7 +107,7 @@ score (`tools/music.py`, five minutes or so a town; `SUNDANCE_MUSIC=cruz_verde` 
 some) to `assets/music/`; `tools/music.py silencio` (or `cruz_verde`) writes the layers and a
 mix of them all to `build/music/` to listen to (`train` and `funeral` write
 `*_preview.wav`, their pieces in the order they play; `credits` writes the end credits'
-piece, `build/music/credits.wav`). The `ui` step also paints the game's icon and splash
+piece, `build/music/credits.wav`; `puente_vals` Puente de Plata's band's vals, `build/music/puente_vals.wav`). The `ui` step also paints the game's icon and splash
 screen into `assets/brand/` (`project.godot` points at both).
 
 ```bash
@@ -205,6 +205,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_river.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_company.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_party.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_waiters.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_band.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_snowcover.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_shelter.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fires.gd

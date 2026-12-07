@@ -89,7 +89,7 @@ def template_guns():
                                   "henwife": "broom", "keeper": "keeper", "sister": "nun",
                                   "barber": "barber", "visitor": "grief", "digger": "spade", "woodcutter": "woodcut",
                                   "condemned": "bound", "leader": "mayor", "reveller": "glass",
-                                  "waiter": "tray"}.get(t.get("role", ""), "unarmed"))
+                                  "waiter": "tray", "band": t.get("instrument", "fiddle")}.get(t.get("role", ""), "unarmed"))
         if t.get("role") == "condemned":
             need(t["template"], "unarmed")   # (and cut loose, running for it)
         if t.get("role") == "carrier":
@@ -136,6 +136,12 @@ PISTOLS = ("colt", "colts", "schofield", "buntline", "walker", "navy", "derringe
 
 
 CARRY_SET = {"mg": "mgcarry"}   # a carrier's load, by the pose set he carries it in
+# A party's band ("role": "band"): each player baked with his own instrument, seated
+INSTRUMENTS = ("fiddle", "guitar", "cornet")
+# The pose sets that aren't a gun in his hand: no firing, reloading, smoking and the rest
+NO_GUN = ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber",
+          "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern", "glass",
+          "tray") + INSTRUMENTS
 GUN_LEN = {"colts": 0.31, "m1895": 1.0, "remington": 1.3, "colt": 0.31, "buntline": 0.52, "schofield": 0.33, "coach": 0.97, "spencer82": 1.02, "rifle": 1.1, "henry": 1.12, "derringer": 0.21, "sharps": 1.32, "rollingblock": 0.72, "howdah": 0.44, "sawnoff": 0.6, "champion": 1.15, "colt55": 1.05, "navy": 0.36,
            "walker": 0.5,
            "spencer": 1.0, "springfield": 1.45, "escopeta": 1.3, "pistola": 0.46}
@@ -808,6 +814,11 @@ def legs_pose(kind="stand", phase=0.0, amount=1.0):
             legs = [((0, 0.1, H), (0.28, 0.11, 0.08), (-0.12, 0.11, 0.06)),
                     ((0, -0.1, H), (0.28, -0.11, 0.08), (-0.12, -0.11, 0.06))]
         return {"H": H, "legs": legs, "sway": 0.0, "crouch": True}
+    if kind == "seat":   # on a stool: thighs out level, shins straight down
+        H = 0.48
+        legs = [((0, 0.1, H), (0.42, 0.11, H), (0.44, 0.12, 0.07)),
+                ((0, -0.1, H), (0.4, -0.11, H), (0.46, -0.12, 0.07))]
+        return {"H": H, "legs": legs, "sway": 0.0, "crouch": True}
     if kind == "sit":
         H = 0.22
         legs = [((0, 0.1, H), (0.38, 0.12, 0.3), (0.62, 0.12, 0.07)),
@@ -1225,6 +1236,12 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
         m += beam(b, b + [0, 0, 0.11], 0.026, (40, 70, 44))               # the bottle
         m += beam(b + [0, 0, 0.11], b + [0, 0, 0.17], 0.01, (40, 70, 44))
         m += beam(b + [0, 0, 0.15], b + [0, 0, 0.18], 0.012, (214, 190, 90))   # its foil
+    if up.get("fiddle"):
+        m += _fiddle(up)
+    if up.get("guitar"):
+        m += _guitar(up)
+    if up.get("cornet") is not None:
+        m += _cornet(up)
     if up.get("towel"):   # a bar towel over his arm
         h = np.array(up["hL"], float)
         m += box(tuple(h + [-0.05, -0.04, -0.12]), tuple(h + [0.04, 0.04, 0.02]), (232, 228, 214))
@@ -1462,6 +1479,37 @@ def _key_poses(w):
                          eR=V(0.1, -0.26, 0.26), hR=V(0.28, -0.1, 0.4), glass_r=True, nod=0.1)
         k["offer_b"] = P(k["offer_a"], eR=V(0.22, -0.2, 0.32), hR=V(0.46, -0.06, 0.42), lean=0.12, nod=0.2)
         return k
+    if w == "fiddle":
+        # a party's fiddler, seated: the fiddle under his chin on the left shoulder, the
+        # left hand out along its neck, the bow sawing across it in the right; held so
+        # between tunes too (Civilian, "band")
+        k = _key_poses("unarmed")
+        base = dict(eL=V(0.2, 0.3, 0.4), hL=V(0.42, 0.24, 0.5), eR=V(0.06, -0.32, 0.32), fiddle=True, nod=0.12)
+        k["aim"] = P(base, hR=V(0.12, -0.3, 0.12), bow=V(0.3, 0.2, 0.9))   # (the bow down at his side)
+        k["play_a"] = P(base, hR=V(0.2, -0.24, 0.44), bow=V(0.1, 1.0, 0.12))
+        k["play_b"] = P(base, eR=V(0.12, -0.24, 0.34), hR=V(0.28, 0.02, 0.48), bow=V(0.1, 1.0, 0.12))
+        return k
+    if w == "guitar":
+        # a guitarist, seated: the guitar across his lap, the neck up to the left, the
+        # right hand strumming over the sound hole
+        k = _key_poses("unarmed")
+        base = dict(eL=V(0.12, 0.3, 0.24), hL=V(0.3, 0.42, 0.3), eR=V(0.06, -0.26, 0.22), guitar=True, nod=0.15)
+        k["aim"] = P(base, hR=V(0.22, -0.04, 0.12))
+        k["play_a"] = P(base, hR=V(0.22, -0.04, 0.18))
+        k["play_b"] = P(base, hR=V(0.24, -0.02, 0.06), nod=0.2)
+        return k
+    if w == "cornet":
+        # a cornet player, seated: the horn in both hands at his lips, the bell out in
+        # front; lifted on the long notes, his head back with it; rested on his knee
+        # between tunes
+        k = _key_poses("unarmed")
+        k["aim"] = dict(eL=V(0.06, 0.26, 0.24), hL=V(0.3, 0.08, 0.06), eR=V(0.06, -0.26, 0.24),
+                        hR=V(0.28, -0.04, 0.06), cornet=V(1.0, 0.0, -0.1))
+        k["play_a"] = dict(eL=V(0.12, 0.3, 0.34), hL=V(0.22, 0.05, 0.5), eR=V(0.12, -0.3, 0.34),
+                           hR=V(0.2, -0.05, 0.5), cornet=V(1.0, 0.0, -0.08), horn=True)
+        k["play_b"] = P(k["play_a"], eL=V(0.12, 0.3, 0.38), hL=V(0.2, 0.05, 0.56), eR=V(0.12, -0.3, 0.38),
+                        hR=V(0.18, -0.05, 0.56), cornet=V(1.0, 0.0, 0.3), nod=-0.18, lean=-0.06)
+        return k
     if w == "keeper":
         # the saloon keeper: a towel over his arm; bent over a table setting it right
         k = _key_poses("unarmed")
@@ -1619,6 +1667,11 @@ def _key_poses(w):
         aim = dict(eR=V(-0.02, -0.25, 0.2), hR=V(0.03, -0.23, -0.04), **HANG_L)
         k = {"aim": aim, "low": aim, "up": {"gun": None}, "cower": {"gun": None}, "clutch_r": {"gun": None},
              "belly": dict(eR=V(0.08, -0.27, 0.2), hR=V(0.17, -0.07, 0.08))}
+        # dancing (a saloon girl at a party, Civilian "dance"): her left hand up in her
+        # partner's, the right holding out her skirt, swaying from side to side
+        k["dance_a"] = dict(eL=V(0.14, 0.3, 0.34), hL=V(0.32, 0.2, 0.54), eR=V(0.04, -0.3, 0.22),
+                            hR=V(0.1, -0.38, 0.02), twist=0.22)
+        k["dance_b"] = P(k["dance_a"], hL=V(0.3, 0.16, 0.58), hR=V(0.08, -0.4, 0.06), twist=-0.22)
         return _shared_poses(k)
     if w == "sawnoff":
         # held at the hip like the coach gun, but by its grip: the short gun sits forward
@@ -1785,6 +1838,10 @@ def _shared_poses(k):
     # talking: the free hand out, open, making his point (Enemy, "talk")
     k["talk"] = P(low, eL=V(0.14, 0.26, 0.3), hL=V(0.34, 0.2, 0.4), nod=0.05)
     k["talk_b"] = P(low, eL=V(0.14, 0.26, 0.32), hL=V(0.32, 0.1, 0.5), nod=-0.05)
+    # dancing with a girl at a party: his free hand up holding hers, swaying from side
+    # to side with the tune, the gun hanging low in the other (Enemy, "dance")
+    k["dance_a"] = P(low, eL=V(0.16, 0.3, 0.34), hL=V(0.34, 0.2, 0.52), twist=0.22, nod=0.05)
+    k["dance_b"] = P(k["dance_a"], hL=V(0.34, 0.16, 0.56), twist=-0.22)
     # a call of nature: the gun put by, both hands low in front, head bowed (Enemy.NATURE)
     k["relieve"] = dict(eL=V(0.08, 0.22, 0.28), hL=V(0.2, 0.05, 0.04), eR=V(0.08, -0.22, 0.28),
                         hR=V(0.2, -0.05, 0.04), gun=None, nod=0.35)
@@ -1793,10 +1850,69 @@ def _shared_poses(k):
                      hR=V(0.38, -0.09, 0.22), gun=None, nod=0.3, lean=0.1)
     k["warm_b"] = P(k["warm"], hL=V(0.36, 0.04, 0.24), hR=V(0.36, -0.04, 0.24))
     if "gun2" in low:   # a man with two guns flinches and cowers with both
-        for name in ("point_half", "point", "flinch_half", "hit_l", "hit_gut", "smoke", "smoke_b", "drink", "drink_b", "talk", "talk_b"):
+        for name in ("point_half", "point", "flinch_half", "hit_l", "hit_gut", "smoke", "smoke_b", "drink", "drink_b", "talk", "talk_b", "dance_a", "dance_b"):
             k[name].pop("gun2", None)
         k["point"]["finger"] = False
     return k
+
+
+def _stool():
+    """A plain wooden stool under a seated man: the seat at his hip, four legs."""
+    wood = (122, 86, 54)
+    m = box((-0.12, -0.13, 0.42), (0.14, 0.13, 0.46), wood)
+    for x in (-0.09, 0.11):
+        for y in (-0.1, 0.1):
+            m += beam((x, y, 0.0), (x, y, 0.43), 0.018, (98, 68, 42))
+    return m
+
+
+def _fiddle(up):
+    """The fiddle under his chin, its neck out to his left hand; the bow in his right."""
+    m = Cloud()
+    hL = np.array(up["hL"], float)
+    c = np.array([0.14, 0.12, 0.5])
+    d = (hL - c) / np.linalg.norm(hL - c)
+    m += frustum(c - d * 0.1, c + d * 0.08, 0.06, 0.055, (150, 72, 34))      # the body, varnished red-brown
+    m += beam(c + d * 0.08, hL + d * 0.05, 0.012, (40, 28, 22))           # the neck, ebony
+    m += ellipsoid(hL + d * 0.07, (0.02, 0.02, 0.02), (120, 60, 30))     # the scroll
+    if up.get("bow") is not None:
+        hR, b = np.array(up["hR"], float), np.array(up["bow"], float)
+        b = b / np.linalg.norm(b)
+        m += beam(hR, hR + b * 0.62, 0.008, (176, 140, 96))
+        m += beam(hR + [0, 0, -0.012], hR + b * 0.62 + [0, 0, -0.012], 0.005, (236, 232, 218))   # the hair
+    return m
+
+
+def _guitar(up):
+    """The guitar across his lap: the body against him, the neck up to his left hand."""
+    m = Cloud()
+    hL = np.array(up["hL"], float)
+    c = np.array([0.2, -0.04, 0.12])
+    n = np.array([1.0, 0.0, 0.25])
+    n = n / np.linalg.norm(n)
+    d = (hL - c) / np.linalg.norm(hL - c)
+    wood = (196, 136, 74)
+    m += frustum(c - n * 0.045, c + n * 0.045, 0.135, 0.135, wood)                    # the lower bout
+    m += frustum(c + d * 0.13 - n * 0.045, c + d * 0.13 + n * 0.045, 0.1, 0.1, wood)   # the upper
+    m += ellipsoid(c + d * 0.06 + n * 0.047, (0.01, 0.04, 0.04), (36, 24, 18))       # the sound hole
+    m += beam(c + d * 0.2, hL + d * 0.1, 0.016, (70, 46, 30))                        # the neck
+    m += box(tuple(hL + d * 0.1 - 0.025), tuple(hL + d * 0.16 + 0.025), (60, 40, 26))   # the head
+    return m
+
+
+def _cornet(up):
+    """A brass cornet in both hands, the mouthpiece at his lips (or down on his knee)."""
+    m = Cloud()
+    base = (np.array(up["hL"], float) + np.array(up["hR"], float)) / 2
+    d = np.array(up["cornet"], float)
+    d = d / np.linalg.norm(d)
+    brass = (222, 182, 84)
+    mouth = base - d * 0.1 + ([0, 0, 0.13] if up.get("horn") else [0, 0, 0.02])
+    m += beam(mouth, base + d * 0.04, 0.012, brass)
+    m += box(tuple(base - [0.04, 0.025, 0.0]), tuple(base + [0.04, 0.025, 0.05]), brass)   # the valves
+    m += beam(base + [0.0, 0.0, 0.02], base + d * 0.16, 0.018, brass)
+    m += frustum(base + d * 0.15, base + d * 0.22, 0.022, 0.055, (240, 206, 110))      # the bell
+    return m
 
 
 def _wine_glass(base):
@@ -1887,10 +2003,17 @@ def upper_anims(w):
     def add(name, poses, fps, loop=False, events=None, speed=False):
         a[name] = {"poses": poses, "fps": fps, "loop": loop, "events": events or {}, "speed": speed}
     add("aim", [k["aim"]], 1, True)
-    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern", "glass", "tray"):
+    if w not in NO_GUN:
         add("fire", [k["kick"], lerp_pose(k["kick"], k["aim"], 0.4), k["aim"]], 12)
+    if w in ("unarmed",) or w not in NO_GUN:   # (a girl at a party, or a man with his gun low)
+        a_, b_ = k["dance_a"], k["dance_b"]
+        add("dance", [a_, lerp_pose(a_, b_, 0.5), b_, lerp_pose(b_, a_, 0.5)], 1.7, True)
     if w == "unarmed":
         pass
+    elif w in INSTRUMENTS:   # a bar of the tune: the bow back and forth, a strum, the horn up and down
+        a_, b_ = k["play_a"], k["play_b"]
+        fps = {"fiddle": 3.3, "guitar": 5.0, "cornet": 1.7}[w]
+        add("play", [a_, lerp_pose(a_, b_, 0.5), b_, lerp_pose(b_, a_, 0.5)], fps, True)
     elif w == "lantern":   # (in step with the legs' walk: eight frames on the distance walked, as theirs)
         add("swing", [k["swing_%d" % i] for i in range(8)], 9, True, speed=True)
     elif w == "prayer":
@@ -2073,7 +2196,7 @@ def upper_anims(w):
         kick = P(sky, hR=V(0.06, -0.2, 1.06), gun=G((0.02, -0.2, 1.02), (-0.15, 0.0, 1.0)))
         add("salute", [lerp_pose(k["aim"], sky, 0.5), sky, sky, kick, kick, sky, sky, lerp_pose(sky, k["aim"], 0.5)], 6)
     add("stab", [k["stab_a"], k["stab_b"], k["stab_b"], lerp_pose(k["stab_b"], k["aim"], 0.5)], 12)
-    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern", "glass", "tray"):
+    if w not in NO_GUN:
         add("bandage", [k["band_a"], k["band_a"], lerp_pose(k["band_a"], k["band_b"], 0.5), k["band_b"], k["band_b"],
                         lerp_pose(k["band_b"], k["band_a"], 0.5)], 4, True)
         add("haul", [k["haul"]], 1, True)
@@ -2104,6 +2227,7 @@ def legs_anims():
     add("cwalk", [legs_pose("crouch", i * math.pi / 2) for i in range(4)], 5, True, True)
     add("stagger", [legs_pose("stagger", amount=x) for x in (0.6, 1.0, 0.4)], 6)
     add("limp", [legs_pose("limp", i * math.pi / 3) for i in range(6)], 7, True, True)
+    add("seat", [legs_pose("seat")], 1, True)   # (only the band's: see jobs_for)
     return a
 
 
@@ -2325,6 +2449,9 @@ def bake_job(job):
                 "hip": [round(p["H"], 3) for p in poses]}
         ref_up = _key_poses("colt")["aim"]
         models = [(build_legs(look, p), build_upper(look, None, ref_up, p["H"], with_gun=False)[0]) for p in poses]
+        if name == "seat":
+            for lg, _ in models:
+                lg += _stool()
     elif layer == "upper":
         anim = upper_anims(weapon)[name]
         info = {"fps": anim["fps"], "loop": anim["loop"], "events": {str(k): v for k, v in anim["events"].items()}}
@@ -2371,7 +2498,8 @@ def bake_job(job):
 
 
 def jobs_for(template, guns):
-    jobs = [(template, "legs", None, n) for n in legs_anims()]
+    seated = any(w in INSTRUMENTS for w in guns)   # (only a band sits down to it)
+    jobs = [(template, "legs", None, n) for n in legs_anims() if n != "seat" or seated]
     for w in guns:
         jobs += [(template, "upper", w, n) for n in upper_anims(w)]
     jobs += [(template, "full", None, n) for n in DEATH_FPS]

@@ -69,6 +69,7 @@ var civilians: Array[Civilian] = []
 var doors := PackedVector2Array()   # doorsteps townsfolk can run inside from
 var fires: Array[Campfire] = []   # a snowbound town's campfires (see Campfire)
 var night: Night = null           # a town after dark, its lights (a level's "night": see Night)
+var band: Band = null             # a party's band, playing in the yard (the map's "band": see Band)
 var river: River = null           # the river down the map, its ford and bridge (a level's "river": see River)
 var houses: Array[Dictionary] = []   # a snowbound town's buildings with doors: {type, corner, doors, inside, in, chimney, windows}
 var innocents := 0                  # townsfolk the hero has shot
@@ -286,6 +287,7 @@ func _ready() -> void:
 		Snowfall.rng.randomize()
 		Civilian.guest_rng.randomize()
 		Civilian.party_rng.randomize()
+		Civilian.dance_rng.randomize()
 		Enemy.feud_rng.randomize()
 		Enemy.gasp_rng.randomize()
 		wind_rng.randomize()
@@ -370,6 +372,7 @@ func _ready() -> void:
 		Night.rng.seed = 181
 		River.rng.seed = 191
 		Civilian.party_rng.seed = 197
+		Civilian.dance_rng.seed = 199
 	_parse_args()
 	_recall()
 	_setup_input()
@@ -391,6 +394,10 @@ func _ready() -> void:
 		night = Night.new()
 		add_child(night)
 		night.setup(self, level_entry["night"])
+	if level.has("band"):
+		band = Band.new()
+		add_child(band)
+		band.setup(self, level["band"])
 	if (level_entry.has("waves") and not Engine.has_meta("no_waves")) or level.has("sleepers") \
 			or (level.has("camps") and not Engine.has_meta("no_camps")):   # (tests of the cargo leave the army out)
 		director = Director.new()

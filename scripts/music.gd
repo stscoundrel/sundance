@@ -31,6 +31,7 @@ const FALL := {"always": 5.0, "calm": 2.0, "unease": 9.0, "fight": 7.0}   # s fr
 const LINGER := {"unease": 15.0, "fight": 10.0}   # game s it stays after the trouble
 const LOUDNESS := -3.0                             # dB: the whole score under the guns
 const LOOK_EVERY := 0.25                           # s between looks at the town
+const DUCK_T := 1.5                                # s for the score to make way for a band, or come back
 const SHOTS_HEARD := 3.0                           # game s a shot anywhere counts as a fight on
 
 var game: Node
@@ -46,6 +47,7 @@ var piece := ""        # where it's got to: "" (not begun), the last piece it sw
                        # included: the train's "build" is the hold too), or "lost"
 var spec := {}         # a score in pieces: its "start", "on" and "keep_on_lost" (see _make_pieces)
 var gain := 1.0        # 0..1: the whole of a score in pieces, faded out over his body
+var ducked := 0.0      # 0..1: how far it's keeping out of a band's way (Band.duck), where he is
 
 
 ## The score a level names in levels.json ("music"), or null if it has none baked.
@@ -139,11 +141,16 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)   # fades by the ear, not slowed with the game
+	var band: Band = game.band
+	var under: float = band.duck(game.player.global_position) if band and game.player else 0.0
+	ducked = move_toward(ducked, under, real / DUCK_T)
+	var room := maxf(1.0 - ducked, 0.0001)
 	if pieces:
 		step_pieces(game.state, happenings())
 		gain = move_toward(gain, 0.0 if piece == "lost" else 1.0, real / FALL["always"])
-		player.volume_db = LOUDNESS + linear_to_db(maxf(gain, 0.0001))
+		player.volume_db = LOUDNESS + linear_to_db(maxf(gain * room, 0.0001))
 		return
+	player.volume_db = LOUDNESS + linear_to_db(room)
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = LOOK_EVERY

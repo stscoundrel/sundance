@@ -828,6 +828,21 @@
         "palettes": [
           {"vest": [30, 28, 32], "shirt": [236, 232, 224], "trousers": [34, 32, 36], "accent": [232, 228, 218], "boots": [24, 20, 20], "skin": [176, 120, 86], "hair": [30, 24, 20]},
           {"vest": [40, 34, 46], "shirt": [232, 228, 220], "trousers": [36, 34, 40], "accent": [226, 222, 214], "boots": [24, 20, 20], "skin": [196, 140, 104], "hair": [50, 40, 30]}]},
+      "fiddler": {"name": "Fiddler", "template": "peon", "role": "band", "instrument": "fiddle", "screams": true, "snitch": 0.0,
+        "wander": 0, "nerve": [0.2, 0.6],
+        "shouts": {"flee": ["¡Mi violín!", "¡Ay, Dios!", "¡Vámonos!"], "scream": ["¡Asesino!", "¡Un muerto!", "¡Ay, Virgen santa!"]},
+        "palettes": [
+          {"shirt": [232, 228, 218], "trousers": [30, 28, 32], "boots": [30, 24, 22], "hat": [40, 34, 32], "band": [196, 176, 120], "skin": [166, 108, 74], "hair": [30, 24, 20]}]},
+      "guitarist": {"name": "Guitarist", "template": "peon", "role": "band", "instrument": "guitar", "screams": true, "snitch": 0.0,
+        "wander": 0, "nerve": [0.2, 0.6],
+        "shouts": {"flee": ["¡La guitarra!", "¡Corran!", "¡Ay, mamá!"], "scream": ["¡Asesino!", "¡Lo mataron!", "¡Un muerto!"]},
+        "palettes": [
+          {"shirt": [228, 222, 210], "trousers": [34, 30, 36], "boots": [30, 24, 22], "hat": [48, 40, 36], "band": [150, 40, 36], "skin": [176, 118, 82], "hair": [36, 28, 22]}]},
+      "cornetist": {"name": "Cornet player", "template": "peon", "role": "band", "instrument": "cornet", "screams": true, "snitch": 0.0,
+        "wander": 0, "nerve": [0.2, 0.6],
+        "shouts": {"flee": ["¡Vámonos!", "¡Ay, ay, ay!", "¡A la casa!"], "scream": ["¡Asesino!", "¡Un muerto! ¡Guardias!", "¡Madre de Dios!"]},
+        "palettes": [
+          {"shirt": [236, 232, 222], "trousers": [28, 26, 30], "boots": [30, 24, 22], "hat": [36, 30, 28], "band": [60, 90, 60], "skin": [156, 100, 70], "hair": [26, 22, 18]}]},
       "saloon_girl": {"name": "Saloon girl", "template": "dress", "nerve": [0.3, 0.9], "snitch": 0.3, "flirts": true,
         "shouts": {"flee": ["Oh!", "¡Ay, no!", "Not in here!"], "snitch": ["Boys! There's a stranger in town!"]},
         "palettes_from": "saloon_girl"},

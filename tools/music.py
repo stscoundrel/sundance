@@ -1865,6 +1865,248 @@ def credits():
     return x * 0.9 / np.abs(x).max()
 
 
+# --- Puente de Plata: the night, and the company's band ---------------------
+#
+# Two things play here. The band in the company's yard plays a vals for the party
+# (heard where it's played, by distance: scripts/band.gd), three-four at 150: a
+# fiddle on the tune, sliding into its notes, a cornet answering in the gaps and
+# taking the tune the second time round, a guitar on the beats, the bass on one
+# and the chord on two and three; no drum. A minor, the second strain lifting
+# into A major, 64 bars round (A B A B). Dry, as a band in a yard at night is.
+#
+# Away from it, the level's own score: twelve-eight at 70, D minor walking down
+# to A, 32 bars. The night is mostly silence, as in Cruz Verde's: a sound, then
+# nothing for a few seconds but the river, then another (PUENTE_QUIET): a low
+# string plucked and left to ring, crickets, an owl, the mine's bell far off, a
+# whistled scrap of the tune, a high harmonic, a lone note on the guitar, a drum
+# swelling into no blow. Unease: a low pulse and a slow heartbeat under it, a
+# high string trembling. The fight: Cruz Verde's band (galloping bass, flammed
+# snare and no backbeat, rasgueados, timpani, the bell, the shouts) with the
+# level's tune on two trumpets in thirds.
+
+class Clock3(Clock):
+    """Three-four: positions count crotchets."""
+
+    def at(self, bar, beat=0.0):
+        return self.t0 + (bar * 3 + beat) * self.beat
+
+
+def fiddle(notes, vel=1.0):
+    """One bowed string: a bright sawtooth body through the fiddle's wooden
+    resonances, the vibrato coming in late, a scoop into the notes, the bow's hiss."""
+    start, ph, f, a = line(notes, attack=0.05, release=0.08, glide=0.045, vib_rate=6.2,
+                           vib_depth=0.2, vib_delay=0.2, drift=0.03, scoop=0.3,
+                           scoop_time=0.05, artic=0.03)
+    e = a / (a.max() + 1e-9)
+    out = np.zeros(len(a))
+    fm = float(f.mean())
+    for k in range(1, 40):
+        if k * fm > 9000:
+            break
+        fk = k * f
+        g = k ** -1.05 * bump(fk, 290, 5, 0.6) * bump(fk, 2800, 6, 0.7) * lp(fk, 5000, 1.5)
+        out += g * np.sin(k * ph + 0.3 * k)
+    out /= np.abs(out).max() + 1e-9
+    hiss = noise(len(a), lambda fr: hp(fr, 2500) * lp(fr, 8000))
+    return start, (out + 0.05 * hiss) * e * vel
+
+
+def cornet(notes, vel=1.0):
+    """The trumpet's brass made mellower: a cornet, rounder and softer edged."""
+    s, x = trumpet(notes, vel)
+    return s, fft_filter(x, lambda fr: lp(fr, 2400, 1.5))
+
+
+VALS_A = ["Am", "Am", "E", "E", "E", "E", "Am", "Am", "Am", "Am", "Dm", "Dm", "Am", "E", "Am", "E"]
+VALS_B = ["A", "A", "E", "E", "E", "E", "A", "A", "A", "A", "D", "D", "A", "E", "A", "E"]
+VALS_CHORDS = VALS_A + VALS_B + VALS_A + VALS_B
+# The tune: (bar, beat, beats, midi), each strain sixteen bars.
+VALS_TUNE_A = [
+    (0, 0, 2, 76), (0, 2, 1, 77), (1, 0, 3, 76), (2, 0, 1, 74), (2, 1, 1, 76), (2, 2, 1, 74), (3, 0, 3, 71),
+    (4, 0, 2, 74), (4, 2, 1, 76), (5, 0, 1, 80), (5, 1, 1, 81), (5, 2, 1, 83), (6, 0, 3, 84), (7, 0, 3, 81),
+    (8, 0, 2, 76), (8, 2, 1, 81), (9, 0, 3, 84), (10, 0, 2, 86), (10, 2, 1, 84), (11, 0, 3, 81),
+    (12, 0, 1, 84), (12, 1, 1, 83), (12, 2, 1, 81), (13, 0, 2, 80), (13, 2, 1, 83), (14, 0, 3, 81),
+]
+VALS_TUNE_B = [
+    (0, 0, 2, 73), (0, 2, 1, 76), (1, 0, 3, 81), (2, 0, 2, 80), (2, 2, 1, 78), (3, 0, 3, 76),
+    (4, 0, 1, 74), (4, 1, 1, 76), (4, 2, 1, 78), (5, 0, 3, 80), (6, 0, 2, 81), (6, 2, 1, 85), (7, 0, 3, 81),
+    (8, 0, 2, 76), (8, 2, 1, 81), (9, 0, 3, 85), (10, 0, 2, 86), (10, 2, 1, 85), (11, 0, 3, 83),
+    (12, 0, 1, 81), (12, 1, 1, 85), (12, 2, 1, 88), (13, 0, 2, 86), (13, 2, 1, 83), (14, 0, 3, 81),
+]
+# The cornet's answers in the gaps the fiddle leaves.
+VALS_ANSWER_A = [(3, 0, 1, 68), (3, 1, 1, 71), (3, 2, 1, 74), (7, 0, 1, 69), (7, 1, 1, 72), (7, 2, 1, 76),
+                 (15, 0, 1, 76), (15, 1, 1, 74), (15, 2, 1, 71)]
+VALS_ANSWER_B = [(3, 0, 1, 68), (3, 1, 1, 71), (3, 2, 1, 74), (7, 0, 1, 73), (7, 1, 1, 76), (7, 2, 1, 69),
+                 (15, 0, 1, 76), (15, 1, 1, 74), (15, 2, 1, 71)]
+A_MAJOR = (9, 11, 1, 2, 4, 6, 8)
+A_MINOR = (9, 11, 0, 2, 4, 5, 8)
+
+
+def _beats(part, bars):
+    return [(b + bars, bt, d, m) for b, bt, d, m in part]
+
+
+def puente_vals(c, mix):
+    for bar, ch in enumerate(VALS_CHORDS):   # the guitar: the bass on one, the chord on two and three
+        r = bass_note(ch) + 12
+        bass = r if bar % 2 == 0 else r + 7 - (12 if r + 7 > 52 else 0)
+        mix.put(pluck(bass, c.dur(0.9), 0.95, pickup=0.2, tau=1.2, bright=0.5, maxf=3000, damp=0.05, click=0.12),
+                c.at(bar) + rng.normal(0, 0.004), "close", -0.15, 0.42)
+        for beat in (1, 2):
+            for j, m in enumerate(tones(ch, 55, 66)):
+                mix.put(pluck(m, c.dur(0.45), 0.55 if beat == 1 else 0.45, pickup=0.22, tau=0.8, bright=0.7,
+                              maxf=6000, damp=0.03, click=0.2),
+                        c.at(bar, beat) + j * 0.007 + rng.normal(0, 0.004), "close", -0.25, 0.16)
+    tune_a, tune_b = _beats(VALS_TUNE_A, 0), _beats(VALS_TUNE_B, 16)
+    # first time round: the fiddle on the tune, the cornet answering
+    s, sig = fiddle(notes_of(c, tune_a + tune_b, 0, 0.95))
+    mix.put(sig, s, "close", 0.2, 0.3)
+    s, sig = cornet(notes_of(c, _beats(VALS_ANSWER_A, 0) + _beats(VALS_ANSWER_B, 16), 0, 0.8))
+    mix.put(sig, s, "close", -0.3, 0.16)
+    # second: the cornet takes the A strain an octave down, the fiddle playing over it
+    # in thirds; then both on the B, the cornet a third under the fiddle
+    second_a = _beats(VALS_TUNE_A, 32)
+    s, sig = cornet(notes_of(c, [(b, bt, d, m - 12) for b, bt, d, m in second_a], 0, 0.9))
+    mix.put(sig, s, "close", -0.3, 0.32)
+    over = [(b, bt, d, m + (4 if (m + 4) % 12 in A_MINOR else 3) - 12) for b, bt, d, m in second_a]
+    s, sig = fiddle(notes_of(c, [(b, bt, d, m + 12) for b, bt, d, m in over], 0, 0.6))
+    mix.put(sig, s, "close", 0.2, 0.18)
+    second_b = _beats(VALS_TUNE_B, 48)
+    s, sig = fiddle(notes_of(c, second_b, 0, 0.95))
+    mix.put(sig, s, "close", 0.2, 0.3)
+    under = [(b, bt, d, third_below(m, VALS_CHORDS[b], A_MAJOR)) for b, bt, d, m in second_b]
+    s, sig = cornet(notes_of(c, under + _beats(VALS_ANSWER_A, 32)[6:], 0, 0.8))
+    mix.put(sig, s, "close", -0.3, 0.16)
+
+
+def puente_vals_loop():
+    return layered(Clock3(0.0, 150), len(VALS_CHORDS), (("vals", puente_vals, 81),))["vals"]
+
+
+PUENTE_BEAT = 70
+PUENTE_A = ["Dm", "Dm", "C", "C", "Bb", "Bb", "A", "A"]
+PUENTE_B = ["Dm", "F", "C", "A", "Gm", "Dm", "A", "Dm"]
+PUENTE_CHORDS = PUENTE_A + PUENTE_B + PUENTE_A + PUENTE_B
+D_MINOR = (2, 4, 5, 7, 9, 10, 0)
+PUENTE_TUNE = [   # (bar, eighth, eighths, midi): the A phrase, then the B
+    (0, 0, 6, 74), (0, 6, 3, 77), (0, 9, 3, 81), (1, 0, 9, 79), (1, 9, 3, 77),
+    (2, 0, 6, 76), (2, 6, 6, 72), (3, 0, 9, 79), (3, 9, 3, 76),
+    (4, 0, 6, 74), (4, 6, 3, 77), (4, 9, 3, 82), (5, 0, 9, 81), (5, 9, 3, 79),
+    (6, 0, 6, 76), (6, 6, 3, 73), (6, 9, 3, 76), (7, 0, 12, 69),
+    (8, 0, 6, 81), (8, 6, 6, 77), (9, 0, 9, 84), (9, 9, 3, 81), (10, 0, 6, 79), (10, 6, 6, 76),
+    (11, 0, 12, 73), (12, 0, 6, 74), (12, 6, 6, 79), (13, 0, 9, 77), (13, 9, 3, 74),
+    (14, 0, 6, 76), (14, 6, 6, 73), (15, 0, 12, 74),
+]
+# The night: a sound, then nothing but the river, then another. (bar, eighth, what, arg)
+PUENTE_QUIET = [
+    (0, 0, "twang", 38), (1, 6, "cricket", 0), (3, 0, "whistle", (0, 2)), (5, 0, "bell", 74),
+    (6, 6, "cricket", 1), (8, 0, "harmonic", 86), (10, 0, "roll", 50), (12, 0, "ping", 81),
+    (13, 3, "cricket", 0), (14, 0, "owl", 0), (16, 0, "twang", 38), (17, 0, "bell", 74),
+    (18, 0, "whistle", (8, 10)), (21, 0, "tremolo", 86), (23, 6, "cricket", 2), (24, 0, "twang", 45),
+    (26, 0, "owl", 0), (28, 0, "ping", 76), (29, 0, "cricket", 1), (30, 0, "whistle", (4, 6)),
+]
+
+
+def cricket(n_chirps=3, vel=1.0):
+    """A cricket in the grass: a few dry chirps and quiet."""
+    n = secs(0.25 * n_chirps + 0.1)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k in range(n_chirps):
+        t0 = k * 0.21
+        seg = (t >= t0) & (t < t0 + 0.08)
+        env = np.where(seg, np.sin(np.pi * np.clip((t - t0) / 0.08, 0, 1)) ** 2, 0.0)
+        out += env * np.sin(2 * np.pi * 4300 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 55 * t))
+    return out * vel
+
+
+def puente_night(c, mix):
+    for bar, e, what, arg in PUENTE_QUIET:
+        t = c.at(bar, e)
+        if what == "twang":
+            mix.put(pluck(arg, c.dur(10), 1.0, pickup=0.09, tau=3.0, bright=1.1, maxf=6000, vib=0.25),
+                    t, "guitar", -0.3, 0.3)
+        elif what == "cricket":
+            for j in range(2 + arg):
+                mix.put(cricket(3, 0.5), t + j * 1.1 + rng.uniform(0, 0.2), "far", rng.uniform(-0.8, 0.8), 0.05)
+        elif what == "whistle":
+            lo, hi = arg
+            part = [n for n in PUENTE_TUNE if lo <= n[0] < hi]
+            s0, sig = whistle(notes_of(c, shifted(part, bar - lo)))
+            mix.put(sig, s0, "far", 0.25, 0.2)
+        elif what == "bell":   # the mine's bell, up the hill
+            mix.put(bell(arg, 8.0, 0.5), t, "far", 0.5, 0.16)
+        elif what == "harmonic":
+            mix.put(strings(arg, c.dur(9), 0.6, attack=2.5, release=1.5, voices=2), t, "far", 0.4, 0.025)
+        elif what == "ping":
+            mix.put(pluck(arg, c.dur(6), 0.8, pickup=0.15, tau=2.5, bright=0.9), t, "mid", 0.35, 0.16)
+        elif what == "owl":
+            s0, sig = whistle([(t, 0.35, 67, 0.5), (t + 0.55, 0.9, 64, 0.4)])
+            mix.put(sig, s0, "far", -0.6, 0.12)
+        elif what == "roll":   # a drum swelling for a bar, into nothing
+            k = 48
+            for j in range(k):
+                mix.put(timp(arg - 12 if arg - 12 >= 36 else arg, 0.05 + 0.6 * (j / k) ** 2, 0.5),
+                        c.at(bar, e + j / 4), "close", -0.1, 0.42)
+        elif what == "tremolo":
+            n = strings(arg, c.dur(34), 0.7, attack=c.dur(20), release=0.05, voices=3)
+            tt = np.arange(len(n)) / SR
+            mix.put(n * (0.7 + 0.3 * np.sin(2 * np.pi * 11 * tt)), t, "far", 0.4, 0.03)
+
+
+def puente_unease(c, mix):
+    for bar, ch in enumerate(PUENTE_CHORDS):
+        r = bass_note(ch)
+        for e in (0, 6):   # a low pulse, damped
+            mix.put(pluck(r, c.dur(2), 0.8 if e == 0 else 0.55, pickup=0.22, tau=1.5, bright=0.35, maxf=2000,
+                          damp=0.05, click=0.05), c.at(bar, e), "close", 0.0, 0.4)
+        tm = r if r >= 36 else r + 12
+        mix.put(timp(tm, 0.35, 1.0), c.at(bar, 3), "close", -0.1, 0.35)   # the heartbeat, off the beat
+        mix.put(timp(tm, 0.25, 1.0), c.at(bar, 4), "close", -0.1, 0.3)
+        if bar % 8 == 4:
+            n = strings(86 if bar % 16 == 4 else 85, c.dur(22), 0.6, attack=c.dur(10), release=0.05, voices=3)
+            tt = np.arange(len(n)) / SR
+            mix.put(n * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * tt)), c.at(bar), "far", 0.4, 0.03)
+
+
+def puente_fight(c, mix):
+    pedal(mix, c, PUENTE_CHORDS, 0.55)
+    arpeggio(mix, c, PUENTE_CHORDS, 0.55)
+    snare_vel = [.8, .2, .25, .4, .2, .25, .6, .2, .25, .4, .3, .5]
+    for bar, ch in enumerate(PUENTE_CHORDS):
+        r = bass_note(ch)
+        tm = r if r >= 36 else r + 12
+        for e in range(12):
+            v = (1.0, 0.55, 0.75)[e % 3]
+            t = c.at(bar, e) + rng.normal(0, 0.003)
+            mix.put(pluck(r, c.dur(1) * 0.85, v, pickup=0.22, tau=1.0, bright=0.45, maxf=2500, damp=0.03, click=0.1),
+                    t, "close", 0.0, 0.5)
+            mix.put(snare(snare_vel[e]), t, "close", 0.15, 0.24)
+            if snare_vel[e] >= 0.6:
+                mix.put(snare(0.2), t - 0.018, "close", 0.15, 0.24)
+        mix.put(timp(tm, 1.0), c.at(bar), "close", -0.1, 0.55)
+        mix.put(timp(tm, 0.7), c.at(bar, 6), "close", -0.1, 0.5)
+        for e in (0, 6):
+            rasgueado(mix, c, ch, c.at(bar, e), 1.0)
+        if bar % 8 == 0:
+            mix.put(bell(74, 6.0, 0.8), c.at(bar), "far", 0.5, 0.3)
+        if bar % 8 == 7:
+            snare_roll8(mix, c, bar, 6, 6, 0.2, 1.0)
+    for bar, e in ((7, 6), (15, 3), (15, 6), (23, 6), (31, 0), (31, 6)):
+        mix.put(shout(55 + rng.integers(0, 3)), c.at(bar, e) - 0.03, "mid", rng.uniform(-.3, .3), 0.38)
+    lines = shifted(PUENTE_TUNE, 0) + shifted(PUENTE_TUNE, 16)
+    second = [(b, e, d, third_below(m, PUENTE_CHORDS[b], D_MINOR + ((1,) if PUENTE_CHORDS[b] == "A" else ())))
+              for b, e, d, m in lines]
+    for part, pan, gain in ((lines, -0.25, 0.22), (second, 0.25, 0.16)):
+        s, sig = trumpet(notes_of(c, part, 0, 0.95))
+        mix.put(sig, s, "mid", pan, gain)
+
+
+def puente():
+    return layered(Clock8(0.0, PUENTE_BEAT), len(PUENTE_CHORDS),
+                   (("night", puente_night, 91), ("unease", puente_unease, 92), ("fight", puente_fight, 93)))
+
+
 # How a score in pieces moves on (scripts/music.gd): where it starts; which piece
 # runs into which; for each thing that happens in the game, the piece it brings
 # and the pieces it can interrupt; and how each switch waits (the next beat, the
@@ -1889,6 +2131,8 @@ SCORES = {
     "san_miguel": (san_miguel, {"tension": "calm", "battle": "fight"}),
     "funeral": (funeral, None),
     "credits": (credits, "single"),
+    "puente": (puente, {"night": "calm", "unease": "unease", "fight": "fight"}),
+    "puente_vals": (puente_vals_loop, "loop"),   # the band's, played where it sits (scripts/band.gd)
 }
 
 
@@ -1899,6 +2143,13 @@ def bake(meta, assets):
     only = [k for k in os.environ.get("SUNDANCE_MUSIC", "").split(",") if k]
     for name, (fn, roles) in SCORES.items():
         if only and name not in only:
+            continue
+        if roles == "loop":   # one piece round and round, played by something in the town
+            x = fn()
+            rel = "music/%s.ogg" % name
+            write_ogg(os.path.join(assets, rel), x)
+            meta["music"][name] = {"path": "res://assets/" + rel}
+            print("    %s: %.1f s, %.1f dB rms" % (name, x.shape[1] / SR, 20 * np.log10(np.sqrt((x ** 2).mean()))))
             continue
         if roles == "single":   # one piece, played through once (the credits)
             x = fn()
@@ -1964,6 +2215,11 @@ def main():
         x = credits()
         write_wav("build/music/credits.wav", x)
         print("credits: %.1f s" % (x.shape[1] / SR))
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "puente_vals":
+        os.makedirs("build/music", exist_ok=True)
+        x = puente_vals_loop()
+        write_wav("build/music/puente_vals.wav", x)
         return
     if len(sys.argv) > 1 and sys.argv[1] in SCORES:
         name = sys.argv[1]
