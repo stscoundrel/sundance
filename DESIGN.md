@@ -1629,6 +1629,11 @@ carried, which you collect by walking over them.
     view), so it costs the same in a browser. In the game a lamp's light doesn't
     carry through a wall (a line of sight from it); on the screen its pool still
     reaches round a corner onto the ground (only buildings are kept dark).
+    How well lit a spot is (`Night.lamplight`) is asked at every look a man or a
+    guest takes, twice (the spot looked at, and his own, for the dazzle), and a party
+    has thirty-odd lanterns: so a look past what he'd see by day never asks, a pool
+    that doesn't reach the spot is passed over on a box test, and a wall is looked
+    for only between the spot and a light brighter than one already found.
   - *The dawn* (`"dawn"`: [when, how long], game seconds; without one the night
     lasts): the blue goes grey and pink, then the sun's up, the lights count for
     nothing and a man sees as far as by day, everywhere.
@@ -2879,7 +2884,7 @@ the fort and the two sweepers start on them at once and sweep up every one.
 `tests/test_shutters.gd` checks creeping down main street slams far fewer shutters
 than walking it, that the far end of town stays open, that a shot slams those
 around it, and that they open again once it's quiet. `tests/test_perf.gd` times a
-firefight with and without the townsfolk.
+firefight with and without the townsfolk, and one at Puente de Plata by night.
 
 ## Animation
 

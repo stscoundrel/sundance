@@ -149,16 +149,20 @@ func strength(l: Dictionary) -> float:
 func lamplight(pos: Vector2) -> float:
 	var m := 0.0
 	for l in lights:
-		if not is_on(l):
-			continue
-		var r: float = l["r"]
-		var d := ((pos - where(l)) * Vector2(1.0, 2.0)).length()
-		if d >= r:
-			continue
 		var p := where(l)
-		if pos.distance_squared_to(p) > 16.0 and not game.line_of_sight(p, pos, false):
+		var r: float = l["r"]
+		var rel := pos - p
+		if absf(rel.x) >= r or absf(rel.y) * 2.0 >= r:
+			continue   # (well out of its pool: the cheap test first, it's asked a lot)
+		var d := (rel * Vector2(1.0, 2.0)).length()
+		if d >= r or not is_on(l):
+			continue
+		var k := (1.0 - smoothstep(r * 0.3, r, d)) * strength(l)
+		if k <= m:
+			continue   # (no brighter than one already found: no need to look for a wall)
+		if rel.length_squared() > 16.0 and not game.line_of_sight(p, pos, false):
 			continue   # (a wall between)
-		m = maxf(m, (1.0 - smoothstep(r * 0.3, r, d)) * strength(l))
+		m = k
 	return m
 
 
