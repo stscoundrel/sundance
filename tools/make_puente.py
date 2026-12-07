@@ -210,6 +210,9 @@ HOLDOUTS = [{"name": "big house", "x": 70.0, "y": 32.4}, {"name": "bunkhouse", "
             {"name": "toll", "x": 28.5, "y": 36.2}]
 ENTRIES = [{"name": "the west road", "x": 0.7, "y": 38.5}, {"name": "the east road", "x": 79.3, "y": 38.5},
            {"name": "the mine road", "x": 51.5, "y": 0.7}]
+# The party: its heart in the yard, and as far as it reaches (the forecourt too, not
+# the bridge): the men posted within it drink (see Enemy, "party").
+PARTY = {"x": 65.0, "y": 46.0, "r": 13.0}
 CENTER = {"x": 60.0, "y": 38.5}   # (the road before the ore wagons)
 PLAYER = {"x": 1.6, "y": 60.4}    # in on the trail past the camp
 
@@ -277,6 +280,7 @@ def main():
         "entries": ENTRIES,
         "center": CENTER,
         "posse": False,
+        "party": PARTY,
     })
     print("Puente de Plata: %d buildings, %d tents, %d props, %d company men, %d folk, %d guard posts" % (
         len(BUILDINGS_AT), len(TENTS), len(PROPS), len(ENEMIES), len(CIVILIANS), len(posts)))

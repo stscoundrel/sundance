@@ -314,6 +314,7 @@ func _ready() -> void:
 		Brass.rng.randomize()
 		Enemy.peso_rng.randomize()
 		Enemy.habit_rng.randomize()
+		Enemy.party_rng.randomize()
 		Enemy.shelter_rng.randomize()
 		Enemy.wake_rng.randomize()
 		Coffin.rng.randomize()
@@ -359,6 +360,7 @@ func _ready() -> void:
 		Enemy.feud_rng.seed = 107
 		Enemy.peso_rng.seed = 109
 		Enemy.habit_rng.seed = 131
+		Enemy.party_rng.seed = 167
 		Enemy.shelter_rng.seed = 137
 		Enemy.wake_rng.seed = 149
 		Coffin.rng.seed = 151
@@ -2884,6 +2886,10 @@ func grave_to_mourn() -> Dictionary:
 
 
 func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void:
+	if kind == "revelry":   # a drunk's round at the sky at a party: a flash, and nobody minds
+		if night:
+			night.flash(pos, "shot")
+		return
 	if kind in ["shot", "enemy_shot", "blast"]:
 		last_gunfire = clock
 		last_gunfire_at = pos

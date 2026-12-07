@@ -205,8 +205,10 @@ func _draw_enemy_marks() -> void:
 		if not e.revealed:
 			continue   # passing as townsfolk: nothing gives him away
 		if e.marker_t > 0.0 and e.marker != "":
-			game.firsts.once("wary" if e.marker == "?" else "seen")   # (the first he sees over a man's head)
-			var c := Color(1, 0.85, 0.3) if e.marker == "?" else Color(1, 0.25, 0.15)
+			var talk: bool = e.marker == "..."   # (a word with a mate at a party: nothing to do with him)
+			if not talk:
+				game.firsts.once("wary" if e.marker == "?" else "seen")   # (the first he sees over a man's head)
+			var c := Color(0.9, 0.86, 0.78, 0.8) if talk else (Color(1, 0.85, 0.3) if e.marker == "?" else Color(1, 0.25, 0.15))
 			_text(Vector2(head.x - 3, y - 6), e.marker, 14, c, font)
 		elif e.suspicion > 0.02 and e.st != Enemy.St.COMBAT:
 			draw_rect(Rect2(head.x - 8, y - 6, 16, 3), Color(0, 0, 0, 0.6))

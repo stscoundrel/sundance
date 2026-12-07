@@ -1907,15 +1907,40 @@ carried, which you collect by walking over them.
   his cupped hand, a match flaring at about six (its scratch heard close by), his sight
   cut to a third and narrowed meanwhile ("smoke" pose: left hand at the mouth, the gun
   hanging low). Then he stands there 30-60 s puffing, an ember and a thread of smoke at
-  his mouth, his eyes his own again. In every town. *A call of nature*, every 100-260 s,
+  his mouth, his eyes nearly his own again (0.85 of his reach and width while the cigar
+  lasts). In every town. *A call of nature*, every 100-260 s,
   but not in a fight's towns (`game.flirting_ok`): off to the nearest wall 40-130 px
   from his post that he can walk to ("Back in a minute."), facing it with his back to
-  the street (none handy: 70-100 px off, his back to his post) and his gun put by
+  the street (none handy: 70-100 px off, his back to his post) and his gun put by,
+  somewhere decent: nobody within 90 px of the spot but the mates of his own post, and
+  after dark out of the lamps' light (the dawn's doesn't count). At a party he goes further, 90-210 px, out past the
+  tables and the lanterns, and even his mates count, so it's behind a house or into
+  the dark, never by the dinner table
   ("relieve" pose), his sight cut short for 12-18 s,
   then back. His post stands empty meanwhile and he's a knife's chance at the wall. A
-  mate of his post keeps count: gone over 40 s (the knife found him), and the mate
+  mate of his post keeps count: gone over 40 s and the walk there and back (the knife
+  found him), and the mate
   goes to see ("¿Pepe?"), and finds what there is to find. Anything that calls him off
   ends it. Their own dice (`Enemy.habit_rng`).
+- **A party's habits** (the map's `"party"`: a spot and a reach, Puente de Plata's
+  yard and forecourt; `tests/test_party.gd`). Knobs, not one town's code, so another
+  town could take them up. *A swig*, every 25-70 s for a man posted within the party's
+  reach (not a `"sober"` type: the detective, the marksman): the bottle from his
+  chest up to his mouth, his head back, 3-5 s, his sight cut to 0.4 and narrowed
+  ("drink" pose, a green bottle in the free hand, the gun low in the other). Each
+  drink may be the one (his type's `"tipple"`, 0.2 unless it says: a guard 0.25, a
+  strikebreaker 0.4, the foreman and the gunslinger 0.1, Silverhand 0.05, a drunkard
+  nothing more to lose, a `"sot"` already): he's drunk from then on, as a man placed
+  drunk ("Hic!").
+  *Talking*, anywhere in a party's town, every 30-80 s: a man at ease with a mate of
+  his side at ease within 80 px falls to talking with him 8-16 s, the two turned to
+  each other, a "..." over them and now and then a wave of the free hand ("talk"
+  pose), each seeing 0.65 of his reach, until it's done or one of them's called away.
+  *A round at the sky*: a drunk with a pistol (placed drunk, got drunk, or a drunkard;
+  three rounds in it at least), every
+  40-120 s, lets one off and whoops ("Yee-haw!"). It's a flash and a crack and nothing
+  more: no alarm, nobody comes to look (`"revelry"`, `Weapon.salute`), so a shot at a
+  party is nothing strange. Their own dice (`Enemy.party_rng`).
 - **The rabble** (`"rabble"` per type; `tests/test_rally.gd`): in a big fight, with
   eight or more of them in combat round the stranger, the rank and file given to it
   (drunks most, revolucionarios, soldaderas and bandidos often, a few cowboys,

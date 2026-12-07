@@ -118,6 +118,7 @@ static var rabble_rng := RandomNumberGenerator.new()
 var rabble_cd := 0.0
 var rabble_left := 0.0       # s left of it
 var rabble_shot := -1.0      # s till the round at the sky (-1: none)
+var revelry := false         # (and it's for the party's sake, not the fight's)
 var finish_repath := 0.0
 var pinned_t := 0.0      # >0 while rounds are landing near him
 # Suppressive fire: blazing away at where the stranger probably is.
@@ -414,10 +415,17 @@ const SMOKE_EVERY := Vector2(60.0, 150.0)   # s at his post between smokes
 const SMOKE_LIGHT := 10.0                   # s finding it and getting it lit
 const SMOKE_STRIKE := 6.0                   # s in, the match flares
 const SMOKE_PUFF := Vector2(30.0, 60.0)     # s he stands there smoking it after
+const PUFF_EYES := Vector2(0.85, 0.85)      # his reach and width meanwhile
 const NATURE_EVERY := Vector2(100.0, 260.0) # s at his post between calls of nature
 const NATURE_T := Vector2(12.0, 18.0)       # s at it
 const NATURE_FAR := Vector2(40.0, 130.0)    # px from his post: the wall he goes to
 const NATURE_MISSED := 40.0                 # s gone, and a mate goes to look for him
+# Somewhere decent for it: nobody within NATURE_PRIVATE of the spot, and after dark out
+# of the light (under NATURE_DARK); at a party, further off, out past the tables and
+# the lanterns (NATURE_FAR_PARTY), behind a house or into the dark.
+const NATURE_PRIVATE := 90.0                # px: nobody this near the spot
+const NATURE_DARK := 0.2                    # after dark, no more light than this there
+const NATURE_FAR_PARTY := Vector2(90.0, 210.0)
 const NATURE_LINES := ["Ahorita vuelvo.", "Back in a minute.", "Cover for me.", "Nature calls, amigo."]
 const MISSED_LINES := ["¿Pepe?", "Where'd he get to?", "¿Dónde se metió?", "He's taking his time..."]
 static var habit_rng := RandomNumberGenerator.new()
@@ -465,6 +473,29 @@ static var warm_rng := RandomNumberGenerator.new()
 var warm_at := INF           # game.clock of his next warming
 var warm_fire: Campfire = null
 var lamp: Dictionary = {}       # the lantern in his hand, after dark (Night); {} none
+# A party (the map's "party": a spot and a reach, Puente de Plata's yard): the men
+# there drink at their posts, a swig every so often, the bottle up and his eyes off
+# the dark a few seconds, and a drink may be the one that does it (his type's
+# "tipple": the chance; a "sober" type never touches it). In a party's town men at
+# ease near each other fall to talking, turned to one another, half watching. And a
+# drunk with a pistol now and then lets one off at the sky and whoops, which nobody
+# at a party minds ("revelry": see game.make_noise). All on their own dice, on game
+# time. Kept to knobs, so another town could take them up.
+const DRINK_EVERY := Vector2(25.0, 70.0)   # s at his post between swigs
+const DRINK_T := Vector2(3.0, 5.0)         # s the bottle's up
+const TIPPLE := 0.2                        # chance a drink makes him drunk, unless his type says
+const TALK_EVERY := Vector2(30.0, 80.0)    # s between his falling to talk
+const TALK_T := Vector2(8.0, 16.0)         # s they talk
+const TALK_NEAR := 80.0                    # px: a man this near, at ease, to talk to
+const SKY_EVERY := Vector2(40.0, 120.0)    # s between a drunk's rounds at the sky
+static var party_rng := RandomNumberGenerator.new()
+var drink_at := INF
+var drink_t := -1.0             # time into a swig; < 0 when not
+var drink_len := 0.0
+var talk_at := INF
+var talk_with: Enemy = null     # who he's talking to
+var talk_until := 0.0
+var sky_at := INF
 var relight: Dictionary = {}    # the light gone out he's off to light again (errand "relight")
 
 
@@ -700,6 +731,12 @@ func eyes() -> Vector2:
 		return Vector2(0.3, 0.45)
 	if smoke_t >= 0.0 and st == St.GUARD:
 		return Vector2(0.35, 0.5)
+	if drink_t >= 0.0 and st == St.GUARD:
+		return Vector2(0.4, 0.5)   # (the bottle up, his head back)
+	if talk_with and st == St.GUARD:
+		return Vector2(0.65, 0.7)   # (half his mind on what's said)
+	if game.clock < puff_until and st == St.GUARD and reaction == "" and suspicion < 0.2 and game.quiet_for() > 1.0:
+		return PUFF_EYES   # (the cigar going, his eyes his own, nearly: till something's up)
 	if st == St.ERRAND and (errand == "nature" or errand == "warm") and errand_t > 0.0:
 		return Vector2(0.3, 0.45)
 	if st == St.ERRAND and errand == "relight" and errand_t > 0.0:
@@ -873,7 +910,7 @@ func enter_combat(pos: Vector2, spotted: bool, propagate: bool) -> void:
 		_hands_empty = false
 		anim_gun = ""   # (the gun out at last)
 	reveal()
-	smoke_t = -1.0
+	_break_off()
 	var was := st
 	st = St.COMBAT
 	last_known = pos
@@ -912,7 +949,7 @@ func start_investigate(pos: Vector2, run: bool) -> void:
 		errand = ""   # (whatever it was can wait)
 		errand_t = 0.0
 		crouched = false
-	smoke_t = -1.0
+	_break_off()
 	st = St.INVESTIGATE
 	look_t = 0.0
 	crowded_t = 0.0
@@ -1708,7 +1745,7 @@ func _ask_way(dir: Vector2) -> bool:
 
 func _guard(delta: float) -> void:
 	if global_position.distance_to(home) > 6.0:
-		smoke_t = -1.0
+		_break_off()
 		if path.is_empty() or path_i >= path.size():
 			path_to(home)
 		follow_path(walk)
@@ -1893,7 +1930,7 @@ func go_for_peso(c: Pickup, times: int) -> void:
 			e.start_investigate(c.global_position, true)
 		_log("peso trick")
 		return
-	smoke_t = -1.0   # (the smoke can wait)
+	_break_off()   # (the smoke can wait)
 	st = St.ERRAND
 	errand = "peso"
 	errand_t = 0.0
@@ -1960,6 +1997,56 @@ func _peso_errand(delta: float) -> void:
 func roll_habits() -> void:
 	smoke_at = game.clock + habit_rng.randf_range(SMOKE_EVERY.x * 0.3, SMOKE_EVERY.y) * _ease()
 	nature_at = game.clock + habit_rng.randf_range(NATURE_EVERY.x * 0.3, NATURE_EVERY.y) * _ease()
+	if at_party():
+		drink_at = game.clock + party_rng.randf_range(DRINK_EVERY.x * 0.2, DRINK_EVERY.y)
+		sky_at = game.clock + party_rng.randf_range(SKY_EVERY.x * 0.3, SKY_EVERY.y)
+	if game.level.has("party"):
+		talk_at = game.clock + party_rng.randf_range(TALK_EVERY.x * 0.2, TALK_EVERY.y)
+
+
+## His post's at the party (the map's "party": within its reach of its spot), and
+## he's a drinking man.
+func at_party() -> bool:
+	var pt: Dictionary = game.level.get("party", {})
+	if pt.is_empty() or tdata.get("sober", false):
+		return false
+	return Iso.to_grid(home).distance_to(Vector2(pt["x"], pt["y"])) <= float(pt["r"])
+
+
+## Whatever he was about (a smoke, a swig, a word with a mate) can wait.
+func _break_off() -> void:
+	smoke_t = -1.0
+	drink_t = -1.0
+	if revelry:   # (the round for the party's sake, not let off after all)
+		revelry = false
+		rabble_shot = -1.0
+	if talk_with:
+		if is_instance_valid(talk_with) and talk_with.talk_with == self:
+			talk_with.talk_with = null
+		talk_with = null
+
+
+## In drink: placed drunk, got that way, or a sot by trade (the drunkard: his type's
+## "sot", its knobs drunk already).
+func is_drunk() -> bool:
+	return tdata.get("drunk", false) or tdata.get("sot", false)
+
+
+## The drink's got to him: everything about him as a man placed drunk (_drink).
+func get_drunk() -> void:
+	if is_drunk():
+		return
+	tdata["drunk"] = true
+	var reflex_was: Vector2 = Vector2(tdata["reflex"][0], tdata["reflex"][1])
+	_drink()
+	reflex *= DRUNK["reflex"]
+	walk = WALK * float(tdata["speed"])
+	run = RUN * float(tdata["speed"])
+	stats["cadence"] = _v2(tdata["cadence"])
+	nerve = minf(1.0, nerve + 0.1)
+	_say(_line("drunk", ["Hic!", "Another, boys!", "Hah!", "¡Otra, otra!"], party_rng))
+	game.stats["got drunk"] = game.stats.get("got drunk", 0) + 1
+	_log("gets drunk (reflex %.1f..%.1f was)" % [reflex_was.x, reflex_was.y])
 
 
 ## How much sooner his habits come round: at the funeral's wake (all of them at their
@@ -1973,6 +2060,11 @@ func _ease() -> float:
 func _habits(delta: float) -> bool:
 	if waiting_on:
 		_count_the_minutes()
+	if revelry and rabble_shot >= 0.0:   # (a round at the sky, the gun on its way up)
+		rabble_shot -= delta
+		if rabble_shot < 0.0:
+			weapon.salute("revelry")
+			revelry = false
 	if smoke_t >= 0.0:
 		smoke_t += delta
 		pose = "smoke"
@@ -1986,8 +2078,38 @@ func _habits(delta: float) -> bool:
 			puff_until = game.clock + habit_rng.randf_range(SMOKE_PUFF.x, SMOKE_PUFF.y)
 			smoke_at = puff_until + habit_rng.randf_range(SMOKE_EVERY.x, SMOKE_EVERY.y) * _ease()
 		return true
+	if drink_t >= 0.0:
+		drink_t += delta
+		pose = "drink"
+		if drink_t >= drink_len:
+			drink_t = -1.0
+			drink_at = game.clock + party_rng.randf_range(DRINK_EVERY.x, DRINK_EVERY.y)
+			if party_rng.randf() < float(tdata.get("tipple", TIPPLE)):
+				get_drunk()
+		return true
+	if talk_with:
+		if not is_instance_valid(talk_with) or not talk_with.alive or talk_with.talk_with != self \
+				or game.clock >= talk_until or not _at_ease():
+			_break_off()
+			talk_at = game.clock + party_rng.randf_range(TALK_EVERY.x, TALK_EVERY.y)
+			return false
+		desired = (talk_with.global_position - global_position).normalized()
+		if has_anim(_upper_key("talk")) and fposmod(talk_until - game.clock, 5.0) < 2.0:
+			pose = "talk"   # (a word and a wave of the hand, now and then)
+		if marker_t <= 0.0:
+			_mark("...")
+		return true
 	if not _at_ease():
 		return false
+	if game.clock >= sky_at and _sky_shot():
+		return false
+	if game.clock >= drink_at and has_anim(_upper_key("drink")):
+		drink_t = 0.0
+		drink_len = party_rng.randf_range(DRINK_T.x, DRINK_T.y)
+		game.stats["drinks"] = game.stats.get("drinks", 0) + 1
+		return true
+	if game.clock >= talk_at and _fall_to_talking():
+		return true
 	if game.clock >= nature_at and game.flirting_ok() and has_anim(_upper_key("relieve")):
 		nature_at = game.clock + habit_rng.randf_range(NATURE_EVERY.x, NATURE_EVERY.y) * _ease()
 		if _go_off_for_nature():
@@ -2000,6 +2122,54 @@ func _habits(delta: float) -> bool:
 		_light_ember()
 		return true
 	return false
+
+
+## A mate near, at ease and doing nothing: they turn to each other and talk.
+func _fall_to_talking() -> bool:
+	talk_at = game.clock + party_rng.randf_range(TALK_EVERY.x, TALK_EVERY.y)
+	for e in game.enemies:
+		if e != self and e.alive and e.gang == gang and e.talk_with == null and e.smoke_t < 0.0 and e.drink_t < 0.0 \
+				and e.global_position.distance_to(global_position) < TALK_NEAR and e._at_ease() \
+				and e.global_position.distance_to(e.home) <= 6.0:
+			talk_with = e
+			e.talk_with = self
+			talk_until = game.clock + party_rng.randf_range(TALK_T.x, TALK_T.y)
+			e.talk_until = talk_until
+			game.stats["talks"] = game.stats.get("talks", 0) + 1
+			return true
+	return false
+
+
+## A drunk with a pistol in his hand and rounds in it: one at the sky, and a whoop.
+## True if he does.
+func _sky_shot() -> bool:
+	sky_at = game.clock + party_rng.randf_range(SKY_EVERY.x, SKY_EVERY.y)
+	if not is_drunk() or kind_of_gun() != "pistol" or weapon.loaded() < 3 \
+			or not weapon.can_fire() or not has_anim(_upper_key("salute")):
+		return false
+	rabble_shot = 0.5
+	revelry = true
+	play_action("salute")
+	_say(_line("whoop", ["Yee-haw!", "Ha-ha!", "Woo-hoo!", "To the company!", "¡Ajúa!", "¡Salud!"], party_rng))
+	game.stats["rounds at the sky"] = game.stats.get("rounds at the sky", 0) + 1
+	return true
+
+
+## Somewhere he'd go for it: nobody near (man or woman, sitting at a table or not;
+## the mates of his own post he's used to, bar at a party), and after dark out of
+## the light.
+func _decent(at: Vector2) -> bool:
+	if game.night and game.night.lamplight(at) > NATURE_DARK:
+		return false   # (a lamp's pool: the dawn coming up lights everywhere, and that's no matter)
+	var party := at_party()
+	for e in game.enemies:
+		if e != self and e.alive and e.global_position.distance_to(at) < NATURE_PRIVATE \
+				and (party or e.home.distance_to(home) >= PESO_MATES):   # (his own post's mates don't count, but at a party)
+			return false
+	for c in game.civilians:
+		if c.alive and c.global_position.distance_to(at) < NATURE_PRIVATE:
+			return false
+	return true
 
 
 ## Standing his post, calm, nobody at his elbow, nobody of his post off already.
@@ -2016,15 +2186,18 @@ func _go_off_for_nature() -> bool:
 	var spot := Vector2.INF
 	var face := Vector2.ZERO
 	var turn := habit_rng.randf() * TAU
+	var far := NATURE_FAR_PARTY if at_party() else NATURE_FAR
 	for i in 16:
 		var dir := Vector2.from_angle(turn + TAU * i / 16.0)
-		var hit: Dictionary = game.ray(home, home + dir * NATURE_FAR.y, Iso.LAYER_WALL)
+		var hit: Dictionary = game.ray(home, home + dir * far.y, Iso.LAYER_WALL)
 		if hit.is_empty():
 			continue
 		var d := home.distance_to(hit["position"])
-		if d < NATURE_FAR.x or d >= best:
+		if d < far.x or d >= best:
 			continue
 		var at: Vector2 = hit["position"] + hit["normal"] * 9.0
+		if not _decent(at):
+			continue
 		var way: PackedVector2Array = game.find_path(home, at)
 		if way.is_empty() or way[way.size() - 1].distance_to(at) > 8.0:
 			continue
@@ -2034,8 +2207,8 @@ func _go_off_for_nature() -> bool:
 	if spot == Vector2.INF:   # no wall handy: a little way off, his back to his post
 		for i in 8:
 			var dir := Vector2.from_angle(turn + TAU * i / 8.0)
-			var at: Vector2 = home + dir * habit_rng.randf_range(70.0, 100.0)
-			if not game.ray(home, at, Iso.LAYER_WALL | Iso.LAYER_COVER).is_empty():
+			var at: Vector2 = home + dir * (habit_rng.randf_range(far.x, far.y * 0.8) if at_party() else habit_rng.randf_range(70.0, 100.0))
+			if not game.ray(home, at, Iso.LAYER_WALL | Iso.LAYER_COVER).is_empty() or not _decent(at):
 				continue
 			var way: PackedVector2Array = game.find_path(home, at)
 			if way.is_empty() or way[way.size() - 1].distance_to(at) > 8.0:
@@ -2084,8 +2257,8 @@ func _count_the_minutes() -> void:
 	if not is_instance_valid(m) or (m.alive and not (m.st == St.ERRAND and m.errand == "nature")):
 		waiting_on = null
 		return
-	if game.clock - m.errand_since < NATURE_MISSED:
-		return
+	if game.clock - m.errand_since < NATURE_MISSED + 2.0 * m.home.distance_to(m.errand_at) / maxf(m.walk, 1.0):
+		return   # (and the walk there and back: further at a party, slower for a drunk)
 	waiting_on = null
 	_say(_line("missed", MISSED_LINES, habit_rng))
 	start_investigate(m.errand_at if m.alive else m.global_position, false)
@@ -3345,6 +3518,7 @@ func _rabble_roll(delta: float, p: Player) -> bool:
 	if crowd < RABBLE_CROWD or rabble_rng.randf() >= r * minf(1.0, (crowd - RABBLE_CROWD + 1) / 6.0) * 0.5:
 		return false
 	rabble_left = rabble_rng.randf_range(1.6, 2.4)
+	revelry = false   # (this one's for the fight)
 	rabble_cd = rabble_rng.randf_range(6.0, 10.0)
 	velocity = Vector2.ZERO
 	crouched = false
@@ -3378,7 +3552,8 @@ func _rabble(delta: float) -> void:
 	if rabble_shot >= 0.0:
 		rabble_shot -= delta
 		if rabble_shot < 0.0 and alive:
-			weapon.salute()
+			weapon.salute("revelry" if revelry else "enemy_shot")
+			revelry = false
 
 
 ## The stranger's down in the dirt: he walks up (no hurry, no cover, gun on him)

@@ -440,7 +440,8 @@ func alt_trigger() -> void:
 
 
 ## A round loosed at the sky, for the noise and the nerve of it: spent, no bullet.
-func salute() -> void:
+## A round at the sky: "enemy_shot" in a fight, "revelry" at a party (nobody minds).
+func salute(noise := "enemy_shot") -> void:
 	if state != S.READY:
 		return
 	match action:
@@ -458,7 +459,7 @@ func salute() -> void:
 			return
 	holder.game.muzzle_flash(holder, Vector2.UP)
 	_snd(d["sfx"])
-	holder.game.make_noise(holder.global_position, d["noise"], "enemy_shot", holder)
+	holder.game.make_noise(holder.global_position, d["noise"], noise, holder)
 	_cycle(d["cycle"])
 
 

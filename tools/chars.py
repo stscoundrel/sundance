@@ -1158,6 +1158,12 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
         m += beam(h + [0, 0, -0.005], h + [0, 0, 0.015], 0.028, (214, 198, 160))   # the paper band
         m += beam(h + [0, 0, 0.09], h + [0.02, 0, 0.13], 0.007, (48, 40, 32))      # the fuse
         m += ellipsoid(h + [0.022, 0, 0.14], (0.018, 0.018, 0.018), (255, 226, 120))
+    if up.get("bottle") is not None:   # a bottle in the off hand, its neck along `bottle`
+        h, d = np.array(up["hL"], float), np.array(up["bottle"], float)
+        d = d / np.linalg.norm(d)
+        m += beam(h - d * 0.07, h + d * 0.05, 0.028, (52, 84, 46))     # the green glass
+        m += beam(h + d * 0.05, h + d * 0.1, 0.011, (52, 84, 46))      # its neck
+        m += beam(h - d * 0.01, h + d * 0.03, 0.03, (214, 198, 160))   # the label
     if up.get("roll"):   # a bandage: a roll of it in the right hand, wound round the left forearm
         e, h = np.array(up["eL"], float), np.array(up["hL"], float)
         m += frustum(e + (h - e) * 0.45, e + (h - e) * 0.8, 0.058, 0.052, (232, 228, 216))
@@ -1737,6 +1743,13 @@ def _shared_poses(k):
     # gun hanging low in the other (Enemy.SMOKE); then a draw on it, the hand down a little
     k["smoke"] = P(low, eL=V(0.1, 0.22, 0.42), hL=V(0.17, 0.05, 0.64), nod=0.25)
     k["smoke_b"] = P(low, eL=V(0.1, 0.24, 0.36), hL=V(0.2, 0.08, 0.56), nod=0.1)
+    # a swig at a party: the bottle held at his chest, then up and tipped to his mouth,
+    # his head back (Enemy, "drink"); the gun hanging low in the other hand
+    k["drink"] = P(low, eL=V(0.1, 0.24, 0.3), hL=V(0.24, 0.12, 0.42), bottle=(0.0, 0.0, 1.0), nod=0.05)
+    k["drink_b"] = P(low, eL=V(0.16, 0.24, 0.5), hL=V(0.22, 0.06, 0.76), bottle=(-0.85, -0.35, -0.4), nod=-0.25)
+    # talking: the free hand out, open, making his point (Enemy, "talk")
+    k["talk"] = P(low, eL=V(0.14, 0.26, 0.3), hL=V(0.34, 0.2, 0.4), nod=0.05)
+    k["talk_b"] = P(low, eL=V(0.14, 0.26, 0.32), hL=V(0.32, 0.1, 0.5), nod=-0.05)
     # a call of nature: the gun put by, both hands low in front, head bowed (Enemy.NATURE)
     k["relieve"] = dict(eL=V(0.08, 0.22, 0.28), hL=V(0.2, 0.05, 0.04), eR=V(0.08, -0.22, 0.28),
                         hR=V(0.2, -0.05, 0.04), gun=None, nod=0.35)
@@ -1745,7 +1758,7 @@ def _shared_poses(k):
                      hR=V(0.38, -0.09, 0.22), gun=None, nod=0.3, lean=0.1)
     k["warm_b"] = P(k["warm"], hL=V(0.36, 0.04, 0.24), hR=V(0.36, -0.04, 0.24))
     if "gun2" in low:   # a man with two guns flinches and cowers with both
-        for name in ("point_half", "point", "flinch_half", "hit_l", "hit_gut", "smoke", "smoke_b"):
+        for name in ("point_half", "point", "flinch_half", "hit_l", "hit_gut", "smoke", "smoke_b", "drink", "drink_b", "talk", "talk_b"):
             k[name].pop("gun2", None)
         k["point"]["finger"] = False
     return k
@@ -2013,6 +2026,9 @@ def upper_anims(w):
                         lerp_pose(k["band_b"], k["band_a"], 0.5)], 4, True)
         add("haul", [k["haul"]], 1, True)
         add("smoke", [k["smoke"], k["smoke"], k["smoke"], k["smoke_b"]], 1.5, True)
+        add("drink", [k["drink"], lerp_pose(k["drink"], k["drink_b"], 0.5), k["drink_b"], k["drink_b"], k["drink_b"],
+                      lerp_pose(k["drink_b"], k["drink"], 0.5)], 2, True)
+        add("talk", [k["talk"], k["talk"], k["talk_b"], k["talk_b"]], 2.5, True)
         add("relieve", [k["relieve"]], 1, True)
         add("warm", [k["warm"], k["warm_b"]], 1.2, True)
         # 7 fps: it leaves his hand on frame 4, Enemy.WINDUP (0.57 s) after lighting

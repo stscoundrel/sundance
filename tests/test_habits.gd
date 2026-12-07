@@ -2,7 +2,7 @@ extends SceneTree
 ## A man at his post has his habits (Enemy._habits). In San Miguel, the rest of the
 ## gang held still:
 ##   smoke   - he lights up: ten seconds of patting pockets and a match, his sight
-##             cut short and narrow; then he's smoking it, his eyes his own again.
+##             cut short and narrow; then he's smoking it, his eyes nearly his own again.
 ##   nature  - he goes off to a wall a short way from his post, faces it, his sight
 ##             cut, for a quarter of a minute or so, then back to his post.
 ##   missed  - one who never comes back (the knife found him at the wall): his mate of
@@ -132,7 +132,7 @@ func _process(delta: float) -> bool:
 				check(cut < 0.4, "his sight was %.2f of itself, lighting up" % cut)
 				check(posed, "not in the smoke pose")
 				check(t >= Enemy.SMOKE_LIGHT - 0.1, "lit in %.1f s" % t)
-				check(man.puff_until > game.clock and man.eyes() == Vector2.ONE, "not smoking it, eyes his own")
+				check(man.puff_until > game.clock and man.eyes() == Enemy.PUFF_EYES, "not smoking it, eyes nearly his own")
 				_next()
 			elif t > 3.0:
 				check(false, "he never lit up")
