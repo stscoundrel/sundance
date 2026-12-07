@@ -144,31 +144,51 @@ FIRES = [(13.0, 63.2, 0.5, 1.0), (56.0, 22.0, 0.8, 1.0), (63.6, 50.6, 5.0, 1.6)]
 W, E, NORTH, S = 206, 26, 334, 154
 SW, NW = 180, 270
 
+# The rurales' officer, in his own words for the night (his type's are for the train).
+TENIENTE = {"spot": ["¡Ahí está! ¡Fuego!", "¡Rurales, a él!"], "reload": ["¡Cúbranme!"], "flee": ["¡Reagrúpense!"]}
+
+# The company's men (see DESIGN.md, Bandit types: the company). The sober ones keep
+# the bridge and the mine head; the yard's drunk (a placement's "drunk"), all but the
+# man by the pole and the ones who never drink: the foreman on his rounds, the
+# detective walking the dark between the yard and the bridge, and the marksman.
 ENEMIES = [
-    # the bridge: the sober ones
-    {"kind": "rifleman", "x": 29.0, "y": 36.4, "facing": E},                       # at the toll, looking over the bridge
-    {"kind": "cowboy", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]]},   # walking the deck, a lantern
-    {"kind": "rifleman", "x": 46.0, "y": 40.6, "facing": W},                       # at the far bridgehead
-    {"kind": "cowboy", "x": 50.6, "y": 41.0, "patrol": [[50.6, 41.0], [50.6, 31.6], [45.4, 31.6]]},   # round the powder hut
-    {"kind": "pistolero", "x": 31.4, "y": 30.0, "patrol": [[31.4, 30.0], [31.4, 42.0]]},   # the west bank, a lantern
-    # the mine head over the ford: the marksman on the ore bin, a man at the fire
-    {"kind": "poacher", "x": 47.6, "y": 27.6, "facing": SW},
-    {"kind": "rifleman", "x": 55.0, "y": 21.0, "facing": S},
-    # before the big house: the government's guests
-    {"kind": "rural", "x": 66.4, "y": 34.6, "facing": S},
-    {"kind": "rural", "x": 73.4, "y": 34.6, "facing": S},
+    # the bridge: the sober ones, two of them with lanterns on their rounds
+    {"kind": "guard", "x": 29.0, "y": 36.4, "facing": E},                          # at the toll, looking over the bridge
+    {"kind": "guard", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]]},   # walking the deck, a lantern
+    {"kind": "guard", "x": 46.0, "y": 40.6, "facing": W},                          # at the far bridgehead
+    {"kind": "guard", "x": 50.6, "y": 41.0, "patrol": [[50.6, 41.0], [50.6, 31.6], [45.4, 31.6]]},   # round the powder hut
+    {"kind": "guard", "x": 31.4, "y": 30.0, "patrol": [[31.4, 30.0], [31.4, 42.0]], "lantern": False},   # the west bank, in the dark
+    # the mine head over the ford: the marksman on the ore bin, a guard at the fire
+    {"kind": "marksman", "x": 47.6, "y": 27.6, "facing": SW},
+    {"kind": "guard", "x": 55.0, "y": 21.0, "facing": S},
+    # before the big house: Silverhand out among his guests, two guards at his door,
+    # and the government's honoured guests, the rurales and their teniente
+    {"kind": "silverhand", "x": 70.6, "y": 34.2, "facing": S},
+    {"kind": "guard", "x": 65.2, "y": 33.8, "facing": S},
+    {"kind": "guard", "x": 75.4, "y": 33.8, "facing": S},
+    {"kind": "rural", "x": 66.4, "y": 35.4, "facing": W},
+    {"kind": "rural", "x": 73.4, "y": 35.4, "facing": E},
+    {"kind": "teniente", "x": 69.0, "y": 35.6, "facing": S, "shouts": TENIENTE},
     # the yard: the party
     {"kind": "gunslinger", "x": 62.0, "y": 49.4, "facing": E},                     # by the fire, the guest of honour
     {"kind": "gambler", "x": 58.0, "y": 46.8, "facing": S},
     {"kind": "gambler", "x": 59.6, "y": 53.8, "facing": W},
+    {"kind": "saloon_girl", "x": 70.4, "y": 46.8, "facing": S},                    # one of the company's own, at the card table
     {"kind": "drunkard", "x": 65.6, "y": 49.0, "facing": W},
     {"kind": "drunkard", "x": 64.6, "y": 53.4, "facing": NORTH},
     {"kind": "drunkard", "x": 71.0, "y": 49.2, "facing": SW},
-    {"kind": "hillbilly", "x": 61.6, "y": 52.6, "facing": E},
-    {"kind": "hillbilly", "x": 57.6, "y": 51.0, "facing": E},
-    {"kind": "hillbilly", "x": 69.4, "y": 51.6, "facing": W},
-    {"kind": "bandido", "x": 67.4, "y": 56.6, "facing": E},                        # by the pole
-    {"kind": "cowboy", "x": 54.2, "y": 42.6, "patrol": [[54.2, 42.6], [72.6, 42.6], [72.6, 60.2], [54.2, 60.2]]},   # round the yard
+    {"kind": "strikebreaker", "x": 61.6, "y": 52.6, "facing": E, "drunk": True},
+    {"kind": "strikebreaker", "x": 57.6, "y": 51.0, "facing": E, "drunk": True},
+    {"kind": "strikebreaker", "x": 69.4, "y": 51.6, "facing": W, "drunk": True},
+    {"kind": "strikebreaker", "x": 67.6, "y": 46.6, "facing": SW, "drunk": True},
+    {"kind": "strikebreaker", "x": 62.8, "y": 56.2, "facing": NORTH, "drunk": True},
+    {"kind": "guard", "x": 63.4, "y": 47.4, "facing": S, "drunk": True},
+    {"kind": "guard", "x": 56.4, "y": 53.0, "facing": E, "drunk": True},
+    {"kind": "guard", "x": 71.8, "y": 46.0, "facing": SW, "drunk": True},
+    {"kind": "guard", "x": 64.0, "y": 57.6, "facing": E, "drunk": True},
+    {"kind": "guard", "x": 67.4, "y": 56.6, "facing": E},                          # by the pole, sober, watching the prisoner
+    {"kind": "foreman", "x": 54.2, "y": 42.6, "patrol": [[54.2, 42.6], [72.6, 42.6], [72.6, 60.2], [54.2, 60.2]]},   # round the yard, a lantern
+    {"kind": "detective", "x": 58.0, "y": 41.6, "patrol": [[58.0, 41.6], [47.8, 41.6], [47.8, 44.0]], "lantern": False},   # no light: he sees without
 ]
 
 CIVILIANS = [

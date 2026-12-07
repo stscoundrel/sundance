@@ -17,6 +17,8 @@ STEEL = (70, 72, 78)
 GUNMETAL = (96, 100, 112)
 WOOD = (120, 74, 44)
 BRASS = (205, 165, 70)
+TIN = (214, 214, 206)       # a company guard's badge
+SILVER = (226, 228, 232)    # Silverhand's hand
 LEATHER = (92, 62, 38)
 MUD = (78, 56, 40)
 
@@ -1087,11 +1089,16 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
         if look.get("furcollar") or look.get("fur_trim"):   # fur at the cuffs as well
             m += frustum(e + (h - e) * 0.72, e + (h - e) * 0.92, 0.058, 0.056, _fur_fn(look), caps=False)
         hand = "boots" if look.get("gloves") else "skin"   # (gloves of the same leather as his boots)
+        if look.get("silverhand") and s is sL:   # Silverhand's left: cast silver, from the accident in his own mine
+            m += ellipsoid(h, (0.045, 0.04, 0.045), SILVER)
+            continue
         with look.tag(hand):
             m += ellipsoid(h, (0.045, 0.04, 0.045), look.c(hand))
     with look.tag(sleeve):
         m += ellipsoid((0, 0.17, 0.46), (0.08, 0.07, 0.07), look.c(sleeve))
         m += ellipsoid((0, -0.17, 0.46), (0.08, 0.07, 0.07), look.c(sleeve))
+    if look.get("badge"):   # the company's tin star, pinned to the left breast of his coat
+        m += ellipsoid((0.2, 0.1, 0.37), (0.02, 0.034, 0.034), TIN)
     if look.get("epaulettes"):   # gold on the shoulders, with a fringe
         for side in (-1, 1):
             m += ellipsoid((0, side * 0.18, 0.51), (0.07, 0.065, 0.022), BRASS)
