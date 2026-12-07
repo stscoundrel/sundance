@@ -488,9 +488,12 @@ func hear(pos: Vector2, radius: float, _k: String, source: Node) -> void:
 	if not alive or st in [St.FLEE, St.COWER, St.GONE] or source == self:
 		return
 	var d := global_position.distance_to(pos)
-	if d > minf(radius, HEAR):
+	var ear := minf(radius, HEAR)
+	if game.band and _k in GUNFIRE:
+		ear = game.band.muffled(global_position, ear)   # (the band in his ears)
+	if d > ear:
 		return
-	if d < CLOSE or game.line_of_sight(global_position, pos, false):
+	if d < minf(CLOSE, ear) or game.line_of_sight(global_position, pos, false):
 		alarm(pos, false)
 
 

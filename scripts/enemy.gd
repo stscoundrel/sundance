@@ -837,6 +837,14 @@ func hear(pos: Vector2, radius: float, k: String, source: Node) -> void:
 		if k in ["shot", "enemy_shot", "blast", "struggle", "scream"]:
 			call_out(pos)
 		return
+	var band: Band = game.band
+	if band and band.playing and k in ["shot", "struggle"]:
+		if d > band.muffled(global_position, radius):
+			return   # (lost under the music)
+		if k == "shot" and st != St.COMBAT and d > WAKE_NEAR and band.covers(pos, global_position):
+			game.stats["shots covered"] = game.stats.get("shots covered", 0) + 1
+			puzzled(pos)   # (some drunk at the party, likely: he'll go and see in a while)
+			return
 	if game.level.get("wake", false) and k in ["shot", "enemy_shot", "struggle", "crash"] and st != St.COMBAT \
 			and (d > WAKE_NEAR or k == "crash"):
 		puzzled(pos)   # (the funeral: whatever that was, he'll go and see in a while)
@@ -1126,7 +1134,7 @@ func listening() -> bool:
 	return tdata.get("mourning", false) and game.coffin != null and game.coffin.inside and st == St.GUARD
 
 
-## Puzzled at the funeral: a "?", and in a while he goes over to see (the latest
+## Puzzled at the funeral (or by a shot under a party's band): a "?", and in a while he goes over to see (the latest
 ## thing he heard, if there's more by then).
 func puzzled(pos: Vector2) -> void:
 	if not alive or reaction == "agape" or st == St.COMBAT:

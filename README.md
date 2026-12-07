@@ -206,6 +206,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_company.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_party.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_waiters.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_band.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_band_cover.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_snowcover.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_shelter.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fires.gd
