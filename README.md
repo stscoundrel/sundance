@@ -277,7 +277,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_lastgasp.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_alarm.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_dynamite.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_view.gd
-godot --headless --path . --fixed-fps 60 -s tests/test_perf.gd                 # left out of the suite: needs a quiet machine
+godot --headless --path . --fixed-fps 60 -s tests/test_perf.gd                 # left out of the suite: needs a quiet machine (San Miguel, then Puente de Plata by night)
 godot --path . -s tests/profile.gd                        # where a big fight's frame goes (also --headless)
 ```
 

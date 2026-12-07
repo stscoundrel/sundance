@@ -420,6 +420,8 @@ func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {})
 func sees(pos: Vector2) -> bool:
 	var to := pos - global_position
 	var rng := VIEW
+	if to.length() >= VIEW * sight():
+		return false   # (past what he'd see by day: no need to ask the night)
 	if game.night:   # (after dark, only near, unless there's a light on him)
 		rng = game.night.reach(Enemy.NEAR, pos, VIEW)
 	rng *= sight()

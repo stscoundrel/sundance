@@ -750,6 +750,8 @@ func visibility_of(pos: Vector2, low: bool, check_near := true) -> float:
 	if low and st == St.COMBAT and dist < ALERT_OVER:
 		low = false   # in a fight and this close, he's watching for a head over that crate
 	var rng := view_range()
+	if dist > rng:
+		return 0.0   # (past what he'd see by day: no need to ask the night how dark it is)
 	if game.night:
 		rng = game.night.reach(dark_reach(), pos, rng)   # (in the dark, only as near as his near band)
 	if dist > rng:
