@@ -138,7 +138,7 @@
       ]
     },
     "drunkard": {
-      "rabble": 0.8, "name": "Drunkard", "gasp": 0.25, "template": "shirt", "bandages": 0, "dynamite": 1, "fumble": 0.4, "loadout": ["colt"], "champion": 0.2,
+      "rabble": 0.8, "tipple": 0.0, "sot": true, "name": "Drunkard", "gasp": 0.25, "template": "shirt", "bandages": 0, "dynamite": 1, "fumble": 0.4, "loadout": ["colt"], "champion": 0.2,
       "range": [50, 140], "cadence": [0.9, 1.8], "aim": 2.2, "speed": 0.85,
       "reflex": [1.2, 2.2], "nerve": [0.0, 0.3], "cover_call": 0.2, "flank": 0.1,
       "shouts": {"spot": ["Hic! Who'zat?", "You... you there!", "¡Ay, gringo!"],
@@ -224,7 +224,7 @@
       ]
     },
     "gunslinger": {
-      "finish": 1.0, "name": "Gunslinger", "gasp": 0.75, "template": "gunslinger", "loadout": ["colts"],
+      "finish": 1.0, "tipple": 0.1, "name": "Gunslinger", "gasp": 0.75, "template": "gunslinger", "loadout": ["colts"],
       "range": [45, 130], "cadence": [0.35, 0.6], "aim": 1.1, "speed": 1.12,
       "reflex": [0.4, 0.9], "nerve": [0.8, 1.0], "rank": 1, "cover_call": 0.3, "flank": 0.75,
       "fires_on_move": true, "bold": 0.8,
@@ -394,7 +394,7 @@
       ]
     },
     "teniente": {
-      "name": "Teniente", "cover_use": 0.9, "template": "coronel", "hp": 3, "range": [60, 160], "cadence": [0.6, 1.1], "aim": 1.0,
+      "name": "Teniente", "cover_use": 0.9, "tipple": 0.1, "template": "coronel", "hp": 3, "range": [60, 160], "cadence": [0.6, 1.1], "aim": 1.0,
       "reflex": [0.5, 1.2], "nerve": [0.75, 0.95], "rank": 2, "cover_call": 1.0, "flank": 0.3, "gasp": 0.6, "finish": 0.5,
       "loadout": ["colt"],
       "shouts": {"spot": ["¡Adelante, adelante!", "¡Al tren, muchachos!"], "reload": ["¡Sigan avanzando!"], "flee": ["¡Reagrúpense!"]},
@@ -566,7 +566,7 @@
     },
     "guard": {
       "_doc": "Puente de Plata's company guard: the rank and file, a tin badge on a grey duster. The sober ones watch the bridge, the rest drink in the yard (a placement's 'drunk').",
-      "tongue": "english", "name": "Company guard", "gasp": 0.45, "finish": 0.3, "rabble": 0.3,
+      "tongue": "english", "name": "Company guard", "gasp": 0.45, "finish": 0.3, "rabble": 0.3, "tipple": 0.25,
       "template": "company", "dynamite": 1, "loadout": ["rifle", "colt"], "hp": 2, "range": [120, 290],
       "loadouts": [{"guns": ["rifle", "colt"], "weight": 3, "draw_sidearm": 0.5},
                    {"guns": ["spencer82", "colt"], "weight": 1, "range": [30, 100], "fires_on_move": true, "flank": 0.6, "draw_sidearm": 0.8}],
@@ -582,7 +582,7 @@
     },
     "strikebreaker": {
       "_doc": "Hired muscle from across the border, brought in to break the strike: a bowler, his sleeves up, a sawn-off or an old Navy; tough, a poor shot, drunk early.",
-      "tongue": "english", "name": "Strikebreaker", "gasp": 0.45, "finish": 0.6, "rabble": 0.6, "bold": 0.4,
+      "tongue": "english", "name": "Strikebreaker", "gasp": 0.45, "finish": 0.6, "rabble": 0.6, "bold": 0.4, "tipple": 0.4,
       "template": "strikebreaker", "dynamite": 1, "fumble": 0.2, "bandages": 0, "loadout": ["sawnoff"], "hp": 3,
       "loadouts": [{"guns": ["sawnoff"], "weight": 3},
                    {"guns": ["champion"], "weight": 1, "range": [40, 130]},
@@ -602,7 +602,7 @@
     },
     "foreman": {
       "_doc": "The company's foreman: shirtsleeves and a waistcoat, a lantern, a coach gun; he runs the men as a sargento does.",
-      "tongue": "english", "name": "Foreman", "gasp": 0.55, "finish": 0.4,
+      "tongue": "english", "name": "Foreman", "gasp": 0.55, "finish": 0.4, "tipple": 0.1,
       "template": "vest", "dynamite": 1, "loadout": ["coach", "colt"], "hp": 3, "rank": 1, "range": [35, 110],
       "cadence": [0.6, 1.1], "aim": 1.1, "reflex": [0.6, 1.4], "nerve": [0.6, 0.9], "cover_call": 0.9, "flank": 0.5,
       "fires_on_move": true, "draw_sidearm": 0.6,
@@ -615,7 +615,7 @@
     },
     "detective": {
       "_doc": "The company's detective, after the Pinkertons: a dark suit, a bowler, a Schofield; sober, never dazzled by the light he stands in ('undazzled'), the eye that notices.",
-      "tongue": "english", "name": "Detective", "gasp": 0.6, "finish": 0.8, "undazzled": true,
+      "tongue": "english", "name": "Detective", "gasp": 0.6, "finish": 0.8, "undazzled": true, "sober": true,
       "template": "detective", "loadout": ["schofield"], "schofield": 1.0, "hp": 2, "rank": 1, "range": [60, 170],
       "cadence": [0.5, 0.9], "aim": 0.75, "reflex": [0.35, 0.8], "nerve": [0.75, 1.0], "cover_call": 0.6, "flank": 0.7,
       "shouts": {"spot": ["I thought as much.", "You're no striker.", "There you are."], "reload": ["One moment."],
@@ -627,7 +627,7 @@
     },
     "marksman": {
       "_doc": "The company's marksman, posted high at the mine head over the ford: what makes the dark lane dangerous.",
-      "tongue": "english", "name": "Marksman", "gasp": 0.45, "rank": 1,
+      "tongue": "english", "name": "Marksman", "gasp": 0.45, "rank": 1, "sober": true,
       "template": "company", "dynamite": 0, "loadout": ["remington", "colt"],
       "loadouts": [{"guns": ["remington", "colt"], "weight": 2}, {"guns": ["sharps", "colt"], "weight": 1}],
       "hp": 2, "range": [220, 470], "cadence": [1.6, 2.6], "aim": 0.55, "speed": 0.95, "reflex": [0.8, 1.4],
@@ -641,7 +641,7 @@
     },
     "silverhand": {
       "_doc": "Silverhand, the company's owner (Mano de Plata to the miners, for the silver hand an old accident left him): the finest cloth, a Henry and a Colt; he stays among his guests and sends men, and his death leaves the company leaderless.",
-      "tongue": "english", "name": "Silverhand", "gasp": 0.7, "finish": 1.0, "boss": true, "coordinator": true,
+      "tongue": "english", "name": "Silverhand", "gasp": 0.7, "finish": 1.0, "boss": true, "coordinator": true, "tipple": 0.05,
       "template": "silverhand", "loadout": ["henry", "colt"], "schofield": 0, "hp": 4, "rank": 2, "range": [80, 240],
       "cadence": [0.7, 1.2], "aim": 0.85, "nerve": [0.95, 0.95], "cover_call": 1.0, "flank": 0.2, "draw_sidearm": 0.7,
       "shouts": {"spot": ["Gentlemen. Our guest.", "A thousand dollars to the man who drops him!", "So the miners found a dollar after all."],
