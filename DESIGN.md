@@ -885,9 +885,11 @@ map and the company's men are built.
   tables, drunkards, a saloon girl of the company's own among the hired ones, and the
   strikebreakers and the off-duty guards all drunk, bar the one by the pole, watching
   the prisoner to come. The foreman walks round the yard with his lantern, and the
-  detective walks the dark between the yard and the bridgehead with none. The music is
-  still Silencio's. The powder, the charge, the plunger and the prisoner aren't working
-  yet, and there's no band or dancing; the party is set, not yet going.
+  detective walks the dark between the yard and the bridgehead with none. Silverhand's
+  guests, glass in hand, mingle in knots on the forecourt and a few in the yard, and
+  two waiters carry trays out from the big house to them and to the drinking men (see
+  Townsfolk). The music is still Silencio's. The powder, the charge, the plunger and the prisoner aren't working
+  yet, and there's no band or dancing yet.
 
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
@@ -1615,7 +1617,11 @@ carried, which you collect by walking over them.
     of where the buildings stand, made once from their sprites (each pixel the y of
     its building's middle, the frontmost on top), keeps a lamp behind a building off
     it: a man walking behind a house with his lantern lights the ground round it,
-    never its roof. Ghosts, the HUD and the snow are over it. The cones lie under it
+    never its roof. A light hung up off the ground (`Night.HANGS`: a lantern on its
+    post or porch 42 px, one in a man's hand 22, the flames 20) lights the air up to
+    its height as it does the ground under it, so the post, the arm, the lantern and
+    whoever stands by it catch the light rather than standing black in their own pool.
+    Ghosts, the HUD and the snow are over it. The cones lie under it
     with the town, so a far band only shows where a light falls across it (where
     he'd be seen that far); the band a man sees into the dark by (his near band, or
     the shorter dazzled one) is drawn the stronger, to read through the night.
@@ -1936,6 +1942,7 @@ carried, which you collect by walking over them.
   his side at ease within 80 px falls to talking with him 8-16 s, the two turned to
   each other, a "..." over them and now and then a wave of the free hand ("talk"
   pose), each seeing 0.65 of his reach, until it's done or one of them's called away.
+  *A waiter's glass* counts as a swig (see Townsfolk, "A party's guests and waiters").
   *A round at the sky*: a drunk with a pistol (placed drunk, got drunk, or a drunkard;
   three rounds in it at least), every
   40-120 s, lets one off and whoops ("Yee-haw!"). It's a flash and a crack and nothing
@@ -2594,6 +2601,35 @@ palettes or `palettes_from` a bandit type, `speed`, `nerve`, `snitch`, `wander`,
   and the cantina) and two in Silencio, in long sleeves and a fur collar and cuffs
   (`winter_girl`), who go out to either gang's men. Not in a fight's towns (a level's
   `"action"`: Cruz Verde, Paso Esperanza). Their own dice (`Civilian.flirt_rng`).
+- **A party's guests and waiters** (Puente de Plata; `tests/test_waiters.gd`). Knobs,
+  so another town could have a party too. *Guests* (`role: "reveller"`: `party_gent`
+  in a suit and top hat, `party_lady` in an evening gown) stand in small knots with a
+  glass of wine at the chest ("glass" pose set). Every 4-9 s each turns to someone
+  else within 44 px (a guest, a man of the company, a girl), a word aloud now and then
+  ("Forty cents an ounce, sir!") and the free hand going ("talk"); every 20-50 s a sip,
+  2-3 s, the glass at the lips ("sip"); and every 35-90 s he moves on to another knot
+  at his own end of the party (one whose guest started within 200 px of his own
+  place), to stand at its edge on the side he came from. A sip leaves him 0.4 of his
+  sight, talking 0.7. Ten of them: two knots of three on the big house's forecourt,
+  two pairs in the yard among the men. *Waiters* (`role: "waiter"`, the `barkeep` body
+  in a black vest and a white apron, never snitches) wait by the big house's door with
+  a silver tray up on the left hand, three glasses of red and a bottle on it ("tray").
+  Out they go to one of the nearest three at the party (within its reach) with nothing
+  in hand and none brought in the last minute: a guest standing in his knot, or a man
+  at his post at his ease (`Enemy.would_drink`: not a `"sober"` type, not already at a
+  bottle or a cigar or talking). At his elbow 2 s ("offer": the tray forward, a glass
+  held out, "¿Señor?"), and the glass changes hands: a guest sips it, and a man drinks
+  it as a swig of his own (`Enemy.take_drink`: the bottle up, his eyes cut down, his
+  type's `"tipple"` chance of getting drunk, his own next swig put back). An empty
+  tray, or nobody wanting one, and he's back to the door, 5-9 s for a full one. Two
+  of them, about a glass every eight seconds between them. *Trouble*: guests and
+  waiters are screamers (`"screams"`): a killing in front of them, or a dead man they
+  come on within 150 px in their sight (one nobody's cried over yet), and they cry
+  murder ("Murder!", "¡Un muerto!"), a `"scream"` heard 340 px round the body that
+  the men come to look into, and run without stopping to cower, to the big house's
+  door (a placement's `"refuge"`: the nearest door to that tile), till it's quiet.
+  The drunks' rounds at the sky don't bother them. Their own dice
+  (`Civilian.party_rng`), on game time.
 - **Shy** (`"shy"`: Silencio's townsmen and women, in winter coats and black shawls).
   Shut in between two gangs, they keep to their own doorsteps, and an armed man on
   the move walking within 95 px in their sight (either gang's, or the stranger) has

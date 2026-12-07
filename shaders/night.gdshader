@@ -7,13 +7,17 @@ render_mode blend_mul, unshaded;
 // they are deep (the ground is drawn at 2:1), and they come in a few hard steps,
 // dithered at the edges on the art's own pixels (a world pixel each), the way the
 // old games drew a light: not a smooth glow. A lamp behind a building (further up the
-// town than the building's middle, by the buildings' map) doesn't light it. As the
+// town than the building's middle, by the buildings' map) doesn't light it. A light
+// up off the ground (a lantern on its post or a porch, one in a man's hand, the
+// flames) lights the air up to its height as it does the ground under it, so the
+// post, the lantern and whoever stands by it catch it, not only the dirt. As the
 // dawn comes up the blue goes grey-pink and then to nothing at all.
 
 const int MAX_LIGHTS = 48;
 const float STEPS = 4.0;
 uniform vec4 lights[MAX_LIGHTS];   // x, y in the world, radius (px across the ground), strength
 uniform vec3 tints[MAX_LIGHTS];    // the colour of each
+uniform float heights[MAX_LIGHTS]; // and how high it hangs (px up the screen from its spot on the ground)
 uniform int count = 0;
 uniform float dark = 1.0;          // 1 the dead of night .. 0 day
 uniform vec3 moon = vec3(0.30, 0.36, 0.56);
@@ -58,7 +62,11 @@ void fragment() {
 		if (front > 0.0 && lights[i].y < front) {
 			continue;   // a building between the lamp and the eye
 		}
-		vec2 d = (px + 0.5 - lights[i].xy) * vec2(1.0, 2.0);
+		vec2 rel = px + 0.5 - lights[i].xy;
+		if (rel.y < 0.0) {
+			rel.y = min(0.0, rel.y + heights[i]);   // (up the post to the lantern: as lit as the ground under it)
+		}
+		vec2 d = rel * vec2(1.0, 2.0);
 		float r = lights[i].z;
 		float f = (1.0 - smoothstep(r * 0.3, r, length(d))) * lights[i].w;
 		f = floor(f * STEPS + dither) / STEPS;

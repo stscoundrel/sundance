@@ -2124,6 +2124,26 @@ func _habits(delta: float) -> bool:
 	return false
 
 
+## Would he take a glass off a waiter's tray now: at his post at the party, at his
+## ease, his hands not already full of a bottle or a cigar, nor his mind on a mate.
+func would_drink() -> bool:
+	return alive and at_party() and _at_ease() and drink_t < 0.0 and smoke_t < 0.0 and talk_with == null \
+		and global_position.distance_to(home) <= 6.0 and has_anim(_upper_key("drink"))
+
+
+## A waiter at his elbow with the tray: he takes a glass and drinks it there and then,
+## as he would a swig of his own, and it may be the one that does it (_habits). His
+## own next swig is put back from the end of it.
+func take_drink(dice: RandomNumberGenerator) -> bool:
+	if not would_drink():
+		return false
+	drink_t = 0.0
+	drink_len = dice.randf_range(DRINK_T.x, DRINK_T.y)
+	game.stats["drinks"] = game.stats.get("drinks", 0) + 1
+	game.stats["drinks served"] = game.stats.get("drinks served", 0) + 1
+	return true
+
+
 ## A mate near, at ease and doing nothing: they turn to each other and talk.
 func _fall_to_talking() -> bool:
 	talk_at = game.clock + party_rng.randf_range(TALK_EVERY.x, TALK_EVERY.y)

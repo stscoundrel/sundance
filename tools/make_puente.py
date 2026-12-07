@@ -103,6 +103,9 @@ PROPS = [
     ("cookfire", 59.8, 57.0),
     # the big house's forecourt lit for the guests coming and going
     ("lamp_post", 63.0, 36.2), ("lamp_post", 76.4, 36.2),
+    # and two more either side of the door, over the guests' knots, so they stand in
+    # the light and not in the house's shadow
+    ("lamp_post", 68.8, 34.2), ("lamp_post", 73.6, 34.2),
     # behind the bunkhouse, the dark way out to the river
     ("woodpile", 51.0, 66.0), ("barrel", 66.0, 64.6), ("dead_tree", 49.0, 72.0), ("rock_c", 47.4, 58.0),
     ("rock", 47.0, 50.0), ("agave", 76.0, 70.0), ("cactus", 70.0, 74.0), ("dead_tree_b", 77.0, 12.0),
@@ -191,16 +194,30 @@ ENEMIES = [
     {"kind": "detective", "x": 58.0, "y": 41.6, "patrol": [[58.0, 41.6], [47.8, 41.6], [47.8, 44.0]], "lantern": False},   # no light: he sees without
 ]
 
+BIG_HOUSE = [70.0, 32.4]   # (its door: where the party's guests and waiters run, and the waiters' pantry)
+
 CIVILIANS = [
     # the miners, up late at their fire
     {"kind": "peon", "x": 11.8, "y": 63.6, "facing": E},
     {"kind": "peon", "x": 14.8, "y": 64.0, "facing": W},
     {"kind": "townsman", "x": 13.2, "y": 64.9, "facing": NORTH},
     {"kind": "townswoman", "x": 18.4, "y": 58.6, "facing": W},
-    # Silverhand's guests, out on the forecourt for the air
-    {"kind": "gentleman", "x": 67.4, "y": 35.0, "facing": W},
-    {"kind": "townswoman", "x": 68.2, "y": 35.4, "facing": W},
-    {"kind": "gentleman", "x": 71.6, "y": 34.8, "facing": S},
+    # Silverhand's guests, glass in hand: two knots out on the forecourt for the air,
+    # and a few come over to the yard to see how the other half has its fun. They
+    # mingle at their own end of it, and run for the big house at any trouble.
+    {"kind": "party_gent", "x": 67.4, "y": 35.0, "facing": W, "refuge": BIG_HOUSE},
+    {"kind": "party_lady", "x": 68.2, "y": 35.6, "facing": NORTH, "refuge": BIG_HOUSE},
+    {"kind": "party_gent", "x": 66.8, "y": 36.2, "facing": E, "refuge": BIG_HOUSE},
+    {"kind": "party_gent", "x": 71.6, "y": 34.8, "facing": S, "refuge": BIG_HOUSE},
+    {"kind": "party_lady", "x": 72.4, "y": 35.8, "facing": W, "refuge": BIG_HOUSE},
+    {"kind": "party_lady", "x": 71.2, "y": 36.4, "facing": NORTH, "refuge": BIG_HOUSE},
+    {"kind": "party_gent", "x": 60.2, "y": 46.0, "facing": E, "refuge": BIG_HOUSE},
+    {"kind": "party_lady", "x": 61.0, "y": 46.6, "facing": NORTH, "refuge": BIG_HOUSE},
+    {"kind": "party_gent", "x": 67.0, "y": 53.4, "facing": E, "refuge": BIG_HOUSE},
+    {"kind": "party_lady", "x": 67.8, "y": 52.8, "facing": SW, "refuge": BIG_HOUSE},
+    # the waiters, out of the big house's door with their trays and back for more
+    {"kind": "waiter", "x": 71.4, "y": 33.0, "facing": S, "refuge": BIG_HOUSE},
+    {"kind": "waiter", "x": 72.2, "y": 33.3, "facing": S, "refuge": BIG_HOUSE, "palette": 1},
     # hired for the party
     {"kind": "saloon_girl", "x": 63.0, "y": 47.8, "facing": S},
     {"kind": "saloon_girl", "x": 66.0, "y": 51.4, "facing": W},

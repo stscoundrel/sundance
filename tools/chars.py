@@ -88,7 +88,8 @@ def template_guns():
                                   "mayor": "mayor", "carpenter": "carpentry", "sweeper": "broom",
                                   "henwife": "broom", "keeper": "keeper", "sister": "nun",
                                   "barber": "barber", "visitor": "grief", "digger": "spade", "woodcutter": "woodcut",
-                                  "condemned": "bound", "leader": "mayor"}.get(t.get("role", ""), "unarmed"))
+                                  "condemned": "bound", "leader": "mayor", "reveller": "glass",
+                                  "waiter": "tray"}.get(t.get("role", ""), "unarmed"))
         if t.get("role") == "condemned":
             need(t["template"], "unarmed")   # (and cut loose, running for it)
         if t.get("role") == "carrier":
@@ -1210,6 +1211,20 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
             m += frustum(p0, p0 + ax * 0.4, 0.045, 0.045, (104, 76, 54), caps=False)
             m += ellipsoid(p0, (0.012, 0.044, 0.044), (196, 160, 112))
             m += ellipsoid(p0 + ax * 0.4, (0.012, 0.044, 0.044), (196, 160, 112))
+    if up.get("glass"):   # a glass of wine in the left hand, held by the stem
+        m += _wine_glass(np.array(up["hL"], float) + [0.0, 0.0, -0.02])
+    if up.get("glass_r"):   # (the waiter's, one off the tray, held out in the right)
+        m += _wine_glass(np.array(up["hR"], float) + [0.0, 0.0, -0.02])
+    if up.get("tray"):   # a silver tray up on the flat of his left hand: three glasses and a bottle
+        c = np.array(up["hL"], float) + [0.0, -0.02, 0.02]
+        m += frustum(c, c + [0, 0, 0.014], 0.15, 0.16, (168, 170, 180))   # (darker than his shirt, to read against it)
+        m += frustum(c + [0, 0, 0.012], c + [0, 0, 0.02], 0.16, 0.165, SILVER, caps=False)   # the bright rim
+        for dx, dy in ((0.07, 0.05), (-0.04, 0.08), (0.03, -0.08)):
+            m += _wine_glass(c + [dx, dy, 0.014])
+        b = c + [-0.06, -0.03, 0.014]
+        m += beam(b, b + [0, 0, 0.11], 0.026, (40, 70, 44))               # the bottle
+        m += beam(b + [0, 0, 0.11], b + [0, 0, 0.17], 0.01, (40, 70, 44))
+        m += beam(b + [0, 0, 0.15], b + [0, 0, 0.18], 0.012, (214, 190, 90))   # its foil
     if up.get("towel"):   # a bar towel over his arm
         h = np.array(up["hL"], float)
         m += box(tuple(h + [-0.05, -0.04, -0.12]), tuple(h + [0.04, 0.04, 0.02]), (232, 228, 214))
@@ -1426,6 +1441,26 @@ def _key_poses(w):
         shoo = dict(eL=V(0.16, 0.2, 0.42), hL=V(0.3, 0.04, 0.56), eR=V(0.14, -0.2, 0.36))
         k["shoo_a"] = P(shoo, hR=V(0.3, -0.06, 0.5), broom=V(0.5, 0.0, 1.2), lean=-0.1)
         k["shoo_b"] = P(shoo, hR=V(0.36, -0.04, 0.34), broom=V(0.95, 0.0, -0.3), lean=0.2)
+        return k
+    if w == "glass":
+        # a guest at a party: a glass of wine at his chest in the left hand, the right
+        # easy; a sip, the glass up and his head back a little; and a word, the free
+        # hand out making his point (Civilian, "reveller")
+        k = _key_poses("unarmed")
+        k["aim"] = P(k["aim"], eL=V(0.04, 0.26, 0.24), hL=V(0.22, 0.14, 0.34), glass=True)
+        k["sip"] = P(k["aim"], eL=V(0.1, 0.24, 0.4), hL=V(0.2, 0.06, 0.64), nod=-0.15)
+        k["chat_a"] = P(k["aim"], eR=V(0.12, -0.26, 0.28), hR=V(0.34, -0.2, 0.36))
+        k["chat_b"] = P(k["aim"], eR=V(0.12, -0.26, 0.32), hR=V(0.3, -0.1, 0.5))
+        return k
+    if w == "tray":
+        # a waiter: a silver tray up on the flat of his left hand at his shoulder, the
+        # right easy; handing a glass over, the tray brought forward and down and the
+        # right hand holding one out (Civilian, "waiter")
+        k = _key_poses("unarmed")
+        k["aim"] = P(k["aim"], eL=V(0.02, 0.32, 0.3), hL=V(0.2, 0.3, 0.5), tray=True)
+        k["offer_a"] = P(k["aim"], eL=V(0.08, 0.3, 0.28), hL=V(0.28, 0.24, 0.44),
+                         eR=V(0.1, -0.26, 0.26), hR=V(0.28, -0.1, 0.4), glass_r=True, nod=0.1)
+        k["offer_b"] = P(k["offer_a"], eR=V(0.22, -0.2, 0.32), hR=V(0.46, -0.06, 0.42), lean=0.12, nod=0.2)
         return k
     if w == "keeper":
         # the saloon keeper: a towel over his arm; bent over a table setting it right
@@ -1764,6 +1799,17 @@ def _shared_poses(k):
     return k
 
 
+def _wine_glass(base):
+    """A wine glass standing at `base`: the foot, the stem, the bowl with red in it.
+    Made a touch big, so it reads at the game's scale."""
+    glass = (222, 230, 228)
+    g = frustum(base, base + [0, 0, 0.008], 0.022, 0.02, glass)
+    g += beam(base, base + [0, 0, 0.045], 0.007, glass)
+    g += frustum(base + [0, 0, 0.045], base + [0, 0, 0.1], 0.014, 0.03, glass)
+    g += ellipsoid(base + [0, 0, 0.08], (0.024, 0.024, 0.014), (150, 28, 40))   # the wine
+    return g
+
+
 def _left_gun(p):
     """The left hand's gun, held along the forearm (for poses that don't place it)."""
     e, h = np.array(p["eL"], float), np.array(p["hL"], float)
@@ -1841,7 +1887,7 @@ def upper_anims(w):
     def add(name, poses, fps, loop=False, events=None, speed=False):
         a[name] = {"poses": poses, "fps": fps, "loop": loop, "events": events or {}, "speed": speed}
     add("aim", [k["aim"]], 1, True)
-    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern"):
+    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern", "glass", "tray"):
         add("fire", [k["kick"], lerp_pose(k["kick"], k["aim"], 0.4), k["aim"]], 12)
     if w == "unarmed":
         pass
@@ -1854,6 +1900,12 @@ def upper_anims(w):
     elif w == "broom":
         add("sweep", [k["sweep_a"], k["sweep_m"], k["sweep_b"], k["sweep_m"]], 3.5, True)
         add("shoo", [k["shoo_a"], lerp_pose(k["shoo_a"], k["shoo_b"], 0.5), k["shoo_b"], k["shoo_b"]], 4, True)
+    elif w == "glass":
+        add("sip", [k["aim"], lerp_pose(k["aim"], k["sip"], 0.5), k["sip"], k["sip"], lerp_pose(k["sip"], k["aim"], 0.5)],
+            2, True)
+        add("talk", [k["chat_a"], k["chat_a"], k["chat_b"], k["chat_b"]], 2.5, True)
+    elif w == "tray":
+        add("offer", [k["aim"], k["offer_a"], k["offer_b"], k["offer_b"], k["offer_b"], k["offer_a"]], 3)
     elif w == "keeper":
         add("tidy", [k["tidy_a"], k["tidy_a"], k["tidy_b"], k["tidy_b"]], 2, True)
     elif w == "mayor":
@@ -2021,7 +2073,7 @@ def upper_anims(w):
         kick = P(sky, hR=V(0.06, -0.2, 1.06), gun=G((0.02, -0.2, 1.02), (-0.15, 0.0, 1.0)))
         add("salute", [lerp_pose(k["aim"], sky, 0.5), sky, sky, kick, kick, sky, sky, lerp_pose(sky, k["aim"], 0.5)], 6)
     add("stab", [k["stab_a"], k["stab_b"], k["stab_b"], lerp_pose(k["stab_b"], k["aim"], 0.5)], 12)
-    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern"):
+    if w not in ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber", "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern", "glass", "tray"):
         add("bandage", [k["band_a"], k["band_a"], lerp_pose(k["band_a"], k["band_b"], 0.5), k["band_b"], k["band_b"],
                         lerp_pose(k["band_b"], k["band_a"], 0.5)], 4, True)
         add("haul", [k["haul"]], 1, True)

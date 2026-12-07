@@ -285,6 +285,7 @@ func _ready() -> void:
 		Strongbox.rng.randomize()
 		Snowfall.rng.randomize()
 		Civilian.guest_rng.randomize()
+		Civilian.party_rng.randomize()
 		Enemy.feud_rng.randomize()
 		Enemy.gasp_rng.randomize()
 		wind_rng.randomize()
@@ -368,6 +369,7 @@ func _ready() -> void:
 		peso_rng.seed = 113
 		Night.rng.seed = 181
 		River.rng.seed = 191
+		Civilian.party_rng.seed = 197
 	_parse_args()
 	_recall()
 	_setup_input()

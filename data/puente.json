@@ -669,6 +669,16 @@
    "y": 36.2
   },
   {
+   "type": "lamp_post",
+   "x": 68.8,
+   "y": 34.2
+  },
+  {
+   "type": "lamp_post",
+   "x": 73.6,
+   "y": 34.2
+  },
+  {
    "type": "woodpile",
    "x": 51.0,
    "y": 66.0
@@ -1386,22 +1396,125 @@
    "facing": 206
   },
   {
-   "kind": "gentleman",
+   "kind": "party_gent",
    "x": 67.4,
    "y": 35.0,
-   "facing": 206
+   "facing": 206,
+   "refuge": [
+    70.0,
+    32.4
+   ]
   },
   {
-   "kind": "townswoman",
+   "kind": "party_lady",
    "x": 68.2,
-   "y": 35.4,
-   "facing": 206
+   "y": 35.6,
+   "facing": 334,
+   "refuge": [
+    70.0,
+    32.4
+   ]
   },
   {
-   "kind": "gentleman",
+   "kind": "party_gent",
+   "x": 66.8,
+   "y": 36.2,
+   "facing": 26,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "party_gent",
    "x": 71.6,
    "y": 34.8,
-   "facing": 154
+   "facing": 154,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "party_lady",
+   "x": 72.4,
+   "y": 35.8,
+   "facing": 206,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "party_lady",
+   "x": 71.2,
+   "y": 36.4,
+   "facing": 334,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "party_gent",
+   "x": 60.2,
+   "y": 46.0,
+   "facing": 26,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "party_lady",
+   "x": 61.0,
+   "y": 46.6,
+   "facing": 334,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "party_gent",
+   "x": 67.0,
+   "y": 53.4,
+   "facing": 26,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "party_lady",
+   "x": 67.8,
+   "y": 52.8,
+   "facing": 180,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "waiter",
+   "x": 71.4,
+   "y": 33.0,
+   "facing": 154,
+   "refuge": [
+    70.0,
+    32.4
+   ]
+  },
+  {
+   "kind": "waiter",
+   "x": 72.2,
+   "y": 33.3,
+   "facing": 154,
+   "refuge": [
+    70.0,
+    32.4
+   ],
+   "palette": 1
   },
   {
    "kind": "saloon_girl",
