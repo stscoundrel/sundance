@@ -46,7 +46,7 @@
    "guns": ["colts"], "spares": false},
   {"id": "san_miguel_night", "music": "san_miguel", "hidden": true, "name": "San Miguel by night", "map": "res://data/town.json", "note": "For trying the night (Puente de Plata's, to come): San Miguel's gang after dark, the dawn coming up five minutes in.",
    "night": {"dawn": [300, 120]}},
-  {"id": "puente", "music": "silencio", "hidden": true, "name": "Puente de Plata", "map": "res://data/puente.json", "budget": 10, "note": "So far (phases 1-3): the river, the ford and the bridge, the miners' camp and the company's bank at night, held by the company's own men.",
+  {"id": "puente", "music": "puente", "hidden": true, "name": "Puente de Plata", "map": "res://data/puente.json", "budget": 10, "note": "So far (phases 1-3): the river, the ford and the bridge, the miners' camp and the company's bank at night, held by the company's own men.",
    "night": {"dawn": [540, 180]}},
   {"id": "test_yard_night", "name": "Test yard by night", "map": "res://data/test_yard.json", "hidden": true, "night": {}},
   {"id": "test_yard", "name": "Test yard", "map": "res://data/test_yard.json", "hidden": true, "note": "A bare yard: no streets, townsfolk, reserve, boot hill or holdouts."},
