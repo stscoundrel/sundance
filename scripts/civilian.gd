@@ -62,11 +62,19 @@ extends Actor
 ## they keep to their own doorsteps, and an armed man walking their way (either
 ## gang's, or the stranger) has them in at the door without a word, or barely one.
 ## They give it a good while before they look out again.
+## At a party (Puente de Plata's), the guests ("role": "reveller") stand about in
+## small knots with a glass in hand, turning from one to another to talk, taking a
+## sip now and then, and moving on to another knot at their own end of it. Waiters
+## ("role": "waiter") carry a tray out from the house's door to them and to the men
+## drinking at their posts, a glass to each, and back for more when it's empty. A
+## screamer ("screams") cries murder at a killing or a body he comes on, and the men
+## near enough come to see; then he's off with the rest, to the house ("refuge").
 
 enum St { IDLE, WALK, FLEE, COWER, SNITCH, GONE, TO_BODY, MEASURE, DRAG, TO_BLESS, BLESS, TO_GRAVE, MOURN,
 	TO_GUN, PICK, HAUL, TO_STUMP, ORATE, TO_SCAR, SURVEY, TO_FIX, FIX, TO_SWEEP, SWEEP, HERD,
 	SHELTER, TO_PADRE, CARRY_IN, TO_PATIENT, TREAT, TO_DOWNED, TEND, TO_PIT, DIG,
-	TO_LOAD, LOAD, TO_WAGON, STOW, BOARD, TO_BEAU, FLIRT, CHOP, TO_FIRE, FEED, TO_BLOCK }
+	TO_LOAD, LOAD, TO_WAGON, STOW, BOARD, TO_BEAU, FLIRT, CHOP, TO_FIRE, FEED, TO_BLOCK,
+	TO_SERVE, SERVE, TO_PANTRY, PANTRY }
 
 const WALK := 18.0
 const RUN := 52.0
@@ -253,6 +261,38 @@ var flirt_cd := 0.0
 var flirt_t := 0.0
 var say_t := 0.0
 var her_turn := true
+# The party's guests and waiters: all on their own dice, on game time (see Party).
+const KNOT := 44.0                       # px: who's in his knot, to turn to and talk to
+const TURN_EVERY := Vector2(4.0, 9.0)    # s before he turns to someone else in it
+const CHAT := 0.12                       # chance he says something aloud as he turns
+const MINGLE_EVERY := Vector2(35.0, 90.0)   # s before he moves on to another knot
+const MINGLE_REACH := 200.0              # px from his place: the knots he'll move on to
+const SIP_EVERY := Vector2(20.0, 50.0)   # s between sips
+const SIP_T := Vector2(2.0, 3.0)         # s the glass is up
+const SIP_EYES := 0.4                    # of his sight, the glass up; talking, CHAT_EYES
+const CHAT_EYES := 0.7
+const TRAY := 3                          # glasses on a waiter's tray
+const SERVE_T := 2.0                     # s at someone's elbow with it
+const HAND_AT := 1.0                     # s in, the glass changes hands
+const SERVED_AGAIN := 60.0               # s before a waiter brings the same one another
+const SERVE_GIVE_UP := 25.0              # s chasing a guest who won't stand still
+const PANTRY_T := Vector2(5.0, 9.0)      # s at the house door for a full tray
+const WAITING_T := Vector2(3.0, 6.0)     # s at the door when nobody wants one
+const BODY_SEE := 150.0                  # px: a dead man this near, in his sight, and a screamer screams
+const BODY_EAR := 340.0                  # px: how far his scream carries
+static var party_rng := RandomNumberGenerator.new()
+var reveller := false
+var waiter := false
+var screams := false
+var sip_t := -1.0              # time left of a sip; < 0 none
+var sip_at := INF              # game.clock of his next
+var turn_at := 0.0
+var mingle_at := INF
+var chat_with: Actor           # who in his knot he's turned to
+var glasses := 0               # left on the waiter's tray
+var served: Actor              # who he's taking one to
+var serve_t := 0.0
+var body_look := 0.0
 
 
 func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {}) -> void:
@@ -273,9 +313,14 @@ func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {})
 	shy = tdata.get("shy", false)
 	flirts = tdata.get("flirts", false)
 	woodcutter = tdata.get("role", "") == "woodcutter"
+	reveller = tdata.get("role", "") == "reveller"
+	waiter = tdata.get("role", "") == "waiter"
+	screams = tdata.get("screams", false)
 	flirt_cd = flirt_rng.randf_range(FLIRT_FIRST.x, FLIRT_FIRST.y) if flirts else 0.0
 	if guest:
 		dice = guest_rng
+	elif reveller or waiter:
+		dice = party_rng
 	elif woodcutter:
 		dice = wood_rng
 	elif sister or barber or local or shy:
@@ -341,7 +386,19 @@ func setup(g: Node, k: String, pos: Vector2, facing_deg: float, overrides := {})
 	elif leader:
 		anim_gun = "mayor"       # waving them on
 		urge_t = CALL_AT         # (his first call a moment after the stranger's had his say)
+	elif reveller:
+		anim_gun = "glass"       # a glass of wine in his hand
+		sip_at = g.clock + _rr(SIP_EVERY.x * 0.2, SIP_EVERY.y)
+		mingle_at = g.clock + _rr(MINGLE_EVERY.x * 0.4, MINGLE_EVERY.y)
+	elif waiter:
+		anim_gun = "tray"        # the tray up on his hand (his place, by the house's door, is his pantry)
+		glasses = TRAY
 	home = pos
+	if tdata.has("refuge"):   # where he runs: that house's door (the party's guests, into the big house)
+		var r: Vector2 = Iso.to_screen(Vector2(tdata["refuge"][0], tdata["refuge"][1]))
+		for d in g.doors:
+			if refuge == Vector2.INF or d.distance_to(r) < refuge.distance_to(r):
+				refuge = d
 	if sister:   # her place is the chapel's own doorstep, on open ground
 		for d in g.doors:
 			if d.distance_to(pos) < home.distance_to(pos) or home == pos:
@@ -365,7 +422,17 @@ func sees(pos: Vector2) -> bool:
 	var rng := VIEW
 	if game.night:   # (after dark, only near, unless there's a light on him)
 		rng = game.night.reach(Enemy.NEAR, pos, VIEW)
+	rng *= sight()
 	return to.length() < rng and abs(facing.angle_to(to)) < FOV and game.line_of_sight(global_position, pos, false)
+
+
+## How much of his sight he has: less with a glass up, or his mind on what's said.
+func sight() -> float:
+	if sip_t >= 0.0:
+		return SIP_EYES
+	if chat_with:
+		return CHAT_EYES
+	return 1.0
 
 
 ## Gunfire: close, or in sight within earshot, and he's off.
@@ -413,6 +480,7 @@ func witness_death(at: Vector2) -> void:
 	if carrier and global_position.distance_to(at) > CARRY_EAR:
 		return   # (men are dropping all round the train)
 	if alive and global_position.distance_to(at) < 200.0 and game.line_of_sight(global_position, at, false):
+		_cry_murder(at)
 		alarm(at, true)
 
 
@@ -421,6 +489,7 @@ func witness_murder(at: Vector2) -> void:
 	if alive and st != St.GONE and global_position.distance_to(at) < 220.0 \
 			and game.line_of_sight(global_position, at, false):
 		_say(_pick(MURDER_LINES))
+		_cry_murder(at, false)
 		alarm(at, true)
 
 
@@ -455,7 +524,7 @@ func alarm(from: Vector2, scary: bool) -> void:
 	_drop_job()
 	if st == St.COWER:
 		return
-	var freeze := 0.0 if guest else (1.0 - nerve) * (0.7 if scary else 0.4)   # (a guest doesn't stop to gape: he runs)
+	var freeze := 0.0 if guest or screams else (1.0 - nerve) * (0.7 if scary else 0.4)   # (a guest doesn't stop to gape: he runs; a screamer's screamed, and runs)
 	if _rf() < freeze:
 		st = St.COWER
 		cower_t = _rr(2.0, 5.0)
@@ -622,6 +691,8 @@ func _physics_process(delta: float) -> void:
 			_flirt(delta)
 		St.CHOP, St.TO_FIRE, St.FEED, St.TO_BLOCK:
 			_woodcut(delta)
+		St.TO_SERVE, St.SERVE, St.TO_PANTRY, St.PANTRY:
+			_serve(delta)
 	if (carried or load_kind != "") and pose == "":
 		pose = "carry"
 	if velocity.length() > 1.0 and not watching:
@@ -641,6 +712,8 @@ func _perceive(delta: float) -> void:
 	sidle = Vector2.ZERO
 	if guest:
 		_solemn(p)
+		return
+	if screams and _came_on_a_body(delta):
 		return
 	if shy and st in [St.IDLE, St.WALK] and _shy(delta):
 		return
@@ -718,6 +791,12 @@ func _idle(delta: float) -> void:
 		return
 	if leader:
 		_lead(delta)
+		return
+	if reveller:
+		_mingle(delta)
+		return
+	if waiter:
+		_next_glass()
 		return
 	if mourner:
 		_go_inside(false)   # home again, and in at the door
@@ -1824,6 +1903,228 @@ func _leave_beau(snubbed: bool) -> void:
 	st = St.WALK
 	path = game.find_path(global_position, home)
 	path_i = 0
+
+
+# ------------------------------------------------------------------ the party
+
+## A guest in his knot: turned to one of them, then another, a word now and then
+## and the free hand going; a sip; and in a while on to another knot.
+func _mingle(delta: float) -> void:
+	if sip_t >= 0.0:
+		sip_t -= delta
+		pose = "sip"
+		if sip_t < 0.0:
+			sip_at = game.clock + _rr(SIP_EVERY.x, SIP_EVERY.y)
+	elif game.clock >= sip_at:
+		sip()
+	if game.clock >= turn_at:
+		turn_at = game.clock + _rr(TURN_EVERY.x, TURN_EVERY.y)
+		chat_with = _someone_in_my_knot()
+		if chat_with and shout_t <= 0.0 and _rf() < CHAT:
+			_say(_line("chat", ["..."]))
+	if chat_with and (not is_instance_valid(chat_with) or not chat_with.alive \
+			or chat_with.global_position.distance_to(global_position) > KNOT * 1.5):
+		chat_with = null
+	if chat_with:
+		if not watching:
+			desired = (chat_with.global_position - global_position).normalized()
+		if sip_t < 0.0 and fposmod(t, 6.0) < 2.0:
+			pose = "talk"
+	if game.clock >= mingle_at and sip_t < 0.0:
+		_move_on()
+
+
+## A glass up to the lips a moment: from his own, or the one the waiter's just brought.
+func sip() -> void:
+	sip_t = _rr(SIP_T.x, SIP_T.y)
+	sip_at = INF
+	game.stats["sips"] = game.stats.get("sips", 0) + 1
+
+
+## Whoever's standing near enough to talk to: a guest, a man of the company, a girl.
+func _someone_in_my_knot() -> Actor:
+	var near: Array[Actor] = []
+	for c in game.civilians:
+		if c != self and c.alive and c.st != St.GONE and c.global_position.distance_to(global_position) < KNOT:
+			near.append(c)
+	for e in game.enemies:
+		if e.alive and e.revealed and e.global_position.distance_to(global_position) < KNOT:
+			near.append(e)
+	return near[_ri() % near.size()] if not near.is_empty() else null
+
+
+## On to another knot at his own end of the party (within MINGLE_REACH of his place),
+## to stand at its edge on the side he comes from.
+func _move_on() -> void:
+	mingle_at = game.clock + _rr(MINGLE_EVERY.x, MINGLE_EVERY.y)
+	var knots: Array[Civilian] = []
+	for c in game.civilians:
+		if c != self and c.reveller and c.alive and c.st == St.IDLE and c.home.distance_to(home) < MINGLE_REACH \
+				and c.global_position.distance_to(global_position) > KNOT:
+			knots.append(c)
+	if knots.is_empty():
+		return
+	var c: Civilian = knots[_ri() % knots.size()]
+	var at := c.global_position + (global_position - c.global_position).normalized().rotated(_rr(-0.9, 0.9)) * _rr(16.0, 22.0)
+	if not game.is_free(at):
+		at = game.free_point_near(c.global_position, 24.0, dice)
+	chat_with = null
+	path = game.find_path(global_position, at)
+	path_i = 0
+	st = St.WALK
+	game.stats["mingles"] = game.stats.get("mingles", 0) + 1
+
+
+## The waiter between glasses: the next who'd take one, or back to the door for more.
+func _next_glass() -> void:
+	served = null
+	if glasses > 0:
+		served = _who_wants_one()
+	if served:
+		served.set_meta("served", game.clock)
+		st = St.TO_SERVE
+		work_t = SERVE_GIVE_UP
+		repath_t = 0.0
+		return
+	path = game.find_path(global_position, home)
+	path_i = 0
+	st = St.TO_PANTRY
+
+
+## The nearest few at the party with nothing in hand and none brought lately, and
+## one of them: the men at their posts (Enemy.would_drink) and the guests.
+func _who_wants_one() -> Actor:
+	var pt: Dictionary = game.level.get("party", {})
+	var near: Array[Actor] = []
+	for a in _everyone():
+		if not _would_take_one(a) or game.clock - float(a.get_meta("served", -1000.0)) < SERVED_AGAIN or _being_served(a):
+			continue
+		if pt.is_empty():
+			if a.global_position.distance_to(home) > 400.0:
+				continue
+		elif Iso.to_grid(a.global_position).distance_to(Vector2(pt["x"], pt["y"])) > float(pt["r"]):
+			continue
+		near.append(a)
+	if near.is_empty():
+		return null
+	near.sort_custom(func(a, b): return a.global_position.distance_squared_to(global_position) \
+		< b.global_position.distance_squared_to(global_position))
+	return near[_ri() % mini(3, near.size())]
+
+
+func _would_take_one(a: Actor) -> bool:
+	if a is Enemy:
+		return a.would_drink()
+	return a is Civilian and a != self and a.reveller and a.alive and a.st == St.IDLE and a.sip_t < 0.0
+
+
+## Another waiter already on his way to him with a glass.
+func _being_served(a: Actor) -> bool:
+	for c in game.civilians:
+		if c != self and c.waiter and c.alive and c.served == a and c.st in [St.TO_SERVE, St.SERVE]:
+			return true
+	return false
+
+
+## Where he stands to hand it over: in front of a man at his post, a little to one
+## side; beside a guest, on the side he's coming from.
+func _at_elbow() -> Vector2:
+	if served is Enemy:
+		return served.global_position + (served as Enemy).home_facing.rotated(-0.5) * 17.0
+	return served.global_position + (global_position - served.global_position).normalized() * 17.0
+
+
+func _serve(delta: float) -> void:
+	match st:
+		St.TO_PANTRY:
+			if _follow(walk):
+				st = St.PANTRY
+				work_t = _rr(PANTRY_T.x, PANTRY_T.y) if glasses < TRAY else _rr(WAITING_T.x, WAITING_T.y)
+		St.PANTRY:
+			velocity = Vector2.ZERO
+			work_t -= delta
+			if work_t <= 0.0:
+				glasses = TRAY
+				st = St.IDLE
+		St.TO_SERVE:
+			work_t -= delta
+			if not is_instance_valid(served) or not _would_take_one(served) or work_t <= 0.0:
+				served = null
+				st = St.IDLE   # (he's taken up with something else: the next, then)
+				return
+			var at := _at_elbow()
+			if global_position.distance_to(at) < 7.0:
+				st = St.SERVE
+				serve_t = 0.0
+				velocity = Vector2.ZERO
+				if shout_t <= 0.0 and _rf() < 0.4:
+					_say(_line("offer", ["¿Señor?"]))
+				return
+			repath_t -= delta
+			if repath_t <= 0.0 or path_i >= path.size():
+				repath_t = 1.0
+				path = game.find_path(global_position, at)
+				path_i = 0
+			_follow(walk)
+		St.SERVE:
+			velocity = Vector2.ZERO
+			pose = "offer"
+			serve_t += delta
+			if is_instance_valid(served) and served.alive:
+				desired = (served.global_position - global_position).normalized()
+			if serve_t >= HAND_AT and serve_t - delta < HAND_AT and is_instance_valid(served):
+				var took := false
+				if served is Enemy:
+					took = (served as Enemy).take_drink(dice)
+				elif _would_take_one(served):
+					(served as Civilian).sip()
+					took = true
+				if took:
+					glasses -= 1
+					served.set_meta("served", game.clock)
+					game.stats["glasses served"] = game.stats.get("glasses served", 0) + 1
+			if serve_t >= SERVE_T:
+				served = null
+				st = St.IDLE
+
+
+## The company's men and the townsfolk, quick and dead.
+func _everyone() -> Array[Actor]:
+	var out: Array[Actor] = []
+	out.append_array(game.enemies)
+	out.append_array(game.civilians)
+	return out
+
+
+## A dead man near, in his sight, that nobody's cried over yet: he screams, and he's off.
+func _came_on_a_body(delta: float) -> bool:
+	body_look -= delta
+	if body_look > 0.0:
+		return false
+	body_look = 0.5
+	for a in _everyone():
+		if a.alive or a == self or a.has_meta("buried") or a.has_meta("cried_over") or game.in_hand(a) \
+				or (a is Enemy and a.downed) or a.global_position.distance_to(global_position) > BODY_SEE \
+				or not sees(a.global_position):
+			continue
+		_cry_murder(a.global_position)
+		alarm(a.global_position, true)
+		game.stats["bodies found by guests"] = game.stats.get("bodies found by guests", 0) + 1
+		return true
+	return false
+
+
+## A screamer cries murder at a killing or a body: the men within earshot come to see.
+func _cry_murder(at: Vector2, say := true) -> void:
+	if not screams or not alive or st in [St.FLEE, St.GONE]:
+		return
+	for a in _everyone():   # (the dead there: cried over now, once is enough)
+		if not a.alive and a.global_position.distance_to(at) < 30.0:
+			a.set_meta("cried_over", true)
+	if say:
+		_say(_line("scream", SCREAM_LINES))
+	game.make_noise(at, BODY_EAR, "scream", self)
+	game.stats["screams"] = game.stats.get("screams", 0) + 1
 
 
 # ------------------------------------------------------------------ the cemetery

@@ -52,6 +52,10 @@ const RELIGHT_T := 3.0      # s for a man to get one going again
 const RELIGHT_STRIKE := 0.6 # s in, the match
 const NOTICE := 0.6         # of a man's sight he notices a light gone out from
 const OCC_SCALE := 0.5      # the buildings' map: its pixels to a world pixel
+# How high each kind of light hangs, px up from its spot on the ground (a world px a
+# 1/15.7 m): the light reaches up that far too, so the post or the porch it hangs from,
+# and the lantern, are lit by it and don't stand black in their own pool (a look only).
+const HANGS := {"porch": 42.0, "carried": 22.0, "dropped": 4.0, "fire": 20.0}
 # The short lights: [radius, strength, seconds].
 const FLASHES := {"shot": [80.0, 1.0, 0.09], "blast": [280.0, 1.0, 0.45], "match": [26.0, 0.7, 1.4]}
 
@@ -281,6 +285,7 @@ func _process(_delta: float) -> void:
 	var view: Rect2 = game.view_rect(140.0)
 	var packed: Array[Vector4] = []
 	var tints: Array[Vector3] = []
+	var heights := PackedFloat32Array()
 	var t := Time.get_ticks_msec() / 1000.0   # (only the flicker: a look)
 	for l in lights:
 		if packed.size() >= MAX_LIGHTS or not is_on(l):
@@ -294,10 +299,13 @@ func _process(_delta: float) -> void:
 		packed.append(Vector4(p.x, p.y, l["r"], k))
 		var c: Color = l["tint"]
 		tints.append(Vector3(c.r, c.g, c.b))
+		heights.append(HANGS.get(l["kind"], 0.0))
 	var n := packed.size()
 	packed.resize(MAX_LIGHTS)   # (the shader's arrays are of a size: the rest go unread)
 	tints.resize(MAX_LIGHTS)
+	heights.resize(MAX_LIGHTS)
 	_mat.set_shader_parameter("lights", packed)
+	_mat.set_shader_parameter("heights", heights)
 	_mat.set_shader_parameter("tints", tints)
 	_mat.set_shader_parameter("count", n)
 	_mat.set_shader_parameter("dark", dk)
