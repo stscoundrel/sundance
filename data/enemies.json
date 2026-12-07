@@ -51,7 +51,11 @@
     "mountainman":     {"style": "hide",   "hat": "bear",     "beard": true, "fur_trim": true, "furcollar": true,
                         "bulk": 1.22, "holsters": 0},
     "outlaw_chief":    {"style": "capote", "hat": "broad",    "beard": true, "scarf": true},
-    "rural":           {"style": "suit",   "hat": "sombrero", "bandolier": "one", "mustache": true}
+    "rural":           {"style": "suit",   "hat": "sombrero", "bandolier": "one", "mustache": true},
+    "company":         {"style": "duster", "hat": "bowler",   "badge": true, "mustache": true},
+    "strikebreaker":   {"style": "shirt",  "hat": "bowler",   "suspenders": true, "beard": true},
+    "detective":       {"style": "suit",   "hat": "bowler",   "chain": true, "mustache": true},
+    "silverhand":      {"style": "suit",   "hat": "top",      "chain": true, "silverhand": true, "mustache": true}
   },
 
   "player": {
@@ -558,6 +562,93 @@
         {"coat": [214, 206, 184], "shirt": [110, 90, 70], "trousers": [80, 70, 60], "boots": [60, 44, 32], "hat": [74, 60, 46],
          "band": [40, 34, 28], "accent": [128, 100, 64], "skin": [190, 140, 106], "hair": [168, 162, 152],
          "poncho_b": [156, 44, 38], "poncho_c": [42, 56, 100]}
+      ]
+    },
+    "guard": {
+      "_doc": "Puente de Plata's company guard: the rank and file, a tin badge on a grey duster. The sober ones watch the bridge, the rest drink in the yard (a placement's 'drunk').",
+      "tongue": "english", "name": "Company guard", "gasp": 0.45, "finish": 0.3, "rabble": 0.3,
+      "template": "company", "dynamite": 1, "loadout": ["rifle", "colt"], "hp": 2, "range": [120, 290],
+      "loadouts": [{"guns": ["rifle", "colt"], "weight": 3, "draw_sidearm": 0.5},
+                   {"guns": ["spencer82", "colt"], "weight": 1, "range": [30, 100], "fires_on_move": true, "flank": 0.6, "draw_sidearm": 0.8}],
+      "cadence": [0.9, 1.5], "aim": 1.0, "reflex": [0.6, 1.5], "nerve": [0.3, 0.85], "cover_call": 0.6, "flank": 0.4,
+      "shouts": {"spot": ["Hey! You there!", "Who goes there?", "Over here, boys!"], "reload": ["Cover me!"],
+                 "scare": ["Jesus!"], "flee": ["They don't pay me enough!"]},
+      "palettes": [
+        {"coat": [112, 110, 104], "shirt": [196, 190, 176], "trousers": [70, 68, 70], "boots": [36, 28, 22], "hat": [28, 26, 26],
+         "band": [52, 46, 42], "skin": [204, 152, 118], "hair": [96, 64, 40]},
+        {"coat": [96, 96, 92], "shirt": [168, 164, 150], "trousers": [58, 56, 60], "boots": [40, 30, 24], "hat": [34, 30, 28],
+         "band": [60, 50, 40], "skin": [190, 136, 100], "hair": [50, 38, 30]}
+      ]
+    },
+    "strikebreaker": {
+      "_doc": "Hired muscle from across the border, brought in to break the strike: a bowler, his sleeves up, a sawn-off or an old Navy; tough, a poor shot, drunk early.",
+      "tongue": "english", "name": "Strikebreaker", "gasp": 0.45, "finish": 0.6, "rabble": 0.6, "bold": 0.4,
+      "template": "strikebreaker", "dynamite": 1, "fumble": 0.2, "bandages": 0, "loadout": ["sawnoff"], "hp": 3,
+      "loadouts": [{"guns": ["sawnoff"], "weight": 3},
+                   {"guns": ["champion"], "weight": 1, "range": [40, 130]},
+                   {"guns": ["navy"], "weight": 2, "range": [50, 150], "fires_on_move": false, "flank": 0.4}],
+      "range": [20, 75], "cadence": [0.5, 1.0], "aim": 1.5, "speed": 1.05, "reflex": [0.8, 1.7], "nerve": [0.4, 0.95],
+      "cover_call": 0.2, "flank": 0.8, "fires_on_move": true,
+      "shouts": {"spot": ["There's one of 'em!", "Come here, you!", "Another striker!"], "reload": ["Hold on..."],
+                 "scare": ["Damn!"], "flee": ["Ain't worth a dollar a day!"]},
+      "palettes": [
+        {"shirt": [182, 172, 150], "trousers": [74, 66, 58], "boots": [52, 40, 30], "hat": [44, 40, 36], "band": [30, 28, 26],
+         "skin": [210, 150, 120], "hair": [120, 80, 46]},
+        {"shirt": [120, 116, 132], "trousers": [86, 74, 60], "boots": [48, 36, 28], "hat": [70, 58, 46], "band": [40, 34, 30],
+         "skin": [196, 136, 104], "hair": [60, 44, 32]},
+        {"shirt": [156, 84, 70], "trousers": [64, 64, 70], "boots": [44, 34, 26], "hat": [36, 34, 32], "band": [80, 66, 50],
+         "skin": [204, 144, 110], "hair": [150, 100, 60]}
+      ]
+    },
+    "foreman": {
+      "_doc": "The company's foreman: shirtsleeves and a waistcoat, a lantern, a coach gun; he runs the men as a sargento does.",
+      "tongue": "english", "name": "Foreman", "gasp": 0.55, "finish": 0.4,
+      "template": "vest", "dynamite": 1, "loadout": ["coach", "colt"], "hp": 3, "rank": 1, "range": [35, 110],
+      "cadence": [0.6, 1.1], "aim": 1.1, "reflex": [0.6, 1.4], "nerve": [0.6, 0.9], "cover_call": 0.9, "flank": 0.5,
+      "fires_on_move": true, "draw_sidearm": 0.6,
+      "shouts": {"spot": ["There! Get him, boys!", "Wake up, you drunks!"], "reload": ["Cover me, damn you!"],
+                 "flee": ["Fall back to the house!"], "cover_me": ["Keep his head down!"]},
+      "palettes": [
+        {"vest": [70, 58, 46], "shirt": [204, 196, 176], "trousers": [80, 70, 58], "boots": [52, 38, 28], "hat": [96, 78, 56],
+         "band": [44, 36, 30], "accent": [120, 40, 34], "skin": [198, 140, 104], "hair": [70, 50, 36]}
+      ]
+    },
+    "detective": {
+      "_doc": "The company's detective, after the Pinkertons: a dark suit, a bowler, a Schofield; sober, never dazzled by the light he stands in ('undazzled'), the eye that notices.",
+      "tongue": "english", "name": "Detective", "gasp": 0.6, "finish": 0.8, "undazzled": true,
+      "template": "detective", "loadout": ["schofield"], "schofield": 1.0, "hp": 2, "rank": 1, "range": [60, 170],
+      "cadence": [0.5, 0.9], "aim": 0.75, "reflex": [0.35, 0.8], "nerve": [0.75, 1.0], "cover_call": 0.6, "flank": 0.7,
+      "shouts": {"spot": ["I thought as much.", "You're no striker.", "There you are."], "reload": ["One moment."],
+                 "scare": ["Hm."], "flee": ["Another day, then."]},
+      "palettes": [
+        {"coat": [36, 36, 40], "vest": [52, 50, 54], "shirt": [212, 208, 198], "accent": [24, 22, 22], "trousers": [44, 42, 46],
+         "boots": [24, 20, 18], "hat": [26, 24, 24], "band": [44, 40, 38], "skin": [206, 160, 128], "hair": [60, 46, 34]}
+      ]
+    },
+    "marksman": {
+      "_doc": "The company's marksman, posted high at the mine head over the ford: what makes the dark lane dangerous.",
+      "tongue": "english", "name": "Marksman", "gasp": 0.45, "rank": 1,
+      "template": "company", "dynamite": 0, "loadout": ["remington", "colt"],
+      "loadouts": [{"guns": ["remington", "colt"], "weight": 2}, {"guns": ["sharps", "colt"], "weight": 1}],
+      "hp": 2, "range": [220, 470], "cadence": [1.6, 2.6], "aim": 0.55, "speed": 0.95, "reflex": [0.8, 1.4],
+      "nerve": [0.5, 0.9], "cover_call": 1.0, "flank": 0.2, "draw_sidearm": 0.7,
+      "shouts": {"spot": ["Got him.", "In the water. Hold still.", "One on the ford!"], "reload": ["Steady..."],
+                 "scare": ["Close."], "flee": ["Not for this pay."]},
+      "palettes": [
+        {"coat": [118, 96, 70], "shirt": [176, 168, 150], "trousers": [80, 72, 62], "boots": [46, 34, 26], "hat": [60, 48, 38],
+         "band": [36, 30, 26], "skin": [200, 146, 110], "hair": [110, 80, 50]}
+      ]
+    },
+    "silverhand": {
+      "_doc": "Silverhand, the company's owner (Mano de Plata to the miners, for the silver hand an old accident left him): the finest cloth, a Henry and a Colt; he stays among his guests and sends men, and his death leaves the company leaderless.",
+      "tongue": "english", "name": "Silverhand", "gasp": 0.7, "finish": 1.0, "boss": true, "coordinator": true,
+      "template": "silverhand", "loadout": ["henry", "colt"], "schofield": 0, "hp": 4, "rank": 2, "range": [80, 240],
+      "cadence": [0.7, 1.2], "aim": 0.85, "nerve": [0.95, 0.95], "cover_call": 1.0, "flank": 0.2, "draw_sidearm": 0.7,
+      "shouts": {"spot": ["Gentlemen. Our guest.", "A thousand dollars to the man who drops him!", "So the miners found a dollar after all."],
+                 "reload": ["Keep him off me!"], "flee": ["I pay you to fight!"]},
+      "palettes": [
+        {"coat": [228, 222, 206], "vest": [176, 178, 188], "shirt": [240, 238, 232], "accent": [160, 30, 36], "trousers": [214, 208, 192],
+         "boots": [120, 36, 34], "hat": [234, 230, 218], "band": [160, 30, 36], "skin": [214, 172, 142], "hair": [190, 190, 190]}
       ]
     }
   }

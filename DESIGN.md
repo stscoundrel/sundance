@@ -834,8 +834,8 @@ level id `puente`, hidden from the picker till it's done; `tools/make_puente.py`
 `data/puente.json`; `tests/test_river.gd`). A silver-mining company celebrates breaking
 a strike, and the miners pay the stranger to blow the company's bridge in the night.
 The plan is in phases (night, the map, the company's men, the party, the bridge and
-the prisoner, dawn and the rest); the night (see "After dark", under Stealth) and the
-map are built.
+the prisoner, dawn and the rest); the night (see "After dark", under Stealth), the
+map and the company's men are built.
 
 - **The valley.** 80 tiles. A river runs down the map, north to south, and splits it:
   west the miners' bank, east the company's. The stranger comes in on the trail past
@@ -875,12 +875,19 @@ map are built.
   again from the west edge. The ground bake paints it (`gen_assets.gen_ground`): dark
   water streaked with the current, a mud rim, the ford paler with stones showing, and
   the deck's planks across it, its piers' feet, a rail on the downstream side.
-- **For now** the company is played by men from the other towns standing in for its
-  own (riflemen in dusters for its guards, cowboys walking the rounds with lanterns,
-  hillbillies for its strikebreakers, a poacher on the ore bin, gamblers and drunkards
-  at the party, rurales at the big house), and the music is Silencio's. The powder,
-  the charge, the plunger and the prisoner aren't working yet, and there's no band or
-  dancing; the party is set, not yet going.
+- **The company's men** (see Bandit types, "The company"; about thirty at night).
+  The bridge is held sober: a guard at the toll, one walking the deck with a lantern,
+  one at the far bridgehead, one going round the powder hut with a lantern, and one on
+  the west bank in the dark. The marksman lies on the ore bin over the ford, a guard
+  at the mine head's fire. Silverhand is out on the forecourt among his guests, a guard
+  either side of his door and the rurales and their teniente with him. The yard is the
+  party: the gunslinger by the bonfire, the guest of honour; gamblers at the card
+  tables, drunkards, a saloon girl of the company's own among the hired ones, and the
+  strikebreakers and the off-duty guards all drunk, bar the one by the pole, watching
+  the prisoner to come. The foreman walks round the yard with his lantern, and the
+  detective walks the dark between the yard and the bridgehead with none. The music is
+  still Silencio's. The powder, the charge, the plunger and the prisoner aren't working
+  yet, and there's no band or dancing; the party is set, not yet going.
 
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
@@ -2488,6 +2495,57 @@ The outlaws:
 Where they stand and how each gang keeps its own alarm: see Silencio under Levels.
 `tests/test_buntline.gd` checks each says its side and is baked with all its guns,
 and the leaders; `tests/test_silencio.gd` the gangs in town and their alarms.
+
+### The company
+
+Puente de Plata's silver-mining company (see Puente de Plata under Levels), after the
+Cananea strike of 1906, when an American-owned mine in Sonora broke its miners' strike
+with company guards, volunteers from across the border and rurales. They speak English
+(`"tongue": "english"`), bar the rurales. Each is told apart at a glance in the dark:
+
+- **Company guard** (`guard`, on the `company` body: a grey duster, a black bowler and
+  a tin star on the left breast, `"badge"`): the rank and file. A Winchester and a
+  Colt, or for one in four the Spencer pump and a Colt, close and on the move. The
+  sober ones keep the bridge; the rest drink in the yard.
+- **Strikebreaker** (`strikebreaker`: shirtsleeves, suspenders, a bowler, a beard):
+  hired muscle. A sawn-off, a Champion or an old Navy; three hits to put down, a poor
+  shot, bold up close, and in a crowd a rabble. Drunk early.
+- **Foreman** (`foreman`, on the `vest` body): a coach gun and a Colt, a lantern on his
+  rounds; he runs the men as the sargento does (`rank` 1, calls for covering fire).
+  His whistle, to rally them, is the party's (phase 4).
+- **Detective** (`detective`: a dark suit, a bowler, a watch chain), after the
+  Pinkertons: a Schofield, quick and a good shot. He doesn't drink, and the light he
+  stands in doesn't dazzle him (`"undazzled"`: his near band in the dark is whole, a
+  lantern at his elbow or not). He walks the dark without one. Following up what's out
+  of place is the party's (phase 4).
+- **Marksman** (`marksman`, on the `company` body, a brown duster): the Remington, or
+  for one in three the Sharps, posted high at the mine head over the ford.
+- **Silverhand** (`silverhand`: an ivory frock coat and trousers, a silver-grey
+  waistcoat, a white top hat with a crimson band, a crimson tie and boots, a watch
+  chain, and a cast-silver left hand, `"silverhand"`, from an old accident in his own
+  mine; *Mano de Plata* to the miners). Dressed to be seen: the one pale man in the
+  valley, picked out across the forecourt even in the dark. A Henry and a Colt, four
+  hits. He stays among his guests and sends men (`"coordinator"`): his death leaves
+  the company leaderless.
+
+Brought along from the other towns: the gunslinger (the party's guest of honour), the
+gamblers at the card tables, drunkards, a saloon girl of their own (concealed, as in
+San Miguel), and the rurales with a teniente (his own lines for the night, the
+placement's `"shouts"`) as the government's honoured guests.
+
+**Drunk or sober** is per man, the placement's `"drunk"` (`Enemy._drink`): his aim 1.7
+times as wide, his eyes 1.5 times as slow to take in what they see, his pace 0.9, his
+shots a fifth further apart, he calls for cover less than half as often, and his
+nerve's a little the better for it. The strikebreakers and the off-duty guards in the
+yard are drunk; the bridge, the foreman, the detective and the marksman are sober.
+**Lanterns** are per man too (the placement's `"lantern"`; by default every man on
+his rounds carries one): the bridge's rounds and the foreman's carry one, the
+detective and the west bank's guard don't.
+
+`tests/test_company.gd` checks the company's types (English, baked with every gun,
+Silverhand the one leader), the valley held by them and not the stand-ins, drunk men
+worse than sober and none at the bridge, the lanterns, the detective not dazzled
+where a guard is, and Silverhand's death leaving them leaderless.
 
 ## Townsfolk
 

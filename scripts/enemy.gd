@@ -515,6 +515,8 @@ func setup(g: Node, k: String, pos: Vector2, route: PackedVector2Array, facing_d
 	loadout = loadout.map(func(gun): return "henry" if gun == "rifle" and henry_rng.randf() < old else gun)
 	var pump: float = tdata.get("pump", 0.0)
 	loadout = loadout.map(func(gun): return "spencer82" if gun == "coach" and pump > 0.0 and pump_rng.randf() < pump else gun)
+	if tdata.get("drunk", false):
+		_drink()
 	stats = {"keep": _v2(tdata["range"]) * game.haze.x, "cadence": _v2(tdata["cadence"])}
 	hp = int(tdata["hp"])
 	max_hp = hp
@@ -563,6 +565,21 @@ func setup(g: Node, k: String, pos: Vector2, route: PackedVector2Array, facing_d
 ## His guns: the type's loadout, or one of its weighted "loadouts" picked at random.
 ## Caught indoors ("pistols_only"), he comes out with whatever handgun he had on him:
 ## his long gun's back in the rack.
+## A man who's been at the party's barrels (a placement's "drunk": Puente de Plata's
+## yard): slow to see what he's looking at, slower on his feet, his aim all over the
+## place and his shots further between, and little thought for covering anyone. He's
+## braver for it, a little; not wiser.
+const DRUNK := {"aim": 1.7, "reflex": 1.5, "speed": 0.9, "cadence": 1.2, "cover_call": 0.4}
+
+func _drink() -> void:
+	tdata["aim"] = float(tdata["aim"]) * DRUNK["aim"]
+	tdata["speed"] = float(tdata["speed"]) * DRUNK["speed"]
+	tdata["cover_call"] = float(tdata["cover_call"]) * DRUNK["cover_call"]
+	tdata["reflex"] = [tdata["reflex"][0] * DRUNK["reflex"], tdata["reflex"][1] * DRUNK["reflex"]]
+	tdata["cadence"] = [tdata["cadence"][0] * DRUNK["cadence"], tdata["cadence"][1] * DRUNK["cadence"]]
+	tdata["nerve"] = [minf(1.0, tdata["nerve"][0] + 0.1), minf(1.0, tdata["nerve"][1] + 0.05)]
+
+
 func _pick_loadout() -> Array:
 	var options: Array = tdata.get("loadouts", [])
 	if tdata.get("pistols_only", false):
@@ -664,7 +681,7 @@ func view_range() -> float:
 ## After dark, how far he sees into the dark: his near band, less if he's standing in
 ## light himself (a lantern in his hand, by a fire), his eyes on it (see Night).
 func dark_reach() -> float:
-	if game.night and game.night.dazzled(global_position):
+	if game.night and game.night.dazzled(global_position) and not tdata.get("undazzled", false):   # (not the detective)
 		return NEAR * Night.DAZZLE
 	return NEAR
 
