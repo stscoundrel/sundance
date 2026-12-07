@@ -2691,6 +2691,17 @@ palettes or `palettes_from` a bandit type, `speed`, `nerve`, `snitch`, `wander`,
   (a noise to look into, the fight) ends it, and she goes back to her place; the
   music stopping ends every dance. Their own dice (`Civilian.dance_rng`), on game
   time.
+  *The music covers his shots* (`Band.muffled`, `Band.covers`;
+  `tests/test_band_cover.gd`), while it plays. A man or a guest within the band's
+  reach hears a shot from only a third as far as anywhere else, the fiddle and the
+  cornet in his ears (a Colt's 380 px down to about 125). And a shot that might be a
+  drunk's at the party (fired within the band's reach, or heard within it) puzzles a
+  company man rather than sends him to the fight: a "?", and 4 to 6.5 s later he
+  walks over to look (the funeral's `Enemy.puzzled`). If he finds the stranger
+  there, or a body, it's a fight like anywhere. A shot right beside him (within
+  90 px, `Enemy.WAKE_NEAR`) is no drunk's, and neither is a shot well away from the
+  band. A covered shot raises no alarm by itself and gives away nothing of where he
+  is (`game.make_noise`). Once the band's stopped, the yard hears as anywhere else.
 - **Shy** (`"shy"`: Silencio's townsmen and women, in winter coats and black shawls).
   Shut in between two gangs, they keep to their own doorsteps, and an armed man on
   the move walking within 95 px in their sight (either gang's, or the stranger) has

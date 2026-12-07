@@ -15,11 +15,19 @@ extends Node2D
 ## night. While it plays the saloon girls take the drunk men out on the floor (see
 ## Civilian, "the dance", and Enemy.would_dance). Kept to knobs, so another town's
 ## party could have a band.
+##
+## And while it plays it covers the stranger's shooting, some. A man within its reach
+## hears a shot from only a third as far as he would (MUFFLE), with the fiddle and
+## the cornet in his ears; and a shot in the band's reach, or one he hears there,
+## might be any drunk loosing off at the sky: a "?", and in a while he wanders over
+## to see (Enemy.puzzled), rather than the alarm. A shot well away from the band is
+## heard as anywhere else, and one right beside a man (Enemy.WAKE_NEAR) is no drunk.
 
 const TILE := 17.9          # px: a tile of the map's grid, on the ground
 const VOLUME := -4.0        # dB: the band, sat right by it
 const FADE := 0.6           # s: the tune dying away as they drop their instruments
 const DUCK_IN := 0.5        # of its reach: within this the score's gone quiet altogether
+const MUFFLE := 1.0 / 3.0   # of a shot's earshot, for a man listening within its reach
 
 var game: Node
 var spot := Vector2.ZERO    # where it plays from
@@ -94,6 +102,17 @@ func duck(at: Vector2) -> float:
 ## to go out on it from).
 func hears(at: Vector2) -> bool:
 	return at.distance_to(spot) < reach
+
+
+## How far off a shot is heard by a man at `at`: cut to a third within the band's
+## reach while it plays.
+func muffled(at: Vector2, radius: float) -> float:
+	return radius * MUFFLE if playing and hears(at) else radius
+
+
+## Whether a shot fired at `pos`, heard at `at`, might be a drunk's at the party.
+func covers(pos: Vector2, at: Vector2) -> bool:
+	return playing and (hears(pos) or hears(at))
 
 
 ## A place on the floor for a pair to turn, clear of the other pairs' (`taken`).

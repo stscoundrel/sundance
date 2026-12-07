@@ -2913,10 +2913,15 @@ func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void
 		night.flash(pos, "shot")   # (the muzzle flash, lighting him and all round him a moment)
 	if kind == "shot" and source == player:
 		_note_fire(player.global_position)
-	raise_alarm({"shot": 1.0, "enemy_shot": 0.3, "blast": 6.0}.get(kind, 0.0), pos)
+	# a shot of his under the party's band might be any drunk's: it raises nothing by
+	# itself, and gives nothing away but to whoever goes to see (see Band)
+	var covered := kind == "shot" and band != null and band.playing and band.hears(pos)
+	if not covered:
+		raise_alarm({"shot": 1.0, "enemy_shot": 0.3, "blast": 6.0}.get(kind, 0.0), pos)
 	if kind == "shot":
 		player_fired = true
-		report_sighting(pos)   # his muzzle flash and the crack give him away
+		if not covered:
+			report_sighting(pos)   # his muzzle flash and the crack give him away
 	for e in enemies:
 		if e.alive:
 			e.hear(pos, radius, kind, source)
