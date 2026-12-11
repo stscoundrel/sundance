@@ -1568,6 +1568,46 @@ def gen_sfx(meta):
             slosh[k:k + len(blip)] += blip[:max(0, n - k)] * wrng.uniform(0.08, 0.25)
         write("wade" + ("" if i == 0 else "_%d" % (i + 1)), slosh, meta, 0.5)
 
+    # Puente de Plata's party turning out (see Turnout), each on its own dice. The
+    # foreman's whistle: a pea whistle, shrill, the pea rattling in it, a short blast
+    # and a long one, carrying across the valley.
+    prng = np.random.default_rng(1907)
+
+    def blast(dur, f0):
+        bt = t_of(dur)
+        trill = 1 + 0.035 * np.sin(2 * np.pi * 31 * bt) + 0.01 * lowpass(prng.normal(0, 1, len(bt)), 40) * 8
+        tone = np.sin(2 * np.pi * np.cumsum(f0 * trill) / SR)
+        tone += 0.25 * np.sin(2 * np.pi * np.cumsum(2 * f0 * trill) / SR)
+        tone *= 0.75 + 0.25 * np.sin(2 * np.pi * 31 * bt)   # (the pea, chopping the air)
+        tone += bandpass(prng.normal(0, 1, len(bt)), 2500, 6000) * 0.12   # (breath)
+        return tone * np.minimum(1, bt / 0.02) * np.minimum(1, (bt[-1] - bt) / 0.05)
+    write("whistle", room(place(1.6, [(0.0, blast(0.32, 2950)), (0.45, blast(1.0, 3020))]), prng, 0.12, 0.35), meta, 0.8)
+    # The signal rocket going up: a spitting hiss rising in pitch as it climbs and
+    # fading as it goes, a crackle of sparks in it.
+    rt = t_of(1.4)
+    hiss = np.zeros(len(rt))
+    for lo, hi in ((900, 2400), (2400, 6000)):
+        hiss += bandpass(prng.normal(0, 1, len(rt)), lo, hi)
+    sweep = np.sin(2 * np.pi * np.cumsum(700 + 1500 * rt / 1.4) / SR) * 0.25
+    env = np.minimum(1, rt / 0.04) * np.exp(-rt / 0.9)
+    rk = (hiss * 0.6 + sweep) * env
+    for st in np.sort(prng.uniform(0.0, 1.2, 30)):
+        k = int(SR * st)
+        n = int(SR * 0.006)
+        rk[k:k + n] += highpass(prng.normal(0, 1, n), 3000) * np.exp(-t_of(0.006) / 0.002) * prng.uniform(0.5, 1.5) * np.exp(-st)
+    write("rocket", room(rk, prng, 0.08, 0.3), meta, 0.6)
+    # And its burst, high up: a hard report, far off, rolling round the valley, and
+    # the stars crackling after it.
+    bt = t_of(2.4)
+    crack = highpass(prng.normal(0, 1, len(bt)), 1500) * np.exp(-bt / 0.01)
+    thump = lowpass(prng.normal(0, 1, len(bt)), 300) * np.exp(-bt / 0.25) * 2.0
+    bang = crack + thump
+    for st in np.sort(prng.uniform(0.25, 2.2, 40)):
+        k = int(SR * st)
+        n = int(SR * 0.005)
+        bang[k:k + n] += highpass(prng.normal(0, 1, n), 2500) * np.exp(-t_of(0.005) / 0.0015) * prng.uniform(0.1, 0.35)
+    write("rocket_burst", room(bang, prng, 0.5, 0.5), meta, 0.8, 1.4)
+
 def gen_music(meta):
     print("  music")
     import music

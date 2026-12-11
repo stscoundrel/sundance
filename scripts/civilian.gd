@@ -193,6 +193,7 @@ var told_t := 0.0
 var repath_t := 0.0
 var hid_at := Vector2.ZERO   # the door he went in by, and comes back out of
 var back_after := 0.0        # extra quiet he waits for before coming out
+var kept_in := false         # (the party turned out: in the big house he stays, the night's over for him)
 var inside_t := 0.0          # how long he's been indoors
 var fade: Tween
 var undertaker := false
@@ -642,6 +643,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if st == St.GONE:
 		inside_t += delta
+		if kept_in:
+			return
 		if sister:
 			_sister_inside()
 			return

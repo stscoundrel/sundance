@@ -20,7 +20,7 @@ const float STEPS = 4.0;
 uniform vec4 lights[MAX_LIGHTS];   // x, y in the world, radius (px across the ground), strength
 uniform vec3 tints[MAX_LIGHTS];    // the colour of each
 uniform float heights[MAX_LIGHTS]; // and how high it hangs (px up the screen from its spot on the ground)
-uniform float shapes[MAX_LIGHTS];  // 0 an even pool (a lantern, a fire), 1 a hot core and a thin tail (a torch)
+uniform float shapes[MAX_LIGHTS];  // 0 an even pool (a lantern, a fire), 1 a hot core and a thin tail (a torch), 2 from the sky (a rocket's: even, and over the buildings)
 uniform int count = 0;
 uniform float dark = 1.0;          // 1 the dead of night .. 0 day
 uniform vec3 moon = vec3(0.30, 0.36, 0.56);
@@ -62,8 +62,8 @@ void fragment() {
 		if (i >= count) {
 			break;
 		}
-		if (front > 0.0 && lights[i].y < front) {
-			continue;   // a building between the lamp and the eye
+		if (front > 0.0 && lights[i].y < front && shapes[i] < 1.5) {
+			continue;   // a building between the lamp and the eye (not the rocket's: it's over them all)
 		}
 		vec2 rel = px + 0.5 - lights[i].xy;
 		if (rel.y < 0.0) {
@@ -72,7 +72,7 @@ void fragment() {
 		vec2 d = rel * vec2(1.0, 2.0);
 		float t = length(d) / lights[i].z;
 		float f;
-		if (shapes[i] > 0.5) {   // (the same curve as Night.falloff)
+		if (shapes[i] > 0.5 && shapes[i] < 1.5) {   // (the same curve as Night.falloff)
 			f = max(1.3 * (1.0 - smoothstep(0.05, 0.5, t)), 0.3 * (1.0 - smoothstep(0.35, 1.0, t)));
 		} else {
 			f = 1.0 - smoothstep(0.3, 1.0, t);

@@ -101,6 +101,9 @@ PROPS = [
     ("feast_x", 64.6, 44.9), ("bench_x", 64.6, 44.4), ("bench_x", 64.6, 46.0),
     ("feast_y", 71.2, 51.2), ("bench_y", 70.7, 51.2), ("bench_y", 72.3, 51.2),
     ("cookfire", 59.8, 57.0),
+    # the company's signal rockets, on their stand at the yard's corner toward the bridge
+    # (see TURNOUT)
+    ("rocket_stand", 52.6, 44.8),
     # the big house's forecourt lit for the guests coming and going
     ("lamp_post", 63.0, 36.2), ("lamp_post", 76.4, 36.2),
     # and two more either side of the door, over the guests' knots, so they stand in
@@ -239,6 +242,13 @@ PARTY = {"x": 65.0, "y": 46.0, "r": 13.0}
 # The band: where it plays from and how far it's heard (tiles), and the dance floor
 # before it, where the girls take the drunk men to turn (see Band).
 BAND = {"x": 65.6, "y": 46.9, "r": 18.0, "floor": [65.6, 49.3], "floor_r": 1.5}
+# The party turning out (see Turnout): the rocket's stand; the forecourt, whose men
+# stay by Silverhand and his door ("keep": x, y, r); and the spots round the bridge
+# and the ford a search party's round goes by, in a loop, each party starting a step
+# further on (the east bridgehead, the deck, the toll, the ford's two banks, the
+# powder hut).
+TURNOUT = {"rocket": [52.6, 44.8], "keep": [70.0, 34.5, 6.0],
+           "spots": [[45.6, 38.4], [38.0, 38.4], [30.0, 38.0], [32.4, 33.0], [44.8, 32.2], [48.6, 36.4]]}
 CENTER = {"x": 60.0, "y": 38.5}   # (the road before the ore wagons)
 PLAYER = {"x": 1.6, "y": 60.4}    # in on the trail past the camp
 
@@ -286,7 +296,8 @@ def main():
     objects += [dict({"type": "campfire", "x": x, "y": y, "fuel": f}, **({"size": k} if k != 1.0 else {}))
                 for x, y, f, k in FIRES]
     solid = layout.check(N, objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS
-                         + [dict(CENTER, kind="centre"), dict(PLAYER, kind="stranger")])
+                         + [dict(CENTER, kind="centre"), dict(PLAYER, kind="stranger")]
+                         + [{"kind": "search spot", "x": x, "y": y} for x, y in TURNOUT["spots"]])
     check_river(objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS + [PLAYER])
     posts = [p for p in layout.make_posts(N, STREETS, solid, ENEMIES, PLAYER, BUILDING_KINDS, wanted=80)
              if not any(wet(x, y, 0.4) for x, y in [(p["x"], p["y"])] + [tuple(q) for q in p.get("patrol", [])])][:64]
@@ -308,6 +319,7 @@ def main():
         "posse": False,
         "party": PARTY,
         "band": BAND,
+        "turnout": TURNOUT,
     })
     print("Puente de Plata: %d buildings, %d tents, %d props, %d company men, %d folk, %d guard posts" % (
         len(BUILDINGS_AT), len(TENTS), len(PROPS), len(ENEMIES), len(CIVILIANS), len(posts)))

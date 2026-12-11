@@ -2734,6 +2734,30 @@ def lamp_post():
     return m
 
 
+def rocket_stand():
+    """The company's signal rockets by the yard: a post with a trough up its side, a
+    rocket stood in it ready (a red paper case on its long stick), braced on two legs,
+    and the box of the rest beside it, their sticks poking out. When the party turns
+    out a man runs to put a match to it."""
+    wood = (104, 80, 56)
+    dark = (70, 52, 36)
+    red = (168, 42, 34)
+    c = (0.35, 0.5)
+    m = box((c[0] - 0.06, c[1] - 0.06, 0), (c[0] + 0.06, c[1] + 0.06, 2.3), solid(wood), 0.02)
+    for dx, dy in ((-0.45, -0.25), (0.0, 0.42)):   # the legs it's braced on
+        m += beam((c[0] + dx, c[1] + dy, 0.0), (c[0], c[1], 1.4), 0.04, dark)
+    for side in (-1, 1):   # the trough: two strips up the post's front, in a V
+        m += beam((c[0] + 0.09, c[1] + side * 0.05, 0.5), (c[0] + 0.12, c[1] + side * 0.05, 2.2), 0.018, dark)
+    m += beam((c[0] + 0.12, c[1], 0.35), (c[0] + 0.15, c[1], 1.75), 0.012, (150, 120, 80))   # the stick
+    m += beam((c[0] + 0.15, c[1], 1.75), (c[0] + 0.16, c[1], 2.2), 0.055, red)               # the case
+    m += beam((c[0] + 0.16, c[1], 2.2), (c[0] + 0.16, c[1], 2.32), 0.03, (220, 210, 190))    # its paper cone
+    m += box((0.8, 0.2, 0), (1.4, 0.75, 0.45), planks((150, 112, 74), board=0.15, mud=0), 0.02)   # the box
+    for i, (x, y) in enumerate(((0.9, 0.35), (1.05, 0.55), (1.2, 0.32), (1.3, 0.6), (0.95, 0.65))):
+        m += beam((x, y, 0.3), (x + 0.03 * (i - 2), y, 0.95 + 0.05 * i), 0.012, (150, 120, 80))
+        m += beam((x, y, 0.4), (x, y, 0.6), 0.04, red)
+    return m
+
+
 def lantern_line(along_x=True, seed=0):
     """The party's lights: a line strung between two poles, sagging, with three
     lanterns hung from it and the paper pennants of a fiesta between them, red, white
@@ -2925,6 +2949,7 @@ BUILDINGS = {
     "mill": (lambda: frontier(5, 5, 4.0, 6.0, planks((132, 128, 118), seed=61), "STAMP MILL", (56, 52, 48), hang="ORE"),
              (5, 5), "wall", True, None),
     "lamp_post": (lamp_post, (0.5, 0.5), "post", False, None),
+    "rocket_stand": (rocket_stand, (1.2, 0.8), "post", False, [[0.15, 0.25, 0.45, 0.55], [0.65, 0.15, 1.15, 0.6]]),
     "lanterns_x": (lambda: lantern_line(True, 0), (4, 0.24), "none", False, None),
     "lanterns_y": (lambda: lantern_line(False, 1), (0.24, 4), "none", False, None),
 }

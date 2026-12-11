@@ -1284079,6 +1284079,34 @@
      ]
     }
    ]
+  },
+  "rocket_stand": {
+   "file": "res://assets/sprites/world/rocket_stand.png",
+   "anchor": [
+    31,
+    101
+   ],
+   "footprint": [
+    1.2,
+    0.8
+   ],
+   "collide": "post",
+   "fade": false,
+   "colliders": [
+    [
+     0.15,
+     0.25,
+     0.45,
+     0.55
+    ],
+    [
+     0.65,
+     0.15,
+     1.15,
+     0.6
+    ]
+   ],
+   "doors": []
   }
  },
  "tumbleweed": {
@@ -1284217,7 +1284245,10 @@
   "thunder_3": "res://assets/sfx/thunder_3.wav",
   "wade": "res://assets/sfx/wade.wav",
   "wade_2": "res://assets/sfx/wade_2.wav",
-  "wade_3": "res://assets/sfx/wade_3.wav"
+  "wade_3": "res://assets/sfx/wade_3.wav",
+  "whistle": "res://assets/sfx/whistle.wav",
+  "rocket": "res://assets/sfx/rocket.wav",
+  "rocket_burst": "res://assets/sfx/rocket_burst.wav"
  },
  "ground": {
   "file": "res://assets/sprites/ground.png",

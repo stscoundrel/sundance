@@ -70,6 +70,7 @@ var doors := PackedVector2Array()   # doorsteps townsfolk can run inside from
 var fires: Array[Campfire] = []   # a snowbound town's campfires (see Campfire)
 var night: Night = null           # a town after dark, its lights (a level's "night": see Night)
 var band: Band = null             # a party's band, playing in the yard (the map's "band": see Band)
+var turnout: Turnout = null       # a party's alarm in two steps (the map's "turnout": see Turnout)
 var river: River = null           # the river down the map, its ford and bridge (a level's "river": see River)
 var houses: Array[Dictionary] = []   # a snowbound town's buildings with doors: {type, corner, doors, inside, in, chimney, windows}
 var innocents := 0                  # townsfolk the hero has shot
@@ -288,6 +289,7 @@ func _ready() -> void:
 		Civilian.guest_rng.randomize()
 		Civilian.party_rng.randomize()
 		Civilian.dance_rng.randomize()
+		Turnout.rng.randomize()
 		Enemy.feud_rng.randomize()
 		Enemy.gasp_rng.randomize()
 		wind_rng.randomize()
@@ -373,6 +375,7 @@ func _ready() -> void:
 		River.rng.seed = 191
 		Civilian.party_rng.seed = 197
 		Civilian.dance_rng.seed = 199
+		Turnout.rng.seed = 211
 	_parse_args()
 	_recall()
 	_setup_input()
@@ -398,6 +401,10 @@ func _ready() -> void:
 		band = Band.new()
 		add_child(band)
 		band.setup(self, level["band"])
+	if level.has("turnout") and not Engine.has_meta("no_turnout"):
+		turnout = Turnout.new()
+		add_child(turnout)
+		turnout.setup(self, level["turnout"])
 	if (level_entry.has("waves") and not Engine.has_meta("no_waves")) or level.has("sleepers") \
 			or (level.has("camps") and not Engine.has_meta("no_camps")):   # (tests of the cargo leave the army out)
 		director = Director.new()
@@ -2899,6 +2906,8 @@ func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void
 		if night:
 			night.flash(pos, "shot")
 		return
+	if kind == "scream" and turnout and (turnout.in_party(pos) or turnout.in_party(source.global_position)):
+		turnout.trouble(pos, "scream")   # (a guest crying murder: that's the party over)
 	if kind in ["shot", "enemy_shot", "blast"]:
 		last_gunfire = clock
 		last_gunfire_at = pos
@@ -2942,7 +2951,9 @@ func alert_allies(caller: Enemy, radius: float, target: Vector2) -> void:
 
 ## The close-up is the stand-off moment: a bandit lays eyes on the stranger before a
 ## single shot has been fired. Alerts caused by the hero's own gunfire skip it.
-func on_enemy_alert(_e: Enemy, spotted: bool) -> void:
+func on_enemy_alert(e: Enemy, spotted: bool) -> void:
+	if spotted and turnout and turnout.is_party_man(e):
+		turnout.trouble(e.last_known, "spotted")   # (one of the party's on to him: they all are)
 	var now := clock
 	if not alerted_once and spotted and not player_fired:
 		alerted_once = true
@@ -4280,7 +4291,7 @@ func _one_gang_alarm(g: String, gs: Dictionary, delta: float) -> void:
 	if gs["alarm"] >= SEND and gs["send_cd"] <= 0.0:
 		gs["send_cd"] = SEND_EVERY
 		gs["stage"] = 2
-		for group in _posts(far):
+		for group in _posts(far.filter(func(e): return e.alarm_role != "turnout")):   # (a search party's sent already)
 			if group.size() < 2:
 				continue   # a man alone holds his post
 			group.sort_custom(func(a, b): return a.global_position.distance_to(seen_pos) < b.global_position.distance_to(seen_pos))
