@@ -31,7 +31,19 @@ extends Node
 ## (LATE_T), and the rocket goes up late; unless Silverhand, still standing, shouts the
 ## lot of them out (SHOUT_T on).
 ##
-## All of it on game time, on its own dice (rng).
+## *The detective follows things up* (a type's "follows_up"): he goes his own way,
+## and what's out of place he goes to look at himself, quietly, at a walk, in the
+## dark, before anyone's the wiser. A light gone out he sees half as far again as
+## another man (a type's "keen") and walks over and lights it, and comes by that way
+## on his round after. He knows the men at the posts he walks past, and coming by
+## again with one of them gone (dead, and not lying where he can see him), he walks
+## over to where the man stood and looks about him there a while (FOLLOW_T). A body
+## he finds away from the party (a type's "keen" again for how far he sees one) he
+## takes back to it himself: he's no whistle. He hurries to the foreman (or with him
+## dead, Silverhand), and once he's told him (TELL_NEAR), the party turns out. Kill him before he
+## finds it, or on his way back with it, and what he knew dies with him.
+##
+## All of it on game time, on its own dice (rng; the detective's, follow_rng).
 
 const ALARM_AT := 35.0        # the gang's alarm, and it turns out wherever the trouble is (game's SEND)
 const TICK := 0.25            # s between looks
@@ -52,6 +64,9 @@ const MATES := 220.0          # px: men posted this close keep an eye out for ea
 const MISS_T := Vector2(20.0, 30.0)  # s a mate's gone before he's missed
 const MISS_EVERY := 1.0       # s between looks round for a missing mate
 const FOLK_T := 0.6           # s after it turns out that the guests are sent in (those who saw it scream first)
+const FOLLOW_T := Vector2(14.0, 20.0)   # s the detective looks about where a missing man stood
+const TELL_NEAR := 60.0       # px: near enough one of the party's men to tell him
+const POSTED := 30.0          # px: a man this near his post is at it (for the detective to know him there)
 const SLOTS := [Vector2.ZERO, Vector2(16.0, 7.0), Vector2(-16.0, 7.0)]   # px: a party's men round its spot
 
 const WHISTLE_LINES := ["Turn out! Torches, all of you!", "On your feet! Get a light and get out there!"]
@@ -59,6 +74,7 @@ const OUT_LINES := ["Torches, boys!", "Get a light!", "He's out there somewhere!
 const SHOUT_LINES := ["Get out there, the lot of you! Torches!", "What am I paying you for? Out! Find him!"]
 
 static var rng := RandomNumberGenerator.new()
+static var follow_rng := RandomNumberGenerator.new()   # the detective's
 
 var game: Node
 var party_at := Vector2.ZERO  # the party's heart (tiles), and how far it reaches
@@ -71,6 +87,10 @@ var men: Array[Enemy] = []    # the party's men: they're who turn out
 var watch: Array[Enemy] = []  # the night's watch, away from the party
 var mates := {}               # a watchman -> his mates at his post
 var missed := {}              # a dead mate -> game.clock he'll be missed at (-1: asked after)
+var detectives: Array[Enemy] = []   # who follow things up (a type's "follows_up")
+var known := {}               # a detective -> {a man he's seen at his post -> the post}
+var followed := {}            # a missing man the detective's gone to look for (once)
+var telling := {}             # a detective on his way to the party -> where the body lies
 
 var out := false              # the party's turned out
 var cause := ""
@@ -103,6 +123,9 @@ func setup(g: Node, d: Dictionary) -> void:
 	for s in d.get("spots", []):
 		spots.append(Iso.to_screen(Vector2(s[0], s[1])))
 	for e: Enemy in g.enemies:
+		if e.tdata.get("follows_up", false):
+			detectives.append(e)
+			known[e] = {}
 		if not e.revealed or e.indoors or e.tdata.get("coordinator", false) or not e.tdata.get("turns_out", true):
 			continue   # (Silverhand sends men, and the detective goes his own way)
 		var gp := Iso.to_grid(e.home)
@@ -232,10 +255,13 @@ func _physics_process(delta: float) -> void:
 	if _miss_t <= 0.0:
 		_miss_t = MISS_EVERY
 		_look_for_mates()
+		for d in detectives:
+			_follow_up(d)
 	_tick -= delta
 	if _tick > 0.0:
 		return
 	_tick = TICK
+	_tell()
 	if not out:
 		if game.alarm >= ALARM_AT:
 			trouble(game.seen_pos, "alarm")
@@ -395,3 +421,91 @@ func _look_for_mates() -> void:
 				m.miss(mate)
 				game.stats["missed"] = game.stats.get("missed", 0) + 1
 				return
+
+
+## The detective's round: the men at their posts as he passes them, and one gone from
+## his post when he comes by again (dead, and not where he can see him lying): he
+## walks over to look. Once a man.
+func _follow_up(d: Enemy) -> void:
+	if out or not d.alive or d.downed or not d.revealed or telling.has(d):
+		return
+	var far: float = d.view_range() * float(d.tdata.get("keen", 1.0))
+	var posts: Dictionary = known[d]
+	for o: Enemy in game.enemies:
+		if o == d or not o.revealed or o.indoors:
+			continue
+		if o.alive and not o.downed:
+			if not posts.has(o) and o.patrol.size() <= 1 and o.st == Enemy.St.GUARD \
+					and o.global_position.distance_to(o.home) < POSTED \
+					and d.global_position.distance_to(o.global_position) < far \
+					and game.line_of_sight(d.global_position, o.global_position, false):
+				posts[o] = o.home
+		elif not o.alive and posts.has(o) and not followed.has(o) and not d.known_corpses.has(o) and d.free_to_follow():
+			var post: Vector2 = posts[o]
+			if d.global_position.distance_to(post) < far and game.line_of_sight(d.global_position, post, false):
+				followed[o] = game.clock
+				d.follow_up(post, follow_rng.randf_range(FOLLOW_T.x, FOLLOW_T.y))
+				game.stats["followed up"] = game.stats.get("followed up", 0) + 1
+				return
+
+
+## The detective's found a body. Among the guests, everyone knows it as soon as he
+## does; away from the party, he takes the word back himself. True if he's off with it.
+func found(d: Enemy, body: Enemy) -> bool:
+	if out or game.state != "play" or telling.has(d):
+		return false
+	if in_party(body.global_position):
+		trouble(body.global_position, "body")
+		return false
+	d._say(d._line("found", ["Hm."], follow_rng))
+	game.stats["detective found"] = game.clock
+	telling[d] = body.global_position
+	if d.st != Enemy.St.COMBAT:
+		d.go_tell(_hearer(d))
+	return true
+
+
+## Who the detective's taking the word to: the man who can turn them out. The foreman
+## (his whistle), or with him dead, Silverhand; else the nearest of the party's men on
+## his feet (or the party's heart, with none left).
+func _hearer(d: Enemy) -> Vector2:
+	var fm := _foreman()
+	if fm and not fm.indoors:
+		return fm.global_position
+	for e: Enemy in game.enemies:
+		if e.alive and not e.downed and not e.indoors and e.tdata.get("coordinator", false):
+			return e.global_position
+	var best := Iso.to_screen(party_at)
+	var bd := INF
+	for e in men:
+		if e.alive and not e.downed and not e.indoors:
+			var dist := e.global_position.distance_to(d.global_position)
+			if dist < bd:
+				bd = dist
+				best = e.global_position
+	return best
+
+
+## The detective on his way with the word: told, and they turn out; cut down on the
+## way, and nobody's the wiser. Called off it (a noise, a fight), he's sent on again
+## once he's free.
+func _tell() -> void:
+	for d: Enemy in telling.keys():
+		if out:
+			telling.erase(d)
+			continue
+		if not d.alive or d.downed:
+			telling.erase(d)
+			game.stats["word lost"] = game.clock
+			continue
+		var to := _hearer(d)
+		if in_party(d.global_position) and d.global_position.distance_to(to) < TELL_NEAR:
+			var at: Vector2 = telling[d]
+			telling.erase(d)
+			d._say(d._line("tell", ["Turn them out."], follow_rng))
+			game.stats["detective told"] = game.clock
+			trouble(at, "detective")
+			return
+		if d.st in [Enemy.St.GUARD, Enemy.St.PATROL, Enemy.St.RETURN] \
+				or d.st == Enemy.St.ERRAND and d.errand == "tell" and d.errand_at.distance_to(to) > 40.0:
+			d.go_tell(to)
