@@ -1082,7 +1082,8 @@
    "kind": "guard",
    "x": 29.0,
    "y": 36.4,
-   "facing": 26
+   "facing": 26,
+   "torch": true
   },
   {
    "kind": "guard",

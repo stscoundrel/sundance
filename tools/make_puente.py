@@ -155,8 +155,10 @@ TENIENTE = {"spot": ["¡Ahí está! ¡Fuego!", "¡Rurales, a él!"], "reload": [
 # man by the pole and the ones who never drink: the foreman on his rounds, the
 # detective walking the dark between the yard and the bridge, and the marksman.
 ENEMIES = [
-    # the bridge: the sober ones, two of them with lanterns on their rounds
-    {"kind": "guard", "x": 29.0, "y": 36.4, "facing": E},                          # at the toll, looking over the bridge
+    # the bridge: the sober ones, ready for a night's work, two of them with lanterns on
+    # their rounds; the man at the toll's lit a torch (the night's torches are the
+    # roused men's: see Night)
+    {"kind": "guard", "x": 29.0, "y": 36.4, "facing": E, "torch": True},           # at the toll, looking over the bridge
     {"kind": "guard", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]]},   # walking the deck, a lantern
     {"kind": "guard", "x": 46.0, "y": 40.6, "facing": W},                          # at the far bridgehead
     {"kind": "guard", "x": 50.6, "y": 41.0, "patrol": [[50.6, 41.0], [50.6, 31.6], [45.4, 31.6]]},   # round the powder hut

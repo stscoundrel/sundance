@@ -11,13 +11,16 @@ render_mode blend_mul, unshaded;
 // up off the ground (a lantern on its post or a porch, one in a man's hand, the
 // flames) lights the air up to its height as it does the ground under it, so the
 // post, the lantern and whoever stands by it catch it, not only the dirt. As the
-// dawn comes up the blue goes grey-pink and then to nothing at all.
+// dawn comes up the blue goes grey-pink and then to nothing at all. A lantern's pool
+// is even, falling off only toward its edge; a torch's is white-hot round the flame
+// and thins out into a long weak tail (shapes[i] 1: see Night.falloff).
 
 const int MAX_LIGHTS = 48;
 const float STEPS = 4.0;
 uniform vec4 lights[MAX_LIGHTS];   // x, y in the world, radius (px across the ground), strength
 uniform vec3 tints[MAX_LIGHTS];    // the colour of each
 uniform float heights[MAX_LIGHTS]; // and how high it hangs (px up the screen from its spot on the ground)
+uniform float shapes[MAX_LIGHTS];  // 0 an even pool (a lantern, a fire), 1 a hot core and a thin tail (a torch)
 uniform int count = 0;
 uniform float dark = 1.0;          // 1 the dead of night .. 0 day
 uniform vec3 moon = vec3(0.30, 0.36, 0.56);
@@ -67,8 +70,14 @@ void fragment() {
 			rel.y = min(0.0, rel.y + heights[i]);   // (up the post to the lantern: as lit as the ground under it)
 		}
 		vec2 d = rel * vec2(1.0, 2.0);
-		float r = lights[i].z;
-		float f = (1.0 - smoothstep(r * 0.3, r, length(d))) * lights[i].w;
+		float t = length(d) / lights[i].z;
+		float f;
+		if (shapes[i] > 0.5) {   // (the same curve as Night.falloff)
+			f = max(1.3 * (1.0 - smoothstep(0.05, 0.5, t)), 0.3 * (1.0 - smoothstep(0.35, 1.0, t)));
+		} else {
+			f = 1.0 - smoothstep(0.3, 1.0, t);
+		}
+		f *= lights[i].w;
 		f = floor(f * STEPS + dither) / STEPS;
 		lit = max(lit, tints[i] * f);
 	}

@@ -1607,6 +1607,27 @@ carried, which you collect by walking over them.
     lantern, and it lies there burning, lighting up his body for anyone passing. And
     the short ones: every shot's muzzle flash (0.09 s, lighting the shooter and all
     round him), a blast (0.45 s, wide), a match struck for a cigar or a lantern.
+  - *Torches* (the roused men's: the night's own watch, ready for night work,
+    carries lanterns. A placement's `"torch"`: Puente de Plata's guard at the toll,
+    nearest where the stranger comes in; a type's `"torches"`, the company's guards,
+    strikebreakers and foreman, baked able to carry one; `tests/test_torches.gd`).
+    Held up in his left hand over his hat (`tools/chars.py`'s "torch" set, built on
+    the Colt's poses; the torch's head baked glowing, and its flame drawn live over
+    it, at a point baked with every frame: tongues of red, orange and yellow that
+    leap and sway, a spark going up now and then, `Night.Flame`), his pistol out in
+    the other and his long gun slung
+    (`Enemy.take_torch`: he fights close, 40-140 px, firing on the move). Its light
+    isn't a lantern's even pool: white-hot round the flame, out to half its reach,
+    then a long thin tail to 95 px (`Night.falloff`, the same curve in the shader),
+    where a man's only half seen; hung higher (34 px), it leaps and sinks as it
+    burns (a look only). A torch-bearer's on watch: no smoke, no drink,
+    no dance; a throw, a bandage or hauling a body, he sticks it in the dirt a moment
+    (his pistol's poses). He keeps it up through a fight, so the fight stays lit
+    round him; a man with no pistol (or a body never baked with one: a drawn torch)
+    drops it when he goes for his gun, as he would a lantern. There's no glass: it
+    can't be shot out. Killed, he drops it burning in the dirt (70 px), and it
+    gutters out 45 s later; the stranger can stamp one out as he puts out a lantern,
+    and nobody goes to light a torch again.
   - *Putting one out*: E held 0.7 s beside a lantern lit, hung or lying (not while the
     knife has a man; an E box over it, "[hold E] put the light out" by the gun panel):
     silent, but he's standing in its light while he does it. A man at his post or on
@@ -1640,7 +1661,7 @@ carried, which you collect by walking over them.
   - *The dawn* (`"dawn"`: [when, how long], game seconds; without one the night
     lasts): the blue goes grey and pink, then the sun's up, the lights count for
     nothing and a man sees as far as by day, everywhere.
-  - Not yet: torches for the search parties, moon shadows and clouds, the signal
+  - Not yet: the search parties taking up torches (Puente de Plata's turn-out), moon shadows and clouds, the signal
     rocket (see the plan for Puente de Plata). A dropped lantern is still drawn (a
     tin box on its side), not baked.
 - Being seen fills a suspicion meter (faster when closer). A **?** means

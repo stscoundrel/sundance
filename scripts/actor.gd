@@ -11,6 +11,7 @@ const PZ := 15.7   # world px per metre of height
 const PALETTE_SHADER := preload("res://shaders/palette.gdshader")
 const SILHOUETTE_SHADER := preload("res://shaders/silhouette.gdshader")
 const HITS := ["hit_l", "hit_r", "hit_gut"]
+const TORCH_PUTS_DOWN := ["throw", "bandage", "haul"]   # (what a torch-bearer needs both hands for)
 const NO_ANIM := {}
 
 var game: Node
@@ -187,6 +188,8 @@ func has_anim(key: String) -> bool:
 func _upper_key(name: String) -> String:
 	if anim_gun == "lantern" and weapon and not _anims.has("upper/lantern/" + name):
 		return "upper/%s/%s" % [weapon.kind, name]   # (a smoke, a bandage: the lantern set down a moment)
+	if anim_gun == "torch" and weapon and name in TORCH_PUTS_DOWN and not _anims.has("upper/torch/" + name):
+		return "upper/%s/%s" % [weapon.kind, name]   # (both hands wanted: the torch stuck in the dirt a moment)
 	return "upper/%s/%s" % [anim_gun if anim_gun != "" else weapon.kind, name]
 
 
@@ -347,6 +350,19 @@ func muzzle_offset() -> Vector2:
 			if m != null:
 				return upper_spr.position + Vector2(m[0], m[1]) * game.tex_scale
 	return facing * 12.0 + Vector2(0, -gun_height())
+
+
+## Where a torch's flame stands, relative to his feet, in the frame now showing (baked
+## with a torch set's frames); INF in a frame without one.
+func flame_offset() -> Vector2:
+	var st: Array = _layers.get("upper", [])
+	if alive and not st.is_empty():
+		var a := anim(st[0])
+		if a.has("flame"):
+			var f = a["flame"][Iso.dir8(facing)][maxi(st[2], 0)]
+			if f != null:
+				return upper_spr.position + Vector2(f[0], f[1]) * game.tex_scale
+	return Vector2.INF
 
 
 func gun_height() -> float:

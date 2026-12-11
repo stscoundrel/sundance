@@ -7,7 +7,8 @@ extends SceneTree
 ##              the drunkards, a saloon girl and the rurales brought along.
 ##   drunk    - a man placed drunk aims worse, sees slower and walks slower than the same
 ##              man sober; the bridge guards are sober.
-##   lanterns - the guards on their rounds and the foreman carry a light; the detective
+##   lanterns - the guards on their rounds and the foreman carry a light (a lantern, or
+##              the bridge's a torch: see test_torches); the detective
 ##              walks the dark without one.
 ##   dazzled  - stood in a lantern's light, a guard sees less into the dark; the
 ##              detective doesn't.
@@ -88,7 +89,8 @@ func _placed() -> void:
 	var rounds: Array = _of("guard").filter(func(e): return e.patrol.size() > 1 and e.tdata.get("lantern", true))
 	check(rounds.size() >= 2, "%d guards on their rounds with a light" % rounds.size())
 	for e in rounds:
-		check(not e.lamp.is_empty() and e.anim_gun == "lantern", "a guard on his rounds without a lantern in his hand")
+		var held := "torch" if e.tdata.get("torch", false) else "lantern"
+		check(not e.lamp.is_empty() and e.anim_gun == held, "a guard on his rounds without a %s in his hand" % held)
 	for e in _of("foreman"):
 		check(not e.lamp.is_empty(), "the foreman's without his lantern")
 	for e in _of("detective"):
