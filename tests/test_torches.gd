@@ -1,6 +1,6 @@
 extends SceneTree
 ## Torches (Night.carry_torch, Enemy.take_torch), at Puente de Plata's bridge:
-##   who      - the guard at the toll holds a torch from the start (the rest of the
+##   who      - the guard at the ore shed holds a torch from the start (the rest of the
 ##              bridge's watch carry lanterns), and two more guards are handed one (as
 ##              a turn-out will): up in the left hand, baked so (its flame drawn live
 ##              over its head), a pistol out in the other, a pool half as big again as
@@ -86,9 +86,9 @@ func _plan() -> void:
 				return
 			game.player.in_coffin = true   # (unseen throughout)
 			var ts := _torches()
-			check(ts.size() == 1, "%d torches, not the toll's one" % ts.size())
-			check(ts.size() == 1 and ts[0]["man"].global_position.distance_to(Iso.to_screen(Vector2(29.0, 36.4))) < 30.0,
-				"the torch not at the toll")
+			check(ts.size() == 1, "%d torches, not the ore shed's one" % ts.size())
+			check(ts.size() == 1 and ts[0]["man"].global_position.distance_to(Iso.to_screen(Vector2(12.6, 27.0))) < 30.0,
+				"the torch not at the ore shed")
 			check(night.lights.filter(func(l): return l["kind"] == "carried" and not l["torch"] \
 				and l["man"].global_position.x < Iso.to_screen(Vector2(47.0, 38.5)).x + 60.0).size() >= 1,
 				"no lantern on the bridge's rounds")

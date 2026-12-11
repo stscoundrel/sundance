@@ -73,13 +73,16 @@ func _process(delta: float) -> bool:
 ## A man of the company's at his ease, in the band's reach or out of it (and, out of
 ## it, at least `away` px clear of its edge), not yet used.
 func _a_man(in_reach: bool, away := 0.0, not_him: Array = []) -> Enemy:
+	var best: Enemy = null   # (out of reach: the nearest, so a shot at the reach's edge is in his earshot)
 	for e: Enemy in game.enemies:
 		if not e.alive or e.indoors or e in not_him or e.st == Enemy.St.COMBAT or e.puzzle_t != INF:
 			continue
 		var d := e.global_position.distance_to(band.spot)
-		if in_reach and d < band.reach - 20.0 or not in_reach and d > band.reach + away:
+		if in_reach and d < band.reach - 20.0:
 			return e
-	return null
+		if not in_reach and d > band.reach + away and (best == null or d < best.global_position.distance_to(band.spot)):
+			best = e
+	return best
 
 
 ## Where to hear a shot from: `d` px off `at`, on the side that keeps it in the band's
@@ -133,7 +136,7 @@ func _plan() -> void:
 		[0.0, func():
 			check(man.st != Enemy.St.COMBAT, "went to the fight, not to look")
 			step = "carries"
-			var out := _a_man(false, 20.0, [man])
+			var out := _a_man(false, 80.0, [man])   # (past WAKE_NEAR of the shot at the reach's edge)
 			check(out != null, "nobody out of the band's reach")
 			if out == null:
 				return
