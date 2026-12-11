@@ -1,5 +1,5 @@
 shader_type canvas_item;
-render_mode blend_mul, unshaded;
+render_mode unshaded;
 
 // The night over the town (Night): everything in the world under it is multiplied
 // by the moonlight, a cold blue, except where a lantern, a torch, a fire or a muzzle
@@ -14,6 +14,12 @@ render_mode blend_mul, unshaded;
 // dawn comes up the blue goes grey-pink and then to nothing at all. A lantern's pool
 // is even, falling off only toward its edge; a torch's is white-hot round the flame
 // and thins out into a long weak tail (shapes[i] 1: see Night.falloff).
+//
+// It's worked out once for each of the art's pixels, into a picture the size of the
+// view (Night's light map: a SubViewport of world pixels, `origin` its corner in the
+// town), and the night over the town (night_show.gdshader) multiplies that in: a
+// world pixel is three screen pixels across or more, and the light's the same all
+// over it, so working it out for each screen pixel was the same sum many times.
 
 const int MAX_LIGHTS = 48;
 const float STEPS = 4.0;
@@ -31,11 +37,12 @@ uniform bool occ_on = false;
 uniform vec2 occ_origin = vec2(0.0);
 uniform float occ_scale = 0.5;
 uniform vec2 occ_size = vec2(1.0);
+uniform vec2 origin = vec2(0.0);   // the light map's corner in the town (world px, whole)
 
 varying vec2 wpos;
 
 void vertex() {
-	wpos = VERTEX;   // (drawn at the world's origin: its vertices are where they are in the town)
+	wpos = VERTEX + origin;   // (a pixel of the light map is a pixel of the town)
 }
 
 // An ordered dither, 4x4: where the steps of a pool break up into each other.

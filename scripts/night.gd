@@ -36,8 +36,10 @@ extends Node2D
 ## stranger is gone. Without one, the night lasts.
 ##
 ## It draws itself: one rectangle over the view, multiplied into everything in the
-## town beneath it (shaders/night.gdshader), the lights given to it as a short list
-## of points, so it costs the same on the web as anywhere. The pools come in a few
+## town beneath it (shaders/night_show.gdshader), its colour worked out once for each
+## of the art's pixels into a light map the size of the view (a SubViewport,
+## shaders/night.gdshader), from the lights given to it as a short list of points, so
+## it costs the same on the web as anywhere, and the same however big the window. The pools come in a few
 ## hard steps, dithered on the art's own pixels, not a smooth glow. And it knows
 ## where the buildings stand (a map of them made once, from their sprites): a lamp
 ## behind a building lights the ground round it, never the building between it and
@@ -46,6 +48,7 @@ extends Node2D
 
 static var rng := RandomNumberGenerator.new()   # (what a man says when he finds a light out)
 const SHADER := preload("res://shaders/night.gdshader")
+const SHOW := preload("res://shaders/night_show.gdshader")
 const Z := 35               # over the town and everyone in it; under the ghosts (40) and the snow (60)
 const MAX_LIGHTS := 48      # (the shader's)
 const WARM := Color(1.0, 0.78, 0.5)
@@ -82,7 +85,10 @@ var game: Node
 var dawn := Vector2.INF     # when it starts coming up, and how long it takes (game s)
 var lights: Array[Dictionary] = []
 var douse_t := 0.0
-var _mat: ShaderMaterial
+var _mat: ShaderMaterial   # the light map's: the lights, the buildings' map, the dark
+var _show: ShaderMaterial  # the night's over the town: the light map, multiplied in
+var _map: SubViewport      # the light map, a world pixel to its pixel
+var _paint: ColorRect      # (filling it, through _mat)
 var occ_origin := Vector2.ZERO   # the buildings' map: where its corner is in the town
 
 func setup(g: Node, cfg: Dictionary) -> void:
@@ -93,7 +99,20 @@ func setup(g: Node, cfg: Dictionary) -> void:
 	z_as_relative = false
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
-	material = _mat
+	_map = SubViewport.new()
+	_map.disable_3d = true
+	_map.transparent_bg = false
+	_map.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_map.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_map.size = Vector2i(8, 8)
+	_paint = ColorRect.new()
+	_paint.material = _mat
+	_map.add_child(_paint)
+	add_child(_map)
+	_show = ShaderMaterial.new()
+	_show.shader = SHOW
+	_show.set_shader_parameter("lightmap", _map.get_texture())
+	material = _show
 	_map_buildings()
 	for item in game.fragile:
 		if item["kind"] == "lantern":
@@ -373,8 +392,10 @@ func _drop(l: Dictionary) -> void:
 func _process(_delta: float) -> void:
 	var dk := dark_now()
 	visible = dk > 0.0
+	_map.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	if not visible:
 		return
+	_fit_map()
 	var view: Rect2 = game.view_rect(140.0)
 	var packed: Array[Vector4] = []
 	var tints: Array[Vector3] = []
@@ -437,6 +458,20 @@ func _to_draw(view: Rect2) -> Array:
 
 func _draw() -> void:
 	draw_rect(game.view_rect(8.0), Color.WHITE)
+
+
+## The light map over what's drawn this frame (the rectangle _draw puts over the view):
+## its corner on a whole world pixel, so each of its pixels is one of the town's.
+func _fit_map() -> void:
+	var r: Rect2 = game.view_rect(8.0)
+	var corner := r.position.floor()
+	var size := Vector2i((r.end - corner).ceil()) + Vector2i.ONE
+	if _map.size != size:
+		_map.size = size
+		_paint.size = Vector2(size)
+	_mat.set_shader_parameter("origin", corner)
+	_show.set_shader_parameter("origin", corner)
+	_show.set_shader_parameter("size", Vector2(size))
 
 
 ## Where the buildings stand, as the eye sees them: every pixel of a building's sprite
