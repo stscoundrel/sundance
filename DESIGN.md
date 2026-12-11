@@ -1655,9 +1655,17 @@ carried, which you collect by walking over them.
     view), so it costs the same in a browser. With more than that on the screen (a
     party turned out, its torches all about the yard's lanterns), the short lights
     and the torches go first and then the nearest the stranger: it's the far lanterns
-    at the edge of the view that go unlit on the screen, never in the game. In the game a lamp's light doesn't
-    carry through a wall (a line of sight from it); on the screen its pool still
-    reaches round a corner onto the ground (only buildings are kept dark).
+    at the edge of the view that go unlit on the screen, never in the game. The pools
+    are worked out once for each of the art's pixels, into a light map the size of
+    the view (`Night._map`, a SubViewport a world pixel to its pixel, through
+    `shaders/night.gdshader`), and the rectangle over the town only looks its colour
+    up there and multiplies it in (`shaders/night_show.gdshader`): a world pixel is
+    three or more screen pixels across, so going through every light for every
+    screen pixel did the same sum nine times or more (a full screen's thirty-odd
+    times), 3-5 ms a frame at the party and more with its torches out. In the game
+    a lamp's light doesn't carry through a wall (a line of sight from it); on the
+    screen its pool still reaches round a corner onto the ground (only buildings are
+    kept dark).
     How well lit a spot is (`Night.lamplight`) is asked at every look a man or a
     guest takes, twice (the spot looked at, and his own, for the dazzle), and a party
     has thirty-odd lanterns: so a look past what he'd see by day never asks, a pool
