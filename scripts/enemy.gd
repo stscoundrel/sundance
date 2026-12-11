@@ -321,6 +321,8 @@ static var rollingblock_rng := RandomNumberGenerator.new()
 # closing in; and it's long to load, so he's apt to go to the revolver once it's
 # empty. Its own dice.
 const REVOLVING_STYLE := {"range": [40, 150], "draw_sidearm": 0.6, "fires_on_move": true}
+# A man with a torch in one hand (Night) fights with his pistol in the other, close.
+const TORCH_STYLE := {"range": [40, 140], "fires_on_move": true}
 static var revolving_rng := RandomNumberGenerator.new()
 const FINISH_NEAR := 34.0    # px: as close as a man walking up to finish the stranger comes
 const GASP_LINES := ["You first, gringo...", "¡Hasta el infierno!", "Not... alone...", "¡Muere, cabrón!",
@@ -4235,6 +4237,25 @@ const RELOAD_LINES := ["¡Recargando!", "Reloading!", "Cover me, I'm loading!"]
 func on_reload() -> void:
 	if randf() < 0.6 and shout_t <= 0.0:
 		_say(_line("reload", RELOAD_LINES))
+
+
+## A torch up in his left hand (Night.carry_torch): his pistol out in the other, his
+## long gun slung for the night, and he fights at a pistol's range. False if he's no
+## pistol on him or was never baked holding one: then he carries it as he would a
+## lantern, and drops it when he goes for his gun.
+func take_torch() -> bool:
+	var pistols := loadout.filter(func(gun): return gun in PISTOLS)
+	if pistols.is_empty() or not has_anim("upper/torch/aim"):
+		return false
+	loadout = [pistols[0]]
+	if weapon.kind != pistols[0]:
+		weapon = Weapon.new(pistols[0], self)
+		weapon.reserve = 999
+	stats["keep"] = _v2(TORCH_STYLE["range"]) * game.haze.x
+	tdata["fires_on_move"] = TORCH_STYLE["fires_on_move"]
+	anim_gun = "torch"
+	_hands_empty = false
+	return true
 
 
 ## The long gun is empty and there's no time: he throws it down and draws.

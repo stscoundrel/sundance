@@ -117,8 +117,11 @@ def template_guns():
         # patrol's, unless the night or his placement says otherwise: see Night)
         if "night" in lv:
             for e in mp["enemies"]:
-                if e.get("lantern", lv["night"].get("patrol_lanterns", True) and len(e.get("patrol", [])) > 1):
-                    need(_DATA["types"][e["kind"]]["template"], "lantern")
+                t = _DATA["types"][e["kind"]]
+                if e.get("torch") or t.get("torches"):   # (a torch up in his left hand, his pistol in the right)
+                    need(t["template"], "torch")
+                if not e.get("torch") and e.get("lantern", lv["night"].get("patrol_lanterns", True) and len(e.get("patrol", [])) > 1):
+                    need(t["template"], "lantern")
         # a town where they've left their long guns with the horses ("arms": the
         # funeral): a man with no pistol of his own has a Navy on him (Enemy._pick_loadout)
         if mp.get("arms"):
@@ -148,7 +151,7 @@ GUN_LEN = {"colts": 0.31, "m1895": 1.0, "remington": 1.3, "colt": 0.31, "buntlin
 MUZZLE_LOADERS = ("springfield", "escopeta")   # loaded standing, the butt on the ground, with the ramrod
 # Loadouts drawn with another gun's model: a pair of Colts is two Colts, the second
 # in the left hand (pose key "gun2").
-GUN_ART = {"colts": "colt", "smith": "rifle", "rifles": "rifle", "banner": "navy"}   # the gunsmith looks over a rifle; so do the carriers
+GUN_ART = {"colts": "colt", "smith": "rifle", "rifles": "rifle", "banner": "navy", "torch": "colt"}   # the gunsmith looks over a rifle; so do the carriers
 
 
 class Look:
@@ -980,6 +983,29 @@ def _lantern(hand):
     return m, mid
 
 
+TORCH_WOOD = (92, 66, 40)
+TORCH_PITCH = (40, 30, 22)
+TORCH_FLAME = ((255, 244, 190), (255, 186, 80), (240, 112, 36))   # the heart of it, the body, the tips
+
+
+def _torch(hand):
+    """A pitch torch held up in the left fist: a stave, its head wrapped in pitch-soaked
+    rag, glowing where it burns. The flame itself is drawn live in the game over the
+    point returned (Night's Flame: a baked one can't leap and gutter). Returns (model,
+    where the flame stands)."""
+    h = np.array(hand, float)
+    k = 1.35   # (bigger than life, as the guns and the lantern are)
+    m = Cloud()
+    lean = np.array([0.03, 0.05, 1.0])
+    lean /= np.linalg.norm(lean)
+    butt, head = h - lean * 0.09 * k, h + lean * 0.26 * k
+    m += beam(butt, head, 0.016, TORCH_WOOD)                                              # the stave
+    m += ellipsoid(head + lean * 0.02 * k, (0.032 * k, 0.032 * k, 0.05 * k), TORCH_PITCH)  # the rag
+    base = head + lean * 0.05 * k
+    m += ellipsoid(base, (0.034 * k, 0.034 * k, 0.03 * k), TORCH_FLAME[1])                # its glowing crown
+    return m, base + [0, 0, 0.02 * k]
+
+
 def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
     """Belt and up: torso, coat body and cape, arms, head, hat and gun, posed by `up`
     (hip-relative) and placed with the hip at height H. Returns (cloud, muzzle point);
@@ -1268,6 +1294,10 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
 
     if weapon == "banner":
         m += _colours()
+    flame_at = None
+    if weapon == "torch":
+        tm, flame_at = _torch(up["hL"])
+        m += tm
     lamp_at = None
     if weapon == "lantern":
         lm, lamp_at = _lantern(up["hL"])
@@ -1296,6 +1326,8 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
         muzzle = R @ muzzle + [0, 0, H]
     if extra is not None and muzzle2 is not None:
         extra["muzzle2"] = R @ muzzle2 + [0, 0, H]
+    if extra is not None and flame_at is not None:
+        extra["flame"] = R @ flame_at + [0, 0, H]
     return m, muzzle
 
 
@@ -1351,6 +1383,16 @@ def _key_poses(w):
                           hL=V(0.3, -0.08, 0.56), mg=True, gun=None)
         k["pick_b"] = P(k["carry"], lean=0.25)
         return k   # a full-length single shot, held and loaded like the Sharps
+    if w == "torch":
+        # a torch held up in the left hand, out from the shoulder and over his hat, his
+        # Colt in the right: he fights and loads one-handed, the torch kept up (Night).
+        # Struck, cowering, pointing, it goes where his hand goes.
+        k = _key_poses("colt")
+        up_ = dict(eL=V(0.06, 0.32, 0.44), hL=V(0.13, 0.31, 0.68))
+        for name in list(k):
+            if k[name].get("hL") is not None and not name.startswith(("hit_", "cower", "fan", "point", "flinch")):
+                k[name] = P(k[name], **up_)
+        return k
     if w == "banner":
         # the colours: the staff in the crook of the left arm, the left hand on it while
         # he shoots (one-handed, a Navy), off it only to load
@@ -2005,7 +2047,7 @@ def upper_anims(w):
     add("aim", [k["aim"]], 1, True)
     if w not in NO_GUN:
         add("fire", [k["kick"], lerp_pose(k["kick"], k["aim"], 0.4), k["aim"]], 12)
-    if w in ("unarmed",) or w not in NO_GUN:   # (a girl at a party, or a man with his gun low)
+    if w in ("unarmed",) or w not in NO_GUN and w != "torch":   # (a girl at a party, or a man with his gun low)
         a_, b_ = k["dance_a"], k["dance_b"]
         add("dance", [a_, lerp_pose(a_, b_, 0.5), b_, lerp_pose(b_, a_, 0.5)], 1.7, True)
     if w == "unarmed":
@@ -2151,9 +2193,10 @@ def upper_anims(w):
         add("reload_eject", [k["eject_a"], k["eject_b"]], 8)
         add("reload_insert", [k["insert_a"], k["insert_b"], k["eject_b"], k["insert_b"]], 2.6, True)
         add("reload_close", _frames([k["load"], k["aim"]], 2), 6)
-    elif w == "colt":
+    elif w in ("colt", "torch"):   # (with a torch in the other hand, no fanning)
         add("cock", [k["cock"], k["aim"]], 7)
-        add("fan", [k["fan_a"], k["fan_b"]], 12, True)
+        if w == "colt":
+            add("fan", [k["fan_a"], k["fan_b"]], 12, True)
         add("reload_open", _frames([k["aim"], k["load"]], 2), 6)
         add("reload_eject", [k["eject_a"], k["eject_b"]], 8, events={1: "brass"})
         add("reload_insert", [k["insert_a"], k["insert_b"]], 5.5, True)
@@ -2196,7 +2239,7 @@ def upper_anims(w):
         kick = P(sky, hR=V(0.06, -0.2, 1.06), gun=G((0.02, -0.2, 1.02), (-0.15, 0.0, 1.0)))
         add("salute", [lerp_pose(k["aim"], sky, 0.5), sky, sky, kick, kick, sky, sky, lerp_pose(sky, k["aim"], 0.5)], 6)
     add("stab", [k["stab_a"], k["stab_b"], k["stab_b"], lerp_pose(k["stab_b"], k["aim"], 0.5)], 12)
-    if w not in NO_GUN:
+    if w not in NO_GUN and w != "torch":   # (a torch-bearer's on watch: no smoke, no drink, no dynamite)
         add("bandage", [k["band_a"], k["band_a"], lerp_pose(k["band_a"], k["band_b"], 0.5), k["band_b"], k["band_b"],
                         lerp_pose(k["band_b"], k["band_a"], 0.5)], 4, True)
         add("haul", [k["haul"]], 1, True)
@@ -2467,10 +2510,10 @@ def bake_job(job):
         bodies = death_anims(look)[name]
         info = {"fps": DEATH_FPS[name], "loop": False}
         models = [(b, None) for b in bodies]
-    dirs, muzzles, muzzles2 = [], [], []
+    dirs, muzzles, muzzles2, flames = [], [], [], []
     for d in range(8):
         R = rot_z(yaw_for_dir(d))
-        frames, mz, mz2 = [], [], []
+        frames, mz, mz2, fl = [], [], [], []
         for i, (cloud, extra) in enumerate(models):
             c = cloud.copy().transform(R)
             ground = shadow_extra = None
@@ -2484,15 +2527,20 @@ def bake_job(job):
             if layer == "upper":
                 m2 = extras[i].get("muzzle2")
                 mz2.append(_project(R @ m2) if m2 is not None else None)
+                f = extras[i].get("flame")
+                fl.append(_project(R @ f) if f is not None else None)
         dirs.append(frames)
         muzzles.append(mz)
         muzzles2.append(mz2)
+        flames.append(fl)
     if layer == "gasp":
         info["muzzle"] = muzzles
     if layer == "upper":
         info["muzzle"] = muzzles
         if any(m is not None for mz in muzzles2 for m in mz):
             info["muzzle2"] = muzzles2
+        if any(f is not None for fl in flames for f in fl):
+            info["flame"] = flames   # (a torch's: where the game draws its flame)
     key = {"upper": f"upper/{weapon}/{name}", "gasp": f"full/{weapon}/{name}"}.get(layer, f"{layer}/{name}")
     return template, key, info, dirs
 

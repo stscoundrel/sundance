@@ -18,6 +18,14 @@ extends Node2D
 ## a lantern by hand (E held beside it: silent, but he stands in its light while he
 ## does it); a man who sees a light gone out goes to light it again.
 ##
+## Torches (a placement's "torch"; a type's "torches" may take one up): a bigger pool
+## than a lantern's, flickering hard, held up in a man's left hand with his pistol in
+## the other, so a torch-bearer keeps his light through a fight (a lantern's dropped
+## when the shooting starts). There's no glass to shoot out: only killing the man
+## puts it down, and dropped it burns on in the dirt a while (TORCH_BURN) before it
+## gutters out. The stranger can stamp out a dropped one as he puts out a lantern.
+## Nobody goes to light a torch again.
+##
 ## The dawn (the night's "dawn": [when, how long], game seconds): the moon's blue goes
 ## grey and pink and then the sun's up, and with it everything the night gave the
 ## stranger is gone. Without one, the night lasts.
@@ -41,6 +49,9 @@ const FLASH_COL := Color(1.0, 0.9, 0.7)
 const PORCH := 72.0         # px across the ground a porch lantern lights
 const CARRIED := 62.0       # and a lantern in a man's hand
 const DROPPED := 48.0       # and one lying in the dirt
+const TORCH := 95.0         # a torch held up (half as far again as a lantern)
+const TORCH_DROPPED := 70.0 # and one burning in the dirt
+const TORCH_BURN := 45.0    # s a dropped torch burns on before it gutters out
 const CAMPFIRE := 90.0      # a full campfire (less as it burns down)
 const LIT := 0.5            # light this strong, and a man's seen as far as by day
 const DIM := 0.1            # and under this he's in the dark
@@ -55,7 +66,7 @@ const OCC_SCALE := 0.5      # the buildings' map: its pixels to a world pixel
 # How high each kind of light hangs, px up from its spot on the ground (a world px a
 # 1/15.7 m): the light reaches up that far too, so the post or the porch it hangs from,
 # and the lantern, are lit by it and don't stand black in their own pool (a look only).
-const HANGS := {"porch": 42.0, "carried": 22.0, "dropped": 4.0, "fire": 20.0}
+const HANGS := {"porch": 42.0, "carried": 22.0, "dropped": 4.0, "fire": 20.0, "torch": 34.0}
 # The short lights: [radius, strength, seconds].
 const FLASHES := {"shot": [80.0, 1.0, 0.09], "blast": [280.0, 1.0, 0.45], "match": [26.0, 0.7, 1.4]}
 
@@ -83,13 +94,15 @@ func setup(g: Node, cfg: Dictionary) -> void:
 		_add({"kind": "fire", "at": f.global_position, "r": CAMPFIRE * f.size, "fire": f, "tint": FIRE})
 	var patrols: bool = cfg.get("patrol_lanterns", true)
 	for e in game.enemies:
-		if e.tdata.get("lantern", patrols and e.patrol.size() > 1):
+		if e.tdata.get("torch", false):
+			carry_torch(e)
+		elif e.tdata.get("lantern", patrols and e.patrol.size() > 1):
 			carry(e)
 
 
 func _add(l: Dictionary) -> Dictionary:
 	var d := {"kind": "", "at": Vector2.ZERO, "r": 60.0, "k": 1.0, "tint": WARM, "out": false, "broken": false,
-		"until": INF, "relighter": null, "lamp": null}
+		"until": INF, "relighter": null, "lamp": null, "torch": false}
 	d.merge(l, true)
 	lights.append(d)
 	return d
@@ -107,8 +120,25 @@ func carry(e: Enemy) -> Dictionary:
 	return l
 
 
+## A torch up in this man's left hand, his pistol in the other (Enemy.take_torch); a
+## man with no pistol, or a body never baked holding one, carries a drawn one and
+## lets it drop when he goes for his gun, as he would a lantern.
+func carry_torch(e: Enemy) -> Dictionary:
+	var l := _add({"kind": "carried", "torch": true, "man": e, "r": TORCH, "tint": FIRE})
+	e.lamp = l
+	if e.take_torch():
+		var f := Flame.new()   # (the flame on the baked torch's head, alive)
+		f.man = e
+		e.add_child(f)
+		l["flame"] = f
+	else:
+		_lamp_for(l, e)
+	return l
+
+
 func _lamp_for(l: Dictionary, parent: Node) -> Lamp:
 	var lamp := Lamp.new()
+	lamp.night = self
 	lamp.light = l
 	parent.add_child(lamp)
 	l["lamp"] = lamp
@@ -157,13 +187,23 @@ func lamplight(pos: Vector2) -> float:
 		var d := (rel * Vector2(1.0, 2.0)).length()
 		if d >= r or not is_on(l):
 			continue
-		var k := (1.0 - smoothstep(r * 0.3, r, d)) * strength(l)
+		var k := minf(falloff(l["torch"], d / r), 1.0) * strength(l)
 		if k <= m:
 			continue   # (no brighter than one already found: no need to look for a wall)
 		if rel.length_squared() > 16.0 and not game.line_of_sight(p, pos, false):
 			continue   # (a wall between)
 		m = k
 	return m
+
+
+## How strong a light is at `t` of the way out to the edge of its pool (the shader's
+## curve): a lantern or a fire lights evenly, falling off only toward the edge; a
+## torch is white-hot round the flame (over 1: the shader's glare) and thins out to a
+## weak tail, where a man's only half seen.
+static func falloff(torch: bool, t: float) -> float:
+	if torch:
+		return maxf(1.3 * (1.0 - smoothstep(0.05, 0.5, t)), 0.3 * (1.0 - smoothstep(0.35, 1.0, t)))
+	return 1.0 - smoothstep(0.3, 1.0, t)
 
 
 ## How well lit this spot is, the daylight counted: 0 the dark .. 1 as by day.
@@ -225,7 +265,7 @@ func dousing(from: Vector2, delta: float) -> bool:
 ## see to yet; or none.
 func out_light_seen_by(e: Enemy) -> Dictionary:
 	for l in lights:
-		if not l["out"] or l["broken"] or l["relighter"] != null:
+		if not l["out"] or l["broken"] or l["relighter"] != null or l["torch"]:
 			continue
 		var p := where(l)
 		var to := p - e.global_position
@@ -253,7 +293,7 @@ func _physics_process(_delta: float) -> void:
 			lights.remove_at(i)
 		elif l["kind"] == "carried":
 			var e: Enemy = l["man"]
-			if not e.alive or e.st == Enemy.St.COMBAT:
+			if not e.alive or e.st == Enemy.St.COMBAT and e.anim_gun != "torch":
 				_drop(l)
 		var by = l["relighter"]
 		if by != null and (not is_instance_valid(by) or not by.alive or by.st != Enemy.St.ERRAND or by.errand != "relight"):
@@ -267,7 +307,15 @@ func _drop(l: Dictionary) -> void:
 	l["kind"] = "dropped"
 	l["at"] = e.global_position + e.facing * 6.0 + Vector2(0, 2)
 	l["r"] = DROPPED
+	if l["torch"]:   # (burning on in the dirt a while)
+		l["r"] = TORCH_DROPPED
+		l["until"] = game.clock + TORCH_BURN
+		if e.anim_gun == "torch":
+			e.anim_gun = ""
 	e.lamp = {}
+	if is_instance_valid(l.get("flame")):
+		l["flame"].queue_free()   # (it's in the dirt now: the Lamp draws it there)
+	l.erase("flame")
 	if e.anim_gun == "lantern":
 		e.anim_gun = ""   # (his hand free for his gun)
 		e._hands_empty = false
@@ -290,6 +338,7 @@ func _process(_delta: float) -> void:
 	var packed: Array[Vector4] = []
 	var tints: Array[Vector3] = []
 	var heights := PackedFloat32Array()
+	var shapes := PackedFloat32Array()
 	var t := Time.get_ticks_msec() / 1000.0   # (only the flicker: a look)
 	for l in lights:
 		if packed.size() >= MAX_LIGHTS or not is_on(l):
@@ -298,18 +347,26 @@ func _process(_delta: float) -> void:
 		if not view.grow(l["r"]).has_point(p):
 			continue
 		var k := strength(l)
-		if l["kind"] in ["fire", "carried", "dropped"]:
+		var r: float = l["r"]
+		if l["torch"]:   # (a flame in the open air: it leaps and sinks)
+			var w := sin(t * 11.0 + p.x * 0.1) * sin(t * 6.7 + p.y) + 0.4 * sin(t * 23.0 + p.y * 0.3)
+			k *= 0.84 + 0.12 * w
+			r *= 1.0 + 0.05 * w
+		elif l["kind"] in ["fire", "carried", "dropped"]:
 			k *= 0.93 + 0.07 * sin(t * 9.0 + p.x * 0.1) * sin(t * 5.3 + p.y)
-		packed.append(Vector4(p.x, p.y, l["r"], k))
+		packed.append(Vector4(p.x, p.y, r, k))
 		var c: Color = l["tint"]
 		tints.append(Vector3(c.r, c.g, c.b))
-		heights.append(HANGS.get(l["kind"], 0.0))
+		heights.append(HANGS.get("torch" if l["torch"] and l["kind"] == "carried" else l["kind"], 0.0))
+		shapes.append(1.0 if l["torch"] else 0.0)
 	var n := packed.size()
 	packed.resize(MAX_LIGHTS)   # (the shader's arrays are of a size: the rest go unread)
 	tints.resize(MAX_LIGHTS)
 	heights.resize(MAX_LIGHTS)
+	shapes.resize(MAX_LIGHTS)
 	_mat.set_shader_parameter("lights", packed)
 	_mat.set_shader_parameter("heights", heights)
+	_mat.set_shader_parameter("shapes", shapes)
 	_mat.set_shader_parameter("tints", tints)
 	_mat.set_shader_parameter("count", n)
 	_mat.set_shader_parameter("dark", dk)
@@ -372,18 +429,22 @@ func _rect_of(spr: Sprite2D) -> Rect2:
 ## while it burns.
 class Lamp extends Node2D:
 	var light: Dictionary
+	var night: Night
 
 	func _process(_delta: float) -> void:
 		if light["kind"] == "carried":
 			var e: Enemy = light["man"]
 			var side := 1.0 if e.facing.x >= 0.0 else -1.0
-			position = Vector2(5.0 * side, -11.0) + e.facing * 2.0
+			position = Vector2(5.0 * side, -18.0 if light["torch"] else -11.0) + e.facing * 2.0
 			z_index = -1 if e.facing.y < -0.3 else 0   # (behind him, walking away)
 		queue_redraw()
 
 	func _draw() -> void:
 		var lying: bool = light["kind"] == "dropped"
-		var on: bool = not light["out"] and not light["broken"]
+		var on: bool = night.is_on(light) if night else not light["out"] and not light["broken"]
+		if light["torch"]:
+			_draw_torch(lying, on)
+			return
 		var glow := Color(1.0, 0.86, 0.52) if on else Color(0.22, 0.2, 0.18)
 		if lying:   # on its side in the dirt
 			draw_rect(Rect2(-3.5, -3.0, 7.0, 4.0), Color(0.16, 0.13, 0.1))
@@ -394,3 +455,65 @@ class Lamp extends Node2D:
 		draw_rect(Rect2(-1.4, -3.2, 2.8, 4.2), glow)
 		if on:
 			draw_circle(Vector2(0, -1.2), 3.0, Color(1.0, 0.8, 0.45, 0.25))
+
+	## A torch: a stave, its head black with pitch, and while it burns a flame off it
+	## (up from a man's hand, or licking along it in the dirt).
+	func _draw_torch(lying: bool, on: bool) -> void:
+		var wood := Color(0.36, 0.26, 0.16)
+		var head := Color(0.16, 0.12, 0.09)
+		var t := Time.get_ticks_msec() / 1000.0   # (the flicker: a look)
+		if lying:
+			draw_line(Vector2(-5.0, 1.0), Vector2(3.0, -1.0), wood, 1.6)
+			draw_circle(Vector2(4.0, -1.2), 1.6, head)
+			if on:
+				Flame.flame(self, Vector2(4.2, -1.0), 9.0, t, position.x, 0.5)   # (licking along it, low)
+			return
+		draw_line(Vector2(0, 3.0), Vector2(0, -6.0), wood, 1.6)
+		draw_circle(Vector2(0, -6.5), 1.6, head)
+		if on:
+			Flame.flame(self, Vector2(0, -7.0), Flame.SIZE, t, position.x)
+
+
+## A torch's flame, drawn live over the head of the torch baked in his hand (the
+## frame's "flame" point: see tools/chars.py): tongues of red, orange and yellow that
+## leap, sway and sink, and now and then a spark going up. A look only, on the wall
+## clock.
+class Flame extends Node2D:
+	const SIZE := 12.0   # px tall at its tallest: a big flame, for the pool it throws
+	var man: Enemy
+
+	func _ready() -> void:
+		z_index = 1   # (over his sprites: it's up above his hat)
+
+	func _process(_delta: float) -> void:
+		var at := man.flame_offset()
+		visible = at != Vector2.INF
+		if visible:
+			position = at
+		queue_redraw()
+
+	func _draw() -> void:
+		flame(self, Vector2.ZERO, SIZE, Time.get_ticks_msec() / 1000.0, float(man.get_instance_id() % 97))
+
+	## A flame standing up from `at`, `size` px tall at its tallest; `low` squats it
+	## (a torch lying in the dirt). `seed` keeps two flames from leaping in step.
+	static func flame(ci: CanvasItem, at: Vector2, size: float, t: float, seed: float, low := 1.0) -> void:
+		var layers := [[Color(0.9, 0.25, 0.06, 0.75), 1.0], [Color(1.0, 0.55, 0.14, 0.9), 0.72],
+			[Color(1.0, 0.86, 0.42), 0.46], [Color(1.0, 0.98, 0.84), 0.22]]
+		for i in layers.size():
+			var c: Color = layers[i][0]
+			var k: float = layers[i][1]
+			var ph := seed + i * 1.7
+			var h := size * k * low * (0.8 + 0.2 * sin(t * 13.0 + ph) + 0.1 * sin(t * 29.0 + ph * 2.0))
+			var w := size * 0.36 * k * (0.9 + 0.1 * sin(t * 17.0 + ph))
+			var sway := size * 0.22 * k * sin(t * 7.0 + ph) + size * 0.08 * sin(t * 19.0 + ph)
+			var pts := PackedVector2Array([
+				at + Vector2(-w, 0.0), at + Vector2(-w * 0.95, -h * 0.3), at + Vector2(-w * 0.55 + sway * 0.4, -h * 0.68),
+				at + Vector2(sway, -h), at + Vector2(w * 0.5 + sway * 0.5, -h * 0.66), at + Vector2(w * 0.95, -h * 0.3),
+				at + Vector2(w, 0.0), at + Vector2(0.0, w * 0.55)])
+			ci.draw_colored_polygon(pts, c)
+		for j in 2:   # (sparks off it, going up and out)
+			var p := fposmod(t * 1.3 + seed * 0.37 + j * 0.5, 1.0)
+			var drift := sin(seed + j * 3.1 + floorf(t * 1.3 + seed * 0.37 + j * 0.5) * 2.3) * size * 0.5
+			ci.draw_rect(Rect2(at + Vector2(drift * p, -size * low * (1.0 + 1.6 * p)), Vector2(1, 1)),
+				Color(1.0, 0.8, 0.4, 1.0 - p))

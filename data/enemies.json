@@ -1,5 +1,5 @@
 {
-  "_doc": "Bandit types (and, under 'civilians', the townsfolk). 'templates' are body shapes, baked once each. 'types' combine a template with palettes, a loadout and behaviour knobs; town.json places them and may override any type field per bandit. 'dynamite': sticks he carries (thrown at a place the stranger keeps killing from); 'fumble': chance he throws it short or drops it at his feet; 'bandages': how many he can patch himself up with when wounded; 'patch': how likely he is to break off and do it (scaled by his fear); 'gasp': how likely, downed with a pistol to hand and the stranger in sight, he props himself up for a last shot or three (less if he can hope a comrade will come for him). 'finish': how likely, the stranger down and in his sight, he walks up to finish him. 'rabble': how given he is, in a crowd of his own round the stranger, to stand there wasting it (a round at the sky, bawling the others on). Palette slots are listed in 'slots'; any slot left out keeps a neutral grey.",
+  "_doc": "Bandit types (and, under 'civilians', the townsfolk). 'templates' are body shapes, baked once each. 'types' combine a template with palettes, a loadout and behaviour knobs; town.json places them and may override any type field per bandit. 'dynamite': sticks he carries (thrown at a place the stranger keeps killing from); 'fumble': chance he throws it short or drops it at his feet; 'bandages': how many he can patch himself up with when wounded; 'patch': how likely he is to break off and do it (scaled by his fear); 'gasp': how likely, downed with a pistol to hand and the stranger in sight, he props himself up for a last shot or three (less if he can hope a comrade will come for him). 'torches': after dark he may carry a torch (baked holding one, up in his left hand: see scripts/night.gd), fighting with his pistol in the other; a placement's 'torch' gives him one from the start. 'finish': how likely, the stranger down and in his sight, he walks up to finish him. 'rabble': how given he is, in a crowd of his own round the stranger, to stand there wasting it (a round at the sky, bawling the others on). Palette slots are listed in 'slots'; any slot left out keeps a neutral grey.",
 
   "slots": ["coat", "shirt", "vest", "trousers", "boots", "hat", "band", "accent", "skin", "hair",
             "poncho_a", "poncho_b", "poncho_c", "dress"],
@@ -566,7 +566,7 @@
     },
     "guard": {
       "_doc": "Puente de Plata's company guard: the rank and file, a tin badge on a grey duster. The sober ones watch the bridge, the rest drink in the yard (a placement's 'drunk').",
-      "tongue": "english", "name": "Company guard", "gasp": 0.45, "finish": 0.3, "rabble": 0.3, "tipple": 0.25,
+      "tongue": "english", "name": "Company guard", "torches": true, "gasp": 0.45, "finish": 0.3, "rabble": 0.3, "tipple": 0.25,
       "template": "company", "dynamite": 1, "loadout": ["rifle", "colt"], "hp": 2, "range": [120, 290],
       "loadouts": [{"guns": ["rifle", "colt"], "weight": 3, "draw_sidearm": 0.5},
                    {"guns": ["spencer82", "colt"], "weight": 1, "range": [30, 100], "fires_on_move": true, "flank": 0.6, "draw_sidearm": 0.8}],
@@ -582,7 +582,7 @@
     },
     "strikebreaker": {
       "_doc": "Hired muscle from across the border, brought in to break the strike: a bowler, his sleeves up, a sawn-off or an old Navy; tough, a poor shot, drunk early.",
-      "tongue": "english", "name": "Strikebreaker", "gasp": 0.45, "finish": 0.6, "rabble": 0.6, "bold": 0.4, "tipple": 0.4,
+      "tongue": "english", "name": "Strikebreaker", "torches": true, "gasp": 0.45, "finish": 0.6, "rabble": 0.6, "bold": 0.4, "tipple": 0.4,
       "template": "strikebreaker", "dynamite": 1, "fumble": 0.2, "bandages": 0, "loadout": ["sawnoff"], "hp": 3,
       "loadouts": [{"guns": ["sawnoff"], "weight": 3},
                    {"guns": ["champion"], "weight": 1, "range": [40, 130]},
@@ -602,7 +602,7 @@
     },
     "foreman": {
       "_doc": "The company's foreman: shirtsleeves and a waistcoat, a lantern, a coach gun; he runs the men as a sargento does.",
-      "tongue": "english", "name": "Foreman", "gasp": 0.55, "finish": 0.4, "tipple": 0.1,
+      "tongue": "english", "name": "Foreman", "torches": true, "gasp": 0.55, "finish": 0.4, "tipple": 0.1,
       "template": "vest", "dynamite": 1, "loadout": ["coach", "colt"], "hp": 3, "rank": 1, "range": [35, 110],
       "cadence": [0.6, 1.1], "aim": 1.1, "reflex": [0.6, 1.4], "nerve": [0.6, 0.9], "cover_call": 0.9, "flank": 0.5,
       "fires_on_move": true, "draw_sidearm": 0.6,
