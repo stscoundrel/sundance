@@ -1358,7 +1358,25 @@
      44.0
     ]
    ],
-   "lantern": false
+   "lantern": false,
+   "crossing": {
+    "after": 1,
+    "every": 3,
+    "points": [
+     [
+      45.6,
+      38.4
+     ],
+     [
+      30.0,
+      38.0
+     ],
+     [
+      45.6,
+      38.4
+     ]
+    ]
+   }
   }
  ],
  "civilians": [

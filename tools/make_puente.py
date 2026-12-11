@@ -196,7 +196,10 @@ ENEMIES = [
     {"kind": "guard", "x": 64.0, "y": 57.6, "facing": E, "drunk": True},
     {"kind": "guard", "x": 67.4, "y": 56.6, "facing": E},                          # by the pole, sober, watching the prisoner
     {"kind": "foreman", "x": 54.2, "y": 42.6, "patrol": [[54.2, 42.6], [72.6, 42.6], [72.6, 60.2], [54.2, 60.2]]},   # round the yard, a lantern
-    {"kind": "detective", "x": 58.0, "y": 41.6, "patrol": [[58.0, 41.6], [47.8, 41.6], [47.8, 44.0]], "lantern": False},   # no light: he sees without
+    # no light: he sees without; and every third time he's by the bridge, he goes over
+    # it to the toll and back (a placement's "crossing")
+    {"kind": "detective", "x": 58.0, "y": 41.6, "patrol": [[58.0, 41.6], [47.8, 41.6], [47.8, 44.0]], "lantern": False,
+     "crossing": {"after": 1, "every": 3, "points": [[45.6, 38.4], [30.0, 38.0], [45.6, 38.4]]}},
 ]
 
 BIG_HOUSE = [70.0, 32.4]   # (its door: where the party's guests and waiters run, and the waiters' pantry)

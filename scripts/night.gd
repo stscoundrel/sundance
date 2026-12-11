@@ -329,7 +329,7 @@ func out_light_seen_by(e: Enemy) -> Dictionary:
 			continue
 		var p := where(l)
 		var to := p - e.global_position
-		if to.length() > e.view_range() * NOTICE or absf(e.facing.angle_to(to)) > e.half_fov():
+		if to.length() > e.view_range() * NOTICE * float(e.tdata.get("keen", 1.0)) or absf(e.facing.angle_to(to)) > e.half_fov():
 			continue
 		if game.line_of_sight(e.global_position, p, false):
 			return l

@@ -614,12 +614,18 @@
       ]
     },
     "detective": {
-      "_doc": "The company's detective, after the Pinkertons: a dark suit, a bowler, a Schofield; sober, never dazzled by the light he stands in ('undazzled'), the eye that notices.",
+      "_doc": "The company's detective, after the Pinkertons: a dark suit, a bowler, a Schofield; sober, never dazzled by the light he stands in ('undazzled'), the eye that notices: he sees a body or a light out half as far again as the others ('keen'), and follows up what's out of place quietly ('follows_up': Turnout).",
       "tongue": "english", "name": "Detective", "gasp": 0.6, "finish": 0.8, "undazzled": true, "sober": true, "turns_out": false,
+      "keen": 1.5, "follows_up": true,
       "template": "detective", "loadout": ["schofield"], "schofield": 1.0, "hp": 2, "rank": 1, "range": [60, 170],
       "cadence": [0.5, 0.9], "aim": 0.75, "reflex": [0.35, 0.8], "nerve": [0.75, 1.0], "cover_call": 0.6, "flank": 0.7,
       "shouts": {"spot": ["I thought as much.", "You're no striker.", "There you are."], "reload": ["One moment."],
-                 "scare": ["Hm."], "flee": ["Another day, then."]},
+                 "scare": ["Hm."], "flee": ["Another day, then."],
+                 "relight": ["Hm. That was lit a minute ago.", "Somebody's been careless.", "Lamps don't put themselves out."],
+                 "follow": ["Now where's the man on this post?", "Hm. Somebody's missing.", "He was here when I came by."],
+                 "found": ["Hm. So that's where he got to.", "Murder. They'll want to know.", "I thought as much."],
+                 "tell": ["Turn them out. There's a dead man out there.", "Murder, out in the dark. Get your men out.", "Turn them out. He's here."],
+                 "nothing": ["Hm. Not far, I'd wager.", "We'll see."]},
       "palettes": [
         {"coat": [36, 36, 40], "vest": [52, 50, 54], "shirt": [212, 208, 198], "accent": [24, 22, 22], "trousers": [44, 42, 46],
          "boots": [24, 20, 18], "hat": [26, 24, 24], "band": [44, 40, 38], "skin": [206, 160, 128], "hair": [60, 46, 34]}

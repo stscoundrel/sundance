@@ -55,6 +55,11 @@ var home := Vector2.ZERO
 var home_facing := Vector2.DOWN
 var patrol := PackedVector2Array()
 var patrol_i := 0
+var detour := PackedVector2Array()   # a placement's "crossing": a longer way he goes every few rounds
+var detour_after := 0       # (taken from this point of his round)
+var detour_every := 0       # (every this many times he's there)
+var detour_n := 0           # times he's been at that point
+var detour_i := -1          # the detour's point he's making for; -1: his usual round
 var path := PackedVector2Array()
 var path_i := 0
 var wait := 0.0
@@ -500,6 +505,7 @@ var talk_with: Enemy = null     # who he's talking to
 var talk_until := 0.0
 var sky_at := INF
 var relight: Dictionary = {}    # the light gone out he's off to light again (errand "relight")
+var follow_hop := 0.0           # s to his next few steps, looking about where a missing man stood (errand "follow")
 var dance_with: Civilian = null # a saloon girl who's taken him out on the floor (errand "dance": see Band)
 
 
@@ -510,6 +516,12 @@ func setup(g: Node, k: String, pos: Vector2, route: PackedVector2Array, facing_d
 	kind = k
 	tdata = g.enemy_type(k, overrides)
 	gang = tdata.get("gang", "")
+	if tdata.has("crossing"):   # (the detective, over the bridge and back now and then)
+		var c: Dictionary = tdata["crossing"]
+		for q in c["points"]:
+			detour.append(Iso.to_screen(Vector2(q[0], q[1])))
+		detour_after = int(c.get("after", 0))
+		detour_every = maxi(1, int(c.get("every", 3)))
 	if g.level.has("arms") and not tdata.get("armed", false):   # (the funeral: his long gun's left with his horse; see Arms)
 		var all: Array = tdata["loadout"].duplicate()
 		for o in tdata.get("loadouts", []):
@@ -750,16 +762,16 @@ func eyes() -> Vector2:
 	return Vector2.ONE
 
 
-func visibility_of(pos: Vector2, low: bool, check_near := true) -> float:
+func visibility_of(pos: Vector2, low: bool, check_near := true, far := 1.0) -> float:
 	var to := pos - global_position
 	var dist := to.length()
 	if low and st == St.COMBAT and dist < ALERT_OVER:
 		low = false   # in a fight and this close, he's watching for a head over that crate
-	var rng := view_range()
+	var rng := view_range() * far
 	if dist > rng:
 		return 0.0   # (past what he'd see by day: no need to ask the night how dark it is)
 	if game.night:
-		rng = game.night.reach(dark_reach(), pos, rng)   # (in the dark, only as near as his near band)
+		rng = game.night.reach(dark_reach() * far, pos, rng)   # (in the dark, only as near as his near band)
 	if dist > rng:
 		return 0.0
 	var close := dist < 22.0 and not low
@@ -816,7 +828,7 @@ func _perceive(delta: float) -> void:
 		suspicion = max(0.0, suspicion - 0.15 * delta)
 	for e in game.enemies:
 		if not e.alive and e != self and not known_corpses.has(e) and not e.has_meta("buried"):
-			if visibility_of(e.global_position, true, false) > 0.0:
+			if visibility_of(e.global_position, true, false, float(tdata.get("keen", 1.0))) > 0.0:   # (the detective's the keener)
 				known_corpses.append(e)
 				_found_corpse(e)
 	pool_look -= delta
@@ -1110,7 +1122,10 @@ func _look_at_pools() -> void:
 
 func _found_corpse(e: Enemy) -> void:
 	game.weigh_death(self, e)   # (one of theirs? whose doing?)
-	if game.turnout:
+	if game.turnout and tdata.get("follows_up", false):
+		if game.turnout.found(self, e):   # (the detective: he's off to the party with it)
+			return
+	elif game.turnout:
 		game.turnout.body_found(e.global_position)   # (among the guests: the party turns out)
 	if st == St.COMBAT or on_the_rocket():
 		return
@@ -1882,12 +1897,37 @@ func _patrol(delta: float) -> void:
 		desired = facing.rotated(sin(t * 1.3) * 0.04)
 		return
 	if path.is_empty() or path_i >= path.size():
-		if global_position.distance_to(patrol[patrol_i]) < 6.0:
-			patrol_i = (patrol_i + 1) % patrol.size()
+		if global_position.distance_to(round_point()) < 6.0:
+			_next_on_round()
 			wait = randf_range(1.0, 2.5)
 			return
-		path_to(patrol[patrol_i])
+		path_to(round_point())
 	follow_path(walk)
+
+
+## Where his round's taking him next: the next point of it, or of his detour.
+func round_point() -> Vector2:
+	return detour[detour_i] if detour_i >= 0 else patrol[patrol_i]
+
+
+## On to the next point of his round; at the detour's point, every so often, the long
+## way round first (a placement's "crossing": the detective over the bridge to the
+## toll and back), then on from there.
+func _next_on_round() -> void:
+	if detour_i >= 0:
+		detour_i += 1
+		if detour_i < detour.size():
+			return
+		detour_i = -1
+		_log("back from his crossing")
+	elif not detour.is_empty() and patrol_i == detour_after:
+		detour_n += 1
+		if detour_n % detour_every == 0:
+			detour_i = 0
+			game.stats["crossings"] = game.stats.get("crossings", 0) + 1
+			_log("takes the long way round")
+			return
+	patrol_i = (patrol_i + 1) % patrol.size()
 
 
 func _investigate(delta: float) -> void:
@@ -1984,6 +2024,10 @@ func _errand(delta: float) -> void:
 			_search_errand(delta)
 		"rocket":
 			_rocket_errand(delta)
+		"follow":
+			_follow_errand(delta)
+		"tell":
+			_tell_errand()
 		_:
 			_go_back()
 
@@ -2585,7 +2629,18 @@ func _relight_errand(delta: float) -> void:
 		relight = {}
 		errand = ""
 		errand_t = 0.0
+		if tdata.get("follows_up", false) and patrol.size() > 1:
+			_round_by(errand_at)   # (the detective: he'll be by this way again)
 		_go_back()
+
+
+## The detective's round takes in a spot (a light put out): after the leg he's on.
+func _round_by(spot: Vector2) -> void:
+	for p in patrol:
+		if p.distance_to(spot) < 40.0:
+			return
+	patrol.insert(patrol_i + 1, spot)
+	_log("adds a spot to his round")
 
 
 ## Heard something from in by the stove: he'll be out to it, once he's got his coat on.
@@ -2626,7 +2681,7 @@ func _go_back() -> void:
 		path = PackedVector2Array()
 		return
 	st = St.RETURN
-	path_to(patrol[patrol_i] if patrol.size() > 1 else home)
+	path_to(round_point() if patrol.size() > 1 else home)
 
 
 ## Called when the posse forms. A man in a fight or a search finishes it first.
@@ -4351,6 +4406,73 @@ func _rocket_errand(delta: float) -> void:
 		st = St.GUARD
 		home = global_position
 		game.turnout.launch()
+
+
+## The detective, following something up (Turnout): a man gone from his post. He
+## walks over in the dark, quietly, and looks about him where the man stood, a few
+## steps this way and that, for `look` s; a body found on the way or there turns the
+## party out (_found_corpse), and with nothing found he goes back to his round, wary.
+func follow_up(at: Vector2, look: float) -> void:
+	_break_off()
+	wary = true
+	st = St.ERRAND
+	errand = "follow"
+	errand_t = 0.0
+	errand_len = look
+	errand_at = at
+	errand_face = (at - global_position).normalized() if at.distance_to(global_position) > 1.0 else facing
+	errand_since = game.clock
+	follow_hop = 0.0
+	running = false
+	path_to(at)
+	_mark("?")
+	_say(_line("follow", ["Where's he got to?"], Turnout.follow_rng))
+	_log("follows it up")
+
+
+func _follow_errand(delta: float) -> void:
+	if errand_t <= 0.0 and global_position.distance_to(errand_at) > 10.0 and not follow_path(walk):
+		return
+	errand_t += delta
+	if follow_path(walk):
+		follow_hop -= delta
+		desired = errand_face.rotated(sin(errand_t * 0.9) * 1.3)
+		if follow_hop <= 0.0:
+			follow_hop = Turnout.follow_rng.randf_range(2.5, 4.0)
+			errand_face = Vector2.from_angle(Turnout.follow_rng.randf() * TAU)
+			path_to(game.free_point_near(errand_at, 70.0, Turnout.follow_rng))
+	if errand_t >= errand_len:
+		errand = ""
+		errand_t = 0.0
+		if shout_t <= 0.0:
+			_say(_line("nothing", ["Hm."], Turnout.follow_rng))
+		_go_back()
+
+
+## The detective, with a body found: back to the party at a hurry to tell them (he's no
+## whistle). Turnout sees him there, and sends him on again if he's called off it.
+func go_tell(to: Vector2) -> void:
+	_break_off()
+	wary = true
+	st = St.ERRAND
+	errand = "tell"
+	errand_t = 0.0
+	errand_at = to
+	errand_since = game.clock
+	running = true
+	path_to(to)
+	_log("takes the word to the party")
+
+
+func _tell_errand() -> void:
+	if follow_path(run):
+		desired = (errand_at - global_position).normalized() if errand_at.distance_to(global_position) > 1.0 else facing
+
+
+## The detective's free to go and look into something: about his round, calm.
+func free_to_follow() -> bool:
+	return st in [St.GUARD, St.PATROL, St.RETURN] and alarm_role == "" and reaction == "" \
+		and not sees_player and not in_posse and not posted()
 
 
 ## His mate at the post's been gone too long (Turnout): he asks after him and walks

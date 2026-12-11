@@ -1765,7 +1765,8 @@ carried, which you collect by walking over them.
   `scripts/turnout.gd`, `tests/test_turnout.gd`). The party's men are those posted
   within its reach (the map's `"party"`), bar the forecourt's (`"keep"`: Silverhand,
   his door guards, the rurales, who stay by the house) and the detective (`"turns_out":
-  false`: he goes his own way); everyone else is the night's watch.
+  false`: he goes his own way, following things up: see below); everyone else is the
+  night's watch.
   - *A local stir*: trouble away from the party (a lantern out, a body found at the
     bridge or the mine head) is the business of the men near it; the band plays on.
     And a man of the watch keeps an eye out for his mates at his post (within 220 px):
@@ -1803,6 +1804,30 @@ carried, which you collect by walking over them.
     3-10 s, the rest in 20-40 s as word gets round; the rocket's sent for 20-30 s in.
     Silverhand, if he's on his feet, shouts the stragglers out 30 s on ("What am I
     paying you for?"). So the foreman is the man to kill quietly first.
+  - *The detective follows things up* (a type's `"follows_up"`; `tests/test_detective.gd`).
+    His round runs from the yard's west edge to the near end of the bridge, and every
+    third time he's by the bridge he takes the long way: over the deck to the toll and
+    back (a placement's `"crossing"`: points, the round's point it leaves from, how
+    often), so he knows the bridge's posts too, and the far bank can't count on him
+    staying in the yard. He goes his own way, and what's out of place he goes to look at himself: quietly,
+    at a walk, in the dark (no light; he's never dazzled), before anyone's the wiser.
+    His eyes are keener (a type's `"keen"`, 1.5): he sees a light gone out, or a body,
+    half as far again as another man. A light out he walks over and lights ("Lamps
+    don't put themselves out."), and his round takes that spot in after. He knows the
+    men at their posts as he walks past them, and coming by again with one gone (dead,
+    and not lying where he can see him), he walks over to where the man stood ("He was
+    here when I came by.") and looks about there 14-20 s, a few steps this way and
+    that; finding nothing, he goes back to his round, wary. Once a man. A body he
+    finds away from the party ("Murder. They'll want to know.") he takes back to it
+    himself, for he's no whistle: he hurries to the foreman (or, with him dead, to
+    Silverhand; else the nearest of the party's men), and only once he's within 60 px
+    of him ("Turn them out. There's a dead man out there.") does the party turn out
+    on his word; with the foreman dead, late and in pieces as ever. From the east
+    bridgehead that's some 8 s. Called off on the way (a noise, a fight), he goes on
+    with it after. The bridge's quiet killings are safe from the watch's local stir,
+    but not from him: kill him before he finds it, or on his way back with it, and
+    what he knew dies with him. (A body among the guests turns them out at once, his
+    finding or anyone's.) His own dice (`Turnout.follow_rng`).
   - Its own dice (`Turnout.rng`), on game time. A meta `no_turnout` leaves it out.
 - **The posse**: once seven or fewer bandits are left (a band of seven: more than
   one man's six shots), the survivors band together
@@ -2662,8 +2687,10 @@ with company guards, volunteers from across the border and rurales. They speak E
 - **Detective** (`detective`: a dark suit, a bowler, a watch chain), after the
   Pinkertons: a Schofield, quick and a good shot. He doesn't drink, and the light he
   stands in doesn't dazzle him (`"undazzled"`: his near band in the dark is whole, a
-  lantern at his elbow or not). He walks the dark without one. Following up what's out
-  of place is the party's (phase 4); he doesn't turn out with them (`"turns_out": false`).
+  lantern at his elbow or not). He walks the dark without one, and his eyes are keener (`"keen"`): what's out of
+  place (a light out, a man gone from his post, a body) he goes to look at himself,
+  quietly, and a body he finds he carries back to the foreman, and the party turns out (`"follows_up"`; see Stealth, "A
+  party's alarm in two steps"). He doesn't turn out with them (`"turns_out": false`).
 - **Marksman** (`marksman`, on the `company` body, a brown duster): the Remington, or
   for one in three the Sharps, posted high at the mine head over the ford.
 - **Silverhand** (`silverhand`: an ivory frock coat and trousers, a silver-grey

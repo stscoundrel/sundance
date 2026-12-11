@@ -290,6 +290,7 @@ func _ready() -> void:
 		Civilian.party_rng.randomize()
 		Civilian.dance_rng.randomize()
 		Turnout.rng.randomize()
+		Turnout.follow_rng.randomize()
 		Enemy.feud_rng.randomize()
 		Enemy.gasp_rng.randomize()
 		wind_rng.randomize()
@@ -376,6 +377,7 @@ func _ready() -> void:
 		Civilian.party_rng.seed = 197
 		Civilian.dance_rng.seed = 199
 		Turnout.rng.seed = 211
+		Turnout.follow_rng.seed = 223
 	_parse_args()
 	_recall()
 	_setup_input()
