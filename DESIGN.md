@@ -876,16 +876,22 @@ map and the company's men are built.
   water streaked with the current, a mud rim, the ford paler with stones showing, and
   the deck's planks across it, its piers' feet, a rail on the downstream side.
 - **The company's men** (see Bandit types, "The company"; about thirty at night).
-  The bridge is held sober: a guard at the toll, one walking the deck with a lantern,
-  one at the far bridgehead, one going round the powder hut with a lantern, and one on
-  the west bank in the dark. The marksman lies on the ore bin over the ford, a guard
+  The bridge is held sober, its men spread out so that each can be taken alone, with a
+  dark corner to leave him in and nobody else looking (placed with intent): one walking
+  the deck with a lantern; on the miners' bank a man walking from the ford's west bank
+  up into the rocks in the dark, the toll itself left empty; on the company's, one going
+  round the powder hut with a lantern and one down the bank below the bridge in the
+  dark, watching the rocks across the water. Up the miners' bank, a man with a torch
+  stands at the corner of the old ore shed where the strikers met, on his own: the
+  first light the stranger sees, and nobody misses him there but the detective. The marksman lies on the ore bin over the ford, a guard
   at the mine head's fire. Silverhand is out on the forecourt among his guests, a guard
   either side of his door and the rurales and their teniente with him. The yard is the
   party: the gunslinger by the bonfire, the guest of honour; gamblers at the card
   tables, drunkards, a saloon girl of the company's own among the hired ones, and the
   strikebreakers and the off-duty guards all drunk, bar the one by the pole, watching
-  the prisoner to come. The foreman walks round the yard with his lantern, and the
-  detective walks the dark between the yard and the bridgehead with none. Silverhand's
+  the prisoner to come. The foreman walks round the yard with his lantern and, every time, out round the
+  back of the bunkhouse in the dark, the one place he's alone; the detective walks the
+  dark with none, from the yard to the bridgehead and on down the bank below it. Silverhand's
   guests, glass in hand, mingle in knots on the forecourt and a few in the yard, and
   two waiters carry trays out from the big house to them and to the drinking men (see
   Townsfolk). A band of three plays a vals on stools by the bonfire, and the saloon
@@ -1610,8 +1616,8 @@ carried, which you collect by walking over them.
     the short ones: every shot's muzzle flash (0.09 s, lighting the shooter and all
     round him), a blast (0.45 s, wide), a match struck for a cigar or a lantern.
   - *Torches* (the roused men's: the night's own watch, ready for night work,
-    carries lanterns. A placement's `"torch"`: Puente de Plata's guard at the toll,
-    nearest where the stranger comes in; a type's `"torches"`, the company's guards,
+    carries lanterns. A placement's `"torch"`: Puente de Plata's guard at the old ore
+    shed, the first light on the stranger's way in; a type's `"torches"`, the company's guards,
     strikebreakers and foreman, baked able to carry one; `tests/test_torches.gd`).
     Held up in his left hand over his hat (`tools/chars.py`'s "torch" set, built on
     the Colt's poses; the torch's head baked glowing, and its flame drawn live over
@@ -1803,12 +1809,15 @@ carried, which you collect by walking over them.
     pieces. A man near the trouble (300 px) or already looking into it turns out in
     3-10 s, the rest in 20-40 s as word gets round; the rocket's sent for 20-30 s in.
     Silverhand, if he's on his feet, shouts the stragglers out 30 s on ("What am I
-    paying you for?"). So the foreman is the man to kill quietly first.
+    paying you for?"). So the foreman is the man to kill quietly first: his round takes him out
+    round the back of the bunkhouse, in the dark, every time.
   - *The detective follows things up* (a type's `"follows_up"`; `tests/test_detective.gd`).
-    His round runs from the yard's west edge to the near end of the bridge, and every
-    third time he's by the bridge he takes the long way: over the deck to the toll and
-    back (a placement's `"crossing"`: points, the round's point it leaves from, how
-    often), so he knows the bridge's posts too, and the far bank can't count on him
+    His round runs from the yard's west edge to the near end of the bridge and on down
+    the bank, past the man below the bridge, to the rocks, and back up the dark west of
+    the yard; every third time he's by the bridge he takes the long way: over the deck
+    to the toll and back (a placement's `"crossing"`: points, the round's point it
+    leaves from, how often), so he knows the far bank's posts too (from the toll he
+    takes in the man at the ore shed), and the far bank can't count on him
     staying in the yard. He goes his own way, and what's out of place he goes to look at himself: quietly,
     at a walk, in the dark (no light; he's never dazzled), before anyone's the wiser.
     His eyes are keener (a type's `"keen"`, 1.5): he sees a light gone out, or a body,

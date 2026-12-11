@@ -158,14 +158,19 @@ TENIENTE = {"spot": ["¡Ahí está! ¡Fuego!", "¡Rurales, a él!"], "reload": [
 # man by the pole and the ones who never drink: the foreman on his rounds, the
 # detective walking the dark between the yard and the bridge, and the marksman.
 ENEMIES = [
-    # the bridge: the sober ones, ready for a night's work, two of them with lanterns on
-    # their rounds; the man at the toll's lit a torch (the night's torches are the
-    # roused men's: see Night)
-    {"kind": "guard", "x": 29.0, "y": 36.4, "facing": E, "torch": True},           # at the toll, looking over the bridge
+    # the bridge: the sober ones, ready for a night's work, spread out so that each can
+    # be taken alone (placed with intent, 4.8): the deck walked with a lantern; on the
+    # miners' bank a man walking from the ford's west bank up into the rocks, in the
+    # dark, and the toll left empty; on the company's, a man round the powder hut with a
+    # lantern and one down the bank below the bridge in the dark, watching the rocks
+    # across the water. The old ore shed up the miners' bank, where the strikers met,
+    # has a man of its own with a torch (the night's torches are the roused men's: see
+    # Night; he's the one that was lit from the start), off on his own.
+    {"kind": "guard", "x": 12.6, "y": 27.0, "facing": S, "torch": True},            # at the ore shed's corner, over the miners' road
     {"kind": "guard", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]]},   # walking the deck, a lantern
-    {"kind": "guard", "x": 46.0, "y": 40.6, "facing": W},                          # at the far bridgehead
-    {"kind": "guard", "x": 50.6, "y": 41.0, "patrol": [[50.6, 41.0], [50.6, 31.6], [45.4, 31.6]]},   # round the powder hut
-    {"kind": "guard", "x": 31.4, "y": 30.0, "patrol": [[31.4, 30.0], [31.4, 42.0]], "lantern": False},   # the west bank, in the dark
+    {"kind": "guard", "x": 45.6, "y": 46.0, "facing": W},                          # below the bridge, over the water
+    {"kind": "guard", "x": 45.6, "y": 32.2, "patrol": [[45.6, 32.2], [51.4, 32.2], [51.4, 36.4], [45.6, 36.4]]},   # round the powder hut
+    {"kind": "guard", "x": 31.4, "y": 35.6, "patrol": [[31.4, 35.6], [31.4, 30.0], [30.8, 24.8]], "lantern": False},   # the ford's west bank and up into the rocks, in the dark
     # the mine head over the ford: the marksman on the ore bin, a guard at the fire
     {"kind": "marksman", "x": 47.6, "y": 27.6, "facing": SW},
     {"kind": "guard", "x": 55.0, "y": 21.0, "facing": S},
@@ -195,10 +200,16 @@ ENEMIES = [
     {"kind": "guard", "x": 71.8, "y": 46.0, "facing": SW, "drunk": True},
     {"kind": "guard", "x": 64.0, "y": 57.6, "facing": E, "drunk": True},
     {"kind": "guard", "x": 67.4, "y": 56.6, "facing": E},                          # by the pole, sober, watching the prisoner
-    {"kind": "foreman", "x": 54.2, "y": 42.6, "patrol": [[54.2, 42.6], [72.6, 42.6], [72.6, 60.2], [54.2, 60.2]]},   # round the yard, a lantern
-    # no light: he sees without; and every third time he's by the bridge, he goes over
-    # it to the toll and back (a placement's "crossing")
-    {"kind": "detective", "x": 58.0, "y": 41.6, "patrol": [[58.0, 41.6], [47.8, 41.6], [47.8, 44.0]], "lantern": False,
+    # round the yard with a lantern, and out round the back of the bunkhouse, in the
+    # dark, every time: the one place he's alone
+    {"kind": "foreman", "x": 54.2, "y": 42.6, "patrol": [[54.2, 42.6], [72.6, 42.6], [72.6, 60.2], [66.2, 62.6], [63.4, 70.4],
+                                                          [53.6, 70.4], [53.6, 61.0]]},
+    # no light: he sees without; from the yard's west edge to the bridgehead and on down
+    # the bank past the man below the bridge to the rocks, back up the dark west of the
+    # yard; and every third time he's by the bridge, he goes over it to the toll and back
+    # (a placement's "crossing")
+    {"kind": "detective", "x": 58.0, "y": 41.6, "patrol": [[58.0, 41.6], [47.8, 41.6], [46.6, 46.8], [46.8, 52.4], [50.6, 48.4]],
+     "lantern": False,
      "crossing": {"after": 1, "every": 3, "points": [[45.6, 38.4], [30.0, 38.0], [45.6, 38.4]]}},
 ]
 

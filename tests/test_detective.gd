@@ -15,7 +15,7 @@ extends SceneTree
 ##              party never hears.
 ##   killed   - the same, and the detective cut down on his way: nothing comes of it.
 ##   crossing - every third time by the bridge he goes over it to the toll and back,
-##              and knows the man at the toll after.
+##              and knows the man at the ore shed after, seen from the toll.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_detective.gd
 
 var game: Node
@@ -218,7 +218,7 @@ func _lamp() -> Array:
 
 func _nothing_found() -> Array:
 	return _start() + _missing() + [
-		[0.0, func(): return det.errand != "follow", 25.0],
+		[0.0, func(): return det.errand != "follow", 40.0],   # (the walk over from his round, and 14-20 s about the post)
 		[0.0, func():
 			step = "nothing"
 			check(det.wary, "he's not wary after")
@@ -276,9 +276,9 @@ func _crossing() -> Array:
 			check(det.patrol_i == (det.detour_after + 1) % det.patrol.size(), "he's not gone on with his round")
 			var knows := false
 			for o: Enemy in turnout.known[det]:
-				if Iso.to_grid(o.home).distance_to(Vector2(29.0, 36.4)) < 1.0:
+				if Iso.to_grid(o.home).distance_to(Vector2(12.6, 27.0)) < 1.0:
 					knows = true
-			check(knows, "he doesn't know the man at the toll")
+			check(knows, "he doesn't know the man at the ore shed")
 			check(not turnout.out, "the party's turned out")],
 	]
 
