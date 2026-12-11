@@ -891,8 +891,10 @@ map and the company's men are built.
   Townsfolk). A band of three plays a vals on stools by the bonfire, and the saloon
   girls take the drunk men out to dance before it (see Townsfolk, "A party's band and
   the dance"). The band's heard only near it; everywhere else it's the level's own
-  score, which keeps out of the band's way (see Look and feel, the music). The powder,
-  the charge, the plunger and the prisoner aren't working yet.
+  score, which keeps out of the band's way (see Look and feel, the music). Trouble in
+  the yard turns the party out, torches, a signal rocket from its stand at the yard's
+  corner and all (see Stealth, "A party's alarm in two steps"). The powder, the
+  charge, the plunger and the prisoner aren't working yet.
 
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
@@ -1650,7 +1652,10 @@ carried, which you collect by walking over them.
     he'd be seen that far); the band a man sees into the dark by (his near band, or
     the shorter dazzled one) is drawn the stronger, to read through the night.
     The lights go to the shader as a list of points (48 at most, those near the
-    view), so it costs the same in a browser. In the game a lamp's light doesn't
+    view), so it costs the same in a browser. With more than that on the screen (a
+    party turned out, its torches all about the yard's lanterns), the short lights
+    and the torches go first and then the nearest the stranger: it's the far lanterns
+    at the edge of the view that go unlit on the screen, never in the game. In the game a lamp's light doesn't
     carry through a wall (a line of sight from it); on the screen its pool still
     reaches round a corner onto the ground (only buildings are kept dark).
     How well lit a spot is (`Night.lamplight`) is asked at every look a man or a
@@ -1661,9 +1666,15 @@ carried, which you collect by walking over them.
   - *The dawn* (`"dawn"`: [when, how long], game seconds; without one the night
     lasts): the blue goes grey and pink, then the sun's up, the lights count for
     nothing and a man sees as far as by day, everywhere.
-  - Not yet: the search parties taking up torches (Puente de Plata's turn-out), moon shadows and clouds, the signal
-    rocket (see the plan for Puente de Plata). A dropped lantern is still drawn (a
-    tin box on its side), not baked.
+  - *A signal rocket* (`Night.rocket`, Puente de Plata's turn-out: see "A party's
+    alarm in two steps"): a spitting streak up from its stand, and high over the yard,
+    higher than the screen shows, a burst of white stars that hang and fall burning
+    down. Its light (kind `"sky"`) comes when it bursts: a cold white pool 460 px
+    across the yard, even, for 6.5 s, fading as the stars fall; from the sky, so no
+    wall stops it in the game and no building keeps it off on the screen. Anyone
+    standing in it is as good as in daylight.
+  - Not yet: moon shadows and clouds (see the plan for Puente de Plata). A dropped
+    lantern is still drawn (a tin box on its side), not baked.
 - Being seen fills a suspicion meter (faster when closer). A **?** means
   suspicious, **!** means alerted.
 - **Noise**: gunshots (loud, per weapon) and standing footsteps (very short range).
@@ -1742,6 +1753,49 @@ carried, which you collect by walking over them.
   the far side in the dark. `tests/test_alarm.gd` covers the news, a few shots
   stirring nobody, the far side going uneasy, a pair sent and heading for the fight,
   a lost scout, and the fall back to the right holdout.
+- **A party's alarm in two steps** (the map's `"turnout"`, Puente de Plata;
+  `scripts/turnout.gd`, `tests/test_turnout.gd`). The party's men are those posted
+  within its reach (the map's `"party"`), bar the forecourt's (`"keep"`: Silverhand,
+  his door guards, the rurales, who stay by the house) and the detective (`"turns_out":
+  false`: he goes his own way); everyone else is the night's watch.
+  - *A local stir*: trouble away from the party (a lantern out, a body found at the
+    bridge or the mine head) is the business of the men near it; the band plays on.
+    And a man of the watch keeps an eye out for his mates at his post (within 220 px):
+    one dead where he can't see him (knifed and hauled off) is missed 20-30 s on ("Where's
+    Jim got to?"), and he walks over to where his mate stood, to look. Once.
+  - *The party turns out* at trouble in the yard: a shot the band doesn't cover heard
+    by one of the party's men (a shot right beside a man, or once the music's
+    stopped), a body found within the party's reach or a guest crying murder there, one
+    of the party's men seeing him and opening up; or the gang's alarm at 35 from trouble
+    anywhere. The music stops; the guests, the waiters, the band and the girls run into
+    the big house (0.6 s on, so whoever saw it cries murder first), and stay in for
+    the night. The foreman whistles (a type's
+    `"whistle"`; "Turn out! Torches, all of you!") and within 0.5-3 s every man of the
+    party has struck a match and lit a torch, if he's one who carries one (a lantern
+    put by), and is off. They go in parties of two or three, a torch-bearer at the
+    head of each and the drinkers without one (drunkards, gamblers, the gunslinger)
+    along with them, still drunk. Each party has a round of three spots (the map's
+    `"spots"`, in a loop round the bridge: the east bridgehead, the deck, the toll, the
+    ford's two banks, the powder hut, each party starting a step further on; the first
+    two go first to where he was last seen or heard, if it wasn't the yard itself). At
+    each they look about 8-12 s, swinging their torches round the dark, wait up to
+    15 s for stragglers, and go on (at a run the first time, then walking); at the last
+    they stay, a new post lit by their torches. Called away on the way (a noise, a
+    fight), a man comes back to his party's spot after, and catches up. The whistle's
+    an order: it takes a man off looking into the body that turned them out, not out
+    of a fight.
+  - *The rocket*: half a second after the whistle the nearest man (not the foreman)
+    runs for the signal rockets' stand at the yard's corner toward the bridge
+    ("I'll get the rocket!"); nothing stops him but the stranger. A match, 1.6 s, and
+    it's up (see "After dark"): the yard lit white for a few seconds. Cut down on the
+    way, or caught up in a fight, and there's no rocket that night: one try. If every
+    man's fighting, it waits for one who isn't.
+  - *No foreman* (dead or down before it): no whistle, and it comes late and in
+    pieces. A man near the trouble (300 px) or already looking into it turns out in
+    3-10 s, the rest in 20-40 s as word gets round; the rocket's sent for 20-30 s in.
+    Silverhand, if he's on his feet, shouts the stragglers out 30 s on ("What am I
+    paying you for?"). So the foreman is the man to kill quietly first.
+  - Its own dice (`Turnout.rng`), on game time. A meta `no_turnout` leaves it out.
 - **The posse**: once seven or fewer bandits are left (a band of seven: more than
   one man's six shots), the survivors band together
   instead of waiting at their posts at the far end of town. The steadiest man (by
@@ -2595,12 +2649,13 @@ with company guards, volunteers from across the border and rurales. They speak E
   shot, bold up close, and in a crowd a rabble. Drunk early.
 - **Foreman** (`foreman`, on the `vest` body): a coach gun and a Colt, a lantern on his
   rounds; he runs the men as the sargento does (`rank` 1, calls for covering fire).
-  His whistle, to rally them, is the party's (phase 4).
+  His whistle turns the party out at once (`"whistle"`; see "A party's alarm in two
+  steps"); dead, it comes late and in pieces.
 - **Detective** (`detective`: a dark suit, a bowler, a watch chain), after the
   Pinkertons: a Schofield, quick and a good shot. He doesn't drink, and the light he
   stands in doesn't dazzle him (`"undazzled"`: his near band in the dark is whole, a
   lantern at his elbow or not). He walks the dark without one. Following up what's out
-  of place is the party's (phase 4).
+  of place is the party's (phase 4); he doesn't turn out with them (`"turns_out": false`).
 - **Marksman** (`marksman`, on the `company` body, a brown duster): the Remington, or
   for one in three the Sharps, posted high at the mine head over the ford.
 - **Silverhand** (`silverhand`: an ivory frock coat and trousers, a silver-grey

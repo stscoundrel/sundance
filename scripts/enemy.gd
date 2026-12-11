@@ -439,6 +439,7 @@ var errand_at := Vector2.ZERO    # where he's gone (the wall), and how he'll fac
 var errand_face := Vector2.DOWN
 var errand_since := 0.0      # game.clock he set off
 var errand_len := 0.0        # s he'll be at it
+var search_done := false     # (a party turned out: done looking where his search party was sent; see Turnout)
 var waiting_on: Enemy = null # a mate gone off on a call of nature, and him keeping count
 var ember: Node2D            # the match, the cigar's glow and its smoke
 
@@ -847,6 +848,8 @@ func hear(pos: Vector2, radius: float, k: String, source: Node) -> void:
 			game.stats["shots covered"] = game.stats.get("shots covered", 0) + 1
 			puzzled(pos)   # (some drunk at the party, likely: he'll go and see in a while)
 			return
+	if game.turnout and k in ["shot", "enemy_shot", "blast"] and game.turnout.is_party_man(self):
+		game.turnout.trouble(pos, "shot")   # (no music to cover it, or right by him: the party's over)
 	if game.level.get("wake", false) and k in ["shot", "enemy_shot", "struggle", "crash"] and st != St.COMBAT \
 			and (d > WAKE_NEAR or k == "crash"):
 		puzzled(pos)   # (the funeral: whatever that was, he'll go and see in a while)
@@ -958,7 +961,7 @@ func start_investigate(pos: Vector2, run: bool) -> void:
 		call_out(pos)
 		return
 	reveal()
-	if st == St.COMBAT:
+	if st == St.COMBAT or on_the_rocket():
 		return
 	if st == St.ERRAND:
 		errand = ""   # (whatever it was can wait)
@@ -1107,7 +1110,9 @@ func _look_at_pools() -> void:
 
 func _found_corpse(e: Enemy) -> void:
 	game.weigh_death(self, e)   # (one of theirs? whose doing?)
-	if st == St.COMBAT:
+	if game.turnout:
+		game.turnout.body_found(e.global_position)   # (among the guests: the party turns out)
+	if st == St.COMBAT or on_the_rocket():
 		return
 	if game.war and is_instance_valid(e.killer) and e.killer is Enemy and e.killer.gang != gang:
 		wary = true   # the street war's: nothing to go and look at, out there in their sights
@@ -1975,6 +1980,10 @@ func _errand(delta: float) -> void:
 			_relight_errand(delta)
 		"dance":
 			_dance_errand(delta)
+		"search":
+			_search_errand(delta)
+		"rocket":
+			_rocket_errand(delta)
 		_:
 			_go_back()
 
@@ -4256,6 +4265,101 @@ func take_torch() -> bool:
 	anim_gun = "torch"
 	_hands_empty = false
 	return true
+
+
+# ------------------------------------------------------------------ a party turned out (Turnout)
+
+## Off with his search party to `at` (at a run, the first time out), and a look round
+## there for `look` s. His post's where he's sent now: whatever he's called away to,
+## that's where he comes back to.
+func go_search(at: Vector2, at_a_run: bool, look: float) -> void:
+	if st == St.COMBAT:
+		return
+	_break_off()
+	reveal()
+	alarm_role = "turnout"
+	wary = true
+	errand_face = (at - global_position).normalized() if at.distance_to(global_position) > 1.0 else facing
+	home = at
+	home_facing = errand_face
+	patrol = PackedVector2Array()
+	patrol_i = 0
+	search_done = false
+	st = St.ERRAND
+	errand = "search"
+	errand_t = 0.0
+	errand_len = look
+	errand_at = at
+	errand_since = game.clock
+	running = at_a_run
+	path_to(at)
+
+
+func _search_errand(delta: float) -> void:
+	if errand_t <= 0.0 and global_position.distance_to(errand_at) > 8.0 and not follow_path(run if running else walk):
+		return
+	velocity = Vector2.ZERO
+	running = false
+	errand_t += delta
+	# his eyes (and his torch) swept round the dark, side to side
+	desired = errand_face.rotated(sin(errand_t * 0.8) * 1.5)
+	if errand_t >= errand_len:
+		errand = ""
+		errand_t = 0.0
+		search_done = true
+		st = St.GUARD
+		home = global_position
+		home_facing = facing
+
+
+## Running for the signal rocket: nothing to stop for but the stranger himself.
+func on_the_rocket() -> bool:
+	return st == St.ERRAND and errand == "rocket"
+
+
+## Sent running to the signal rocket's stand, to put a match to it (`light` s there).
+func go_rocket(at: Vector2, light: float) -> void:
+	_break_off()
+	reveal()
+	st = St.ERRAND
+	errand = "rocket"
+	errand_t = 0.0
+	errand_len = light
+	errand_at = at + Vector2(0.0, 10.0)   # (before it, clear of its legs and the box)
+	if not game.is_free(errand_at):
+		errand_at = game.free_point_near(errand_at, 20.0, Turnout.rng)
+	errand_face = (at - errand_at).normalized()
+	errand_since = game.clock
+	running = true
+	path_to(errand_at)
+	_say(_line("rocket", ["The rocket! Send it up!", "I'll get the rocket!"], Turnout.rng))
+	_log("runs for the rocket")
+
+
+func _rocket_errand(delta: float) -> void:
+	if errand_t <= 0.0 and global_position.distance_to(errand_at) > 14.0 and not follow_path(run):
+		return
+	velocity = Vector2.ZERO
+	desired = errand_face
+	if errand_t == 0.0 and game.night:
+		game.night.flash(errand_at + Vector2(0.0, -10.0), "match")
+	errand_t += delta
+	if errand_t >= errand_len:
+		errand = ""
+		errand_t = 0.0
+		running = false
+		st = St.GUARD
+		home = global_position
+		game.turnout.launch()
+
+
+## His mate at the post's been gone too long (Turnout): he asks after him and walks
+## over to where he stood. A local stir; the party's none the wiser.
+func miss(mate: Enemy) -> void:
+	start_investigate(mate.home, false)
+	wary = true
+	_say(_line("missing", ["Where's Jim got to?", "Hey! Where'd you go?", "Bill? You there?", "Hank? Quit fooling."], Turnout.rng))
+	_log("misses a mate")
 
 
 ## The long gun is empty and there's no time: he throws it down and draws.

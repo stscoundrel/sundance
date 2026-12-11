@@ -602,7 +602,7 @@
     },
     "foreman": {
       "_doc": "The company's foreman: shirtsleeves and a waistcoat, a lantern, a coach gun; he runs the men as a sargento does.",
-      "tongue": "english", "name": "Foreman", "torches": true, "gasp": 0.55, "finish": 0.4, "tipple": 0.1,
+      "tongue": "english", "name": "Foreman", "torches": true, "whistle": true, "gasp": 0.55, "finish": 0.4, "tipple": 0.1,
       "template": "vest", "dynamite": 1, "loadout": ["coach", "colt"], "hp": 3, "rank": 1, "range": [35, 110],
       "cadence": [0.6, 1.1], "aim": 1.1, "reflex": [0.6, 1.4], "nerve": [0.6, 0.9], "cover_call": 0.9, "flank": 0.5,
       "fires_on_move": true, "draw_sidearm": 0.6,
@@ -615,7 +615,7 @@
     },
     "detective": {
       "_doc": "The company's detective, after the Pinkertons: a dark suit, a bowler, a Schofield; sober, never dazzled by the light he stands in ('undazzled'), the eye that notices.",
-      "tongue": "english", "name": "Detective", "gasp": 0.6, "finish": 0.8, "undazzled": true, "sober": true,
+      "tongue": "english", "name": "Detective", "gasp": 0.6, "finish": 0.8, "undazzled": true, "sober": true, "turns_out": false,
       "template": "detective", "loadout": ["schofield"], "schofield": 1.0, "hp": 2, "rank": 1, "range": [60, 170],
       "cadence": [0.5, 0.9], "aim": 0.75, "reflex": [0.35, 0.8], "nerve": [0.75, 1.0], "cover_call": 0.6, "flank": 0.7,
       "shouts": {"spot": ["I thought as much.", "You're no striker.", "There you are."], "reload": ["One moment."],

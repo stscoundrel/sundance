@@ -26,6 +26,11 @@ extends Node2D
 ## gutters out. The stranger can stamp out a dropped one as he puts out a lantern.
 ## Nobody goes to light a torch again.
 ##
+## A signal rocket (Turnout's, when a party turns out): a streak up from its stand,
+## and its stars bursting high over the yard (higher than the eye follows), whose
+## white light falls on everything under them for a few seconds, from the sky, so no
+## wall stands in its way (a light of kind "sky": SKY_R, SKY_T).
+##
 ## The dawn (the night's "dawn": [when, how long], game seconds): the moon's blue goes
 ## grey and pink and then the sun's up, and with it everything the night gave the
 ## stranger is gone. Without one, the night lasts.
@@ -53,6 +58,9 @@ const TORCH := 95.0         # a torch held up (half as far again as a lantern)
 const TORCH_DROPPED := 70.0 # and one burning in the dirt
 const TORCH_BURN := 45.0    # s a dropped torch burns on before it gutters out
 const CAMPFIRE := 90.0      # a full campfire (less as it burns down)
+const SKY_R := 460.0        # a signal rocket's stars, over the yard
+const SKY_T := 6.5          # s they hang and fall, burning down
+const SKY_COL := Color(0.92, 0.95, 1.0)
 const LIT := 0.5            # light this strong, and a man's seen as far as by day
 const DIM := 0.1            # and under this he's in the dark
 const DAZZLE := 0.6         # of his near band a man standing in light sees into the dark
@@ -66,7 +74,7 @@ const OCC_SCALE := 0.5      # the buildings' map: its pixels to a world pixel
 # How high each kind of light hangs, px up from its spot on the ground (a world px a
 # 1/15.7 m): the light reaches up that far too, so the post or the porch it hangs from,
 # and the lantern, are lit by it and don't stand black in their own pool (a look only).
-const HANGS := {"porch": 42.0, "carried": 22.0, "dropped": 4.0, "fire": 20.0, "torch": 34.0}
+const HANGS := {"porch": 42.0, "carried": 22.0, "dropped": 4.0, "fire": 20.0, "torch": 34.0, "sky": 200.0}
 # The short lights: [radius, strength, seconds].
 const FLASHES := {"shot": [80.0, 1.0, 0.09], "blast": [280.0, 1.0, 0.45], "match": [26.0, 0.7, 1.4]}
 
@@ -136,6 +144,37 @@ func carry_torch(e: Enemy) -> Dictionary:
 	return l
 
 
+## A man turning out (Turnout): whatever lantern he had put by, and a torch lit off a
+## match.
+func take_up_torch(e: Enemy) -> Dictionary:
+	if not e.lamp.is_empty():
+		if e.lamp["torch"]:
+			return e.lamp
+		var l: Dictionary = e.lamp
+		lights.erase(l)
+		if is_instance_valid(l["lamp"]):
+			l["lamp"].queue_free()
+		if e.anim_gun == "lantern":
+			e.anim_gun = ""
+			e._hands_empty = false
+		e.lamp = {}
+	flash(e.global_position + e.facing * 6.0, "match")
+	return carry_torch(e)
+
+
+## A signal rocket up from `from`, its stars bursting high over `over` (Turnout): its
+## light comes once it bursts, and fades as they fall.
+func rocket(from: Vector2, over: Vector2) -> void:
+	var r := Rocket.new()
+	r.night = self
+	r.from = from
+	r.over = over
+	r.t0 = game.clock
+	game.world.add_child(r)
+	_add({"kind": "sky", "at": over, "r": SKY_R, "k": 1.0, "tint": SKY_COL,
+		"from": game.clock + Rocket.RISE, "until": game.clock + Rocket.RISE + SKY_T})
+
+
 func _lamp_for(l: Dictionary, parent: Node) -> Lamp:
 	var lamp := Lamp.new()
 	lamp.night = self
@@ -153,7 +192,7 @@ func dark_now() -> float:
 
 
 func is_on(l: Dictionary) -> bool:
-	if l["out"] or l["broken"] or game.clock > l["until"]:
+	if l["out"] or l["broken"] or game.clock > l["until"] or game.clock < l.get("from", -INF):
 		return false
 	if l["kind"] == "porch" and l["item"]["state"] > 0:
 		return false   # (shot out)
@@ -172,6 +211,8 @@ func where(l: Dictionary) -> Vector2:
 func strength(l: Dictionary) -> float:
 	if l["kind"] == "fire":
 		return clampf(l["fire"].fuel * 1.6, 0.0, 1.0)
+	if l["kind"] == "sky":   # (the stars burning down as they fall)
+		return l["k"] * (1.0 - smoothstep(0.45, 1.0, (game.clock - l["from"]) / (l["until"] - l["from"])))
 	return l["k"]
 
 
@@ -190,8 +231,8 @@ func lamplight(pos: Vector2) -> float:
 		var k := minf(falloff(l["torch"], d / r), 1.0) * strength(l)
 		if k <= m:
 			continue   # (no brighter than one already found: no need to look for a wall)
-		if rel.length_squared() > 16.0 and not game.line_of_sight(p, pos, false):
-			continue   # (a wall between)
+		if l["kind"] != "sky" and rel.length_squared() > 16.0 and not game.line_of_sight(p, pos, false):
+			continue   # (a wall between; the rocket's light comes down from over them)
 		m = k
 	return m
 
@@ -289,7 +330,7 @@ func _physics_process(_delta: float) -> void:
 	var i := lights.size() - 1
 	while i >= 0:
 		var l: Dictionary = lights[i]
-		if l["kind"] == "flash" and game.clock > l["until"]:
+		if l["kind"] in ["flash", "sky"] and game.clock > l["until"]:
 			lights.remove_at(i)
 		elif l["kind"] == "carried":
 			var e: Enemy = l["man"]
@@ -340,12 +381,8 @@ func _process(_delta: float) -> void:
 	var heights := PackedFloat32Array()
 	var shapes := PackedFloat32Array()
 	var t := Time.get_ticks_msec() / 1000.0   # (only the flicker: a look)
-	for l in lights:
-		if packed.size() >= MAX_LIGHTS or not is_on(l):
-			continue
+	for l in _to_draw(view):
 		var p := where(l)
-		if not view.grow(l["r"]).has_point(p):
-			continue
 		var k := strength(l)
 		var r: float = l["r"]
 		if l["torch"]:   # (a flame in the open air: it leaps and sinks)
@@ -358,7 +395,7 @@ func _process(_delta: float) -> void:
 		var c: Color = l["tint"]
 		tints.append(Vector3(c.r, c.g, c.b))
 		heights.append(HANGS.get("torch" if l["torch"] and l["kind"] == "carried" else l["kind"], 0.0))
-		shapes.append(1.0 if l["torch"] else 0.0)
+		shapes.append(2.0 if l["kind"] == "sky" else 1.0 if l["torch"] else 0.0)
 	var n := packed.size()
 	packed.resize(MAX_LIGHTS)   # (the shader's arrays are of a size: the rest go unread)
 	tints.resize(MAX_LIGHTS)
@@ -371,6 +408,31 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("count", n)
 	_mat.set_shader_parameter("dark", dk)
 	queue_redraw()
+
+
+## The lights on the screen, as many as the shader takes: the short ones (a flash, a
+## rocket) and the torches first, then the nearest the stranger, so with a turned-out
+## party's torches about it's the far lanterns at the edge of the view that go unlit
+## on the screen (only on the screen: the game still counts them all).
+func _to_draw(view: Rect2) -> Array:
+	var near: Vector2 = game.player.global_position if game.player else view.get_center()
+	var cands: Array = []
+	for l in lights:
+		if not is_on(l):
+			continue
+		var p := where(l)
+		if not view.grow(l["r"]).has_point(p):
+			continue
+		var pri := p.distance_squared_to(near)
+		if l["kind"] in ["flash", "sky"]:
+			pri = -2.0
+		elif l["torch"]:
+			pri = -1.0 - 1.0 / (1.0 + pri)   # (the torches among themselves nearest first, too)
+		cands.append([pri, l])
+	if cands.size() > MAX_LIGHTS:
+		cands.sort_custom(func(a, b): return a[0] < b[0])
+		cands.resize(MAX_LIGHTS)
+	return cands.map(func(c): return c[1])
 
 
 func _draw() -> void:
@@ -517,3 +579,69 @@ class Flame extends Node2D:
 			var drift := sin(seed + j * 3.1 + floorf(t * 1.3 + seed * 0.37 + j * 0.5) * 2.3) * size * 0.5
 			ci.draw_rect(Rect2(at + Vector2(drift * p, -size * low * (1.0 + 1.6 * p)), Vector2(1, 1)),
 				Color(1.0, 0.8, 0.4, 1.0 - p))
+
+
+## A signal rocket (Night.rocket): a spitting streak up from its stand, and high over
+## the yard (higher than the eye follows, mostly) a burst of white stars that spread,
+## hang and fall burning down, a brighter one among them drifting slowest. Drawn over
+## the night, as a light is. A look, on game time: the light it gives is the "sky"
+## light in the list.
+class Rocket extends Node2D:
+	const RISE := 1.3          # s up, to the burst
+	const HIGH := 640.0        # px over the yard it bursts
+	const STARS := 28
+	var night: Night
+	var from := Vector2.ZERO
+	var over := Vector2.ZERO
+	var t0 := 0.0
+
+	func _ready() -> void:
+		z_index = 41   # (over the night's dark, as a lamp's glow would be; under the snow)
+		z_as_relative = false
+
+	func _process(_delta: float) -> void:
+		if night.game.clock - t0 > RISE + SKY_T:
+			queue_free()
+		else:
+			queue_redraw()
+
+	func _draw() -> void:
+		var t: float = night.game.clock - t0
+		var top := over + Vector2(0.0, -HIGH)
+		if t < RISE:
+			var k := t / RISE
+			for i in 18:   # (the trail of sparks behind it, falling off as they cool)
+				var kk := maxf(0.0, k - i * 0.014)
+				var p := _path(kk, top) + Vector2(sin(i * 2.3 + t * 30.0) * i * 0.25, i * 0.6)
+				var c := Color(1.0, 0.85 - i * 0.03, 0.5 - i * 0.025, 1.0 - i / 18.0)
+				draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2) if i < 4 else Vector2(1, 1)), c)
+			var head := _path(k, top)
+			draw_circle(head, 4.0, Color(1.0, 0.8, 0.5, 0.35))
+			draw_circle(head, 1.8, Color(1.0, 0.97, 0.88))
+			return
+		var b := t - RISE   # since it burst
+		if b < 0.3:   # (the flash of it)
+			draw_circle(top, 14.0 + 50.0 * b / 0.3, Color(1.0, 1.0, 1.0, 0.7 * (1.0 - b / 0.3)))
+		var life := 1.0 - b / SKY_T
+		for i in STARS:   # each on its own way out, slowing, then falling as it burns down
+			var a := i * 2.39996
+			var sp := 70.0 + fmod(i * 37.0, 55.0)
+			var out := (1.0 - exp(-b * 2.4)) * sp
+			var fall := 22.0 * b + 7.0 * b * b
+			var p := top + Vector2(cos(a), sin(a) * 0.8) * out + Vector2(0.0, fall)
+			var burn := clampf(life * 1.3 - fmod(i * 0.13, 0.3), 0.0, 1.0)
+			if burn <= 0.0:
+				continue
+			var c := Color(0.95, 0.97, 1.0, burn)
+			draw_line(p, p + Vector2(-cos(a) * 3.0, -2.0 - 3.0 * burn), Color(1.0, 0.9, 0.7, burn * 0.5), 1.0)
+			draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2) if burn > 0.5 else Vector2(1, 1)), c)
+		# the signal's own star, the bright one, coming down slowest
+		var core := top + Vector2(sin(b * 0.7) * 10.0, 12.0 * b + 4.0 * b * b)
+		var kc := clampf(life * 1.2, 0.0, 1.0)
+		draw_circle(core, 10.0, Color(0.9, 0.95, 1.0, 0.25 * kc))
+		draw_circle(core, 3.0, Color(1.0, 1.0, 1.0, kc))
+
+	## Where it is, `k` of the way up: off the stand and curving over the yard.
+	func _path(k: float, top: Vector2) -> Vector2:
+		var e := 1.0 - (1.0 - k) * (1.0 - k)
+		return Vector2(lerpf(from.x, top.x, k), lerpf(from.y, top.y, e))
