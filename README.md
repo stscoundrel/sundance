@@ -46,7 +46,7 @@ count say where it stands.
 | R | reload (fire stops a partial reload) |
 | 1 2 3, wheel | switch guns |
 | F | take the gun at your feet |
-| E | knife; hold to drag a body. Also cuts a man loose, works the machine gun, the plunger and the strongbox, and hammers at a coffin lid |
+| E | knife; hold to drag a body. Also cuts a man loose, works the machine gun, the plunger and the strongbox, takes up and sets the powder at the bridge, and hammers at a coffin lid |
 | B, G, Q | bandage, throw dynamite, toss a peso |
 | Tab (hold) | arrows to what the town asks of you |
 | Esc | back a step; in town, the menu (paused): resume, the keys, start over, another town, leave |
@@ -213,6 +213,8 @@ godot --headless --path . --fixed-fps 60 -s tests/test_turnout.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fireworks.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_detective.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_crowd.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_bridge.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_prisoner.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_snowcover.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_shelter.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fires.gd

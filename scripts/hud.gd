@@ -505,7 +505,7 @@ func _draw_cylinder(c: Vector2, chambers: Array[int], top: int, cocked: bool) ->
 
 ## What the town asks of him, and how it stands, a line each under the count (stacked
 ## there by _draw_status): the hour of the hanging, the man counting over his
-## partner, the loading, the gold and the truce, the next band and how many are
+## partner, the bridge, the loading, the gold and the truce, the next band and how many are
 ## left, and the help on its way. [text, colour] each; a test reads them as they are.
 func status_lines() -> Array:
 	var out := []
@@ -525,9 +525,14 @@ func status_lines() -> Array:
 	if cap:
 		var t := cap.seconds_left()
 		if t >= 0.0:
-			out.append(["%s: ¡ALTO O LO MATO!  %d" % ["THE GUARD" if cap.state == "guard" else "EL GENERAL", ceili(t)], hot])
+			out.append(["%s: %s  %d" % ["THE GUARD" if cap.state == "guard" else "EL GENERAL", cap.threat, ceili(t)], hot])
 		elif cap.state == "tied" and not cap.roused:
-			out.append(["YOUR PARTNER IS AT THE WELL", Color(INK, 0.8)])
+			out.append([cap.where, Color(INK, 0.8)])
+	var br: Bridge = game.bridge
+	if br:
+		var job: Array = br.status()
+		if not job.is_empty():
+			out.append([job[0], Color(1, 0.8, 0.45, pulse) if job[1] else Color(INK, 0.8)])
 	var c: Cargo = game.cargo
 	if c:
 		if c.done:

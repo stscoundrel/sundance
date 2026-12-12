@@ -229,8 +229,11 @@
   "e_also": {
    "gallows": "hold by the gallows: cut the man loose",
    "captive": "hold by the well: cut your partner loose",
+   "captive_pole": "hold by the man at the pole: cut him loose",
    "mgun": "by the machine gun: get on it, or off",
    "plunger": "by the plunger: fire the mines",
+   "bridge_plunger": "by the plunger in the rocks: blow the bridge",
+   "powder": "by the powder: take it up, or set it down; held at the middle pier, in the ford: set it",
    "strongbox": "by the gold: take it up, or set it down",
    "coffin": "in your coffin: a blow on the lid, or hurry the padre",
    "lantern": "hold by a lantern: put the light out"

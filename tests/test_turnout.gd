@@ -36,6 +36,7 @@ var caught_short: Enemy   # a torch-bearer at a call of nature when the whistle 
 func _initialize() -> void:
 	Engine.set_meta("fixed_seed", true)
 	Engine.set_meta("level", "puente")
+	Engine.set_meta("no_captive", true)   # (the strike leader at the pole is test_prisoner's)
 	Engine.set_meta("no_downed", true)
 	Engine.set_meta("no_gasp", true)
 	_fresh()

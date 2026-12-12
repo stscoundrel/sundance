@@ -24,14 +24,26 @@ N = 80
 # The river: its banks as [y, west x, east x], top of the map to the bottom (past the
 # edges, so it runs off them); the ford, as rows of y, upstream of the bridge and
 # running up to its deck; the bridge's deck, as rows of y (it spans bank to bank,
-# and a tile and a half onto each); its piers, by x, the middle one the charge's.
+# and a tile and a half onto each); its piers, by x, the middle one the charge's; and
+# the span that goes into the river when it's blown, x from and to (see Bridge): the
+# deck between the outer piers, its broken ends left on them.
 RIVER = {
     "banks": [[-8, 33.5, 43.0], [0, 33.5, 43.0], [18, 33.2, 43.8], [30, 34.0, 43.0], [46, 33.2, 44.0],
               [62, 35.0, 45.0], [80, 34.2, 44.2], [88, 34.2, 44.2]],
     "ford": [30.5, 37.0],
     "bridge": [37.0, 40.0],
     "piers": [36.0, 38.6, 41.2],
+    "fall": [36.3, 40.9],
 }
+
+# The job (see Bridge): the company's powder, a crate by the powder hut's door; the
+# middle pier's foot in the ford, where it's set; the miners' plunger dug in among the
+# rocks on their bank south of the road, and their wire from it down the bank and along
+# the ford under the deck's edge to the pier; and their camp, the tents he comes back to
+# once it's done (x0, y0, x1, y1).
+BRIDGE = {"powder": [46.7, 36.25], "pier": [38.6, 36.3], "plunger": [27.7, 45.5],
+          "wire": [[27.7, 45.5], [29.4, 43.8], [31.6, 41.2], [32.6, 38.2], [33.6, 36.6], [38.2, 36.4]],
+          "camp": [4.0, 50.0, 25.0, 75.0]}
 
 STREETS = [
     [0, 37.2, 33, 39.8],       # the miners' road down to the bridge
@@ -92,7 +104,7 @@ PROPS = [
     ("table", 70.0, 47.8), ("chair", 69.4, 47.4), ("chair", 70.8, 48.6),
     ("barrel", 56.0, 45.0), ("barrel", 56.7, 45.2), ("barrel", 72.0, 57.6), ("barrel", 72.7, 57.4),
     ("crate_stack", 61.0, 44.6), ("crate", 66.0, 58.2), ("wagon", 64.0, 60.6),
-    ("pole", 68.4, 55.4),
+    # (the pole the strike leader's tied to, at 68.4, 55.4, is the captive's: levels.json)
     # and dressed for it: lines of lanterns strung round the yard with the fiesta's
     # pennants, the long tables from the wake set out with benches, a goat on the spit
     ("lanterns_x", 55.5, 43.4), ("lanterns_x", 60.5, 43.4), ("lanterns_x", 65.5, 43.4),
@@ -324,6 +336,8 @@ def main():
                 for x, y, f, k in FIRES]
     solid = layout.check(N, objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS
                          + [dict(CENTER, kind="centre"), dict(PLAYER, kind="stranger")]
+                         + [{"kind": "plunger", "x": BRIDGE["plunger"][0], "y": BRIDGE["plunger"][1]},
+                            {"kind": "powder", "x": BRIDGE["powder"][0] + 0.4, "y": BRIDGE["powder"][1] + 0.28}]
                          + [{"kind": "search spot", "x": x, "y": y} for x, y in TURNOUT["spots"]])
     check_river(objects, ENEMIES + CIVILIANS + ENTRIES + HOLDOUTS + [PLAYER])
     posts = [p for p in layout.make_posts(N, STREETS, solid, ENEMIES, PLAYER, BUILDING_KINDS, wanted=80)
@@ -348,6 +362,7 @@ def main():
         "band": BAND,
         "turnout": TURNOUT,
         "fireworks": FIREWORKS,
+        "bridge": BRIDGE,
     })
     print("Puente de Plata: %d buildings, %d tents, %d props, %d company men, %d folk, %d guard posts" % (
         len(BUILDINGS_AT), len(TENTS), len(PROPS), len(ENEMIES), len(CIVILIANS), len(posts)))
