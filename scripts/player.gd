@@ -284,8 +284,9 @@ func _handle_actions() -> void:
 		return
 	elif tied:
 		tied.cut_t = 0.0
-	var e_else: bool = game.strongbox != null and game.strongbox.can_take(global_position) \
-		or game.bridge != null and game.bridge.can_push(global_position)   # (E's for those first)
+	var lamp: bool = game.night != null and not game.night.douse_target(global_position).is_empty()
+	var e_else: bool = game.strongbox != null and game.strongbox.can_take(global_position) and not lamp \
+		or game.bridge != null and game.bridge.can_push(global_position)   # (E's for those first; a lit lamp by the box first of all)
 	if game.night:   # after dark: E held by a lantern (and nobody to knife) puts it out
 		if Input.is_action_pressed("knife") and knife_t < 0.0 and bandage_t < 0.0 and knife_cand == null and not e_else:
 			if game.night.dousing(global_position, get_physics_process_delta_time()):
@@ -322,7 +323,8 @@ func _handle_actions() -> void:
 		crouched = not crouched
 	if Input.is_action_just_pressed("reload"):
 		weapon.start_reload()
-	if Input.is_action_just_pressed("knife") and game.strongbox and game.strongbox.can_take(global_position):
+	if Input.is_action_just_pressed("knife") and game.strongbox and game.strongbox.can_take(global_position) \
+			and (game.night == null or game.night.douse_target(global_position).is_empty()):   # (the lamp out first, then the box)
 		_lift()
 		return
 	if Input.is_action_just_pressed("knife") and game.mgun and game.mgun.can_man(global_position):

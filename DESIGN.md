@@ -884,8 +884,8 @@ map and the company's men are built.
   The bridge is held sober, its men spread out so that each can be taken alone, with a
   dark corner to leave him in and nobody else looking (placed with intent): one walking
   the deck with a lantern; on the miners' bank a man walking from the ford's west bank
-  up into the rocks in the dark, the toll itself left empty; on the company's, one going
-  round the powder hut with a lantern and one down the bank below the bridge in the
+  up into the rocks in the dark, the toll itself left empty; on the company's, one up and
+  down before the powder hut's door with a lantern and one down the bank below the bridge in the
   dark, watching the rocks across the water. Up the miners' bank, a man with a torch
   stands at the corner of the old ore shed where the strikers met, on his own: the
   first light the stranger sees, and nobody misses him there but the detective. The marksman lies on the ore bin over the ford, a guard
@@ -907,7 +907,9 @@ map and the company's men are built.
   corner and all (see Stealth, "A party's alarm in two steps").
 - **The job: the bridge** (the map's `"bridge"` and the river's `"fall"`;
   `scripts/bridge.gd`, `scripts/powder.gd`, `game.bridge`). The company's powder, a crate
-  of its own dynamite, stands by the powder hut's door at its bridgehead
+  of its own dynamite, stands round the river side of the powder hut at its bridgehead, out of the
+  porch lamp's light and the door guard's way (he walks up and down in front of the
+  door). A lit lamp within reach goes out first with E, then E takes the crate
   (`Powder`, a `Strongbox` of its own: it's `game.strongbox` too). He takes it up as he
   would Silencio's gold (E, a second stooped to it), in both arms, slow, no gun, and
   lets it fall to draw (the hero's `powder` pose set: the strongbox's arms round a

@@ -127,7 +127,7 @@ func status() -> Array:
 			if powder.holder == game.player:
 				return ["CARRY THE POWDER TO THE MIDDLE PIER, IN THE FORD", true]
 			if powder.at_home():
-				return ["THE POWDER: BY THE HUT AT THE COMPANY'S END OF THE BRIDGE", false]
+				return ["THE POWDER: ROUND THE SIDE OF THEIR HUT, BY THE RIVER", false]
 			return ["THE POWDER: WHERE YOU LEFT IT", false]
 		"set", "pushed":
 			return ["THE CHARGE IS SET  -  THE PLUNGER'S IN THE ROCKS ON THE MINERS' SIDE", true]
@@ -189,7 +189,7 @@ func blasted(where: Vector2, r: float, who: Actor) -> void:
 func _physics_process(delta: float) -> void:
 	if not _told and game.state == "play":
 		_told = true
-		game.hud.banner("The company's powder is by the hut at their end of the bridge. Set it on the middle pier, from the ford.")
+		game.hud.banner("The company's powder is round the river side of their hut, past the bridge. Set it on the middle pier, from the ford.")
 	match state:
 		"pushed":
 			if game.clock - pushed_at >= PUSH:
