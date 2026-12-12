@@ -84,7 +84,10 @@ func _process(delta: float) -> bool:
 			if b == null:
 				return _finish()
 			check(game.strongbox == pw, "the powder isn't what he carries")
-			check(pw.at_home() and Iso.to_grid(pw.global_position).distance_to(Vector2(47.1, 36.5)) < 1.0, "the powder isn't by the hut: %s" % Iso.to_grid(pw.global_position))
+			check(pw.at_home() and Iso.to_grid(pw.global_position).distance_to(Vector2(45.2, 31.6)) < 1.0, "the powder isn't by the hut: %s" % Iso.to_grid(pw.global_position))
+			for l in game.night.lights:   # (round the side, in the dark: no porch lamp on it)
+				if l["kind"] == "porch":
+					check(game.night.where(l).distance_to(pw.global_position) > Night.PORCH + 8.0, "the powder's under a porch lamp")
 			check(b.state == "" and not b.can_push(b.at), "the plunger works before anything's set")
 			check(game.river.on_bridge(at(38.6, 38.5)), "the deck isn't there")
 			check(game.captive != null and game.captive.state == "tied", "no strike leader at the pole")

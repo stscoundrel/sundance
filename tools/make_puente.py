@@ -36,12 +36,13 @@ RIVER = {
     "fall": [36.3, 40.9],
 }
 
-# The job (see Bridge): the company's powder, a crate by the powder hut's door; the
+# The job (see Bridge): the company's powder, a crate left round the side of the powder
+# hut, on the river side, out of the porch lamp's light and the door guard's way; the
 # middle pier's foot in the ford, where it's set; the miners' plunger dug in among the
 # rocks on their bank south of the road, and their wire from it down the bank and along
 # the ford under the deck's edge to the pier; and their camp, the tents he comes back to
 # once it's done (x0, y0, x1, y1).
-BRIDGE = {"powder": [46.7, 36.25], "pier": [38.6, 36.3], "plunger": [27.7, 45.5],
+BRIDGE = {"powder": [44.8, 31.3], "pier": [38.6, 36.3], "plunger": [27.7, 45.5],
           "wire": [[27.7, 45.5], [29.4, 43.8], [31.6, 41.2], [32.6, 38.2], [33.6, 36.6], [38.2, 36.4]],
           "camp": [4.0, 50.0, 25.0, 75.0]}
 
@@ -173,15 +174,15 @@ ENEMIES = [
     # the bridge: the sober ones, ready for a night's work, spread out so that each can
     # be taken alone (placed with intent, 4.8): the deck walked with a lantern; on the
     # miners' bank a man walking from the ford's west bank up into the rocks, in the
-    # dark, and the toll left empty; on the company's, a man round the powder hut with a
-    # lantern and one down the bank below the bridge in the dark, watching the rocks
+    # dark, and the toll left empty; on the company's, a man up and down before the powder
+    # hut's door with a lantern (the crate's round the side, in the dark) and one down the bank below the bridge in the dark, watching the rocks
     # across the water. The old ore shed up the miners' bank, where the strikers met,
     # has a man of its own with a torch (the night's torches are the roused men's: see
     # Night; he's the one that was lit from the start), off on his own.
     {"kind": "guard", "x": 12.6, "y": 27.0, "facing": S, "torch": True},            # at the ore shed's corner, over the miners' road
     {"kind": "guard", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]]},   # walking the deck, a lantern
     {"kind": "guard", "x": 45.6, "y": 46.0, "facing": W},                          # below the bridge, over the water
-    {"kind": "guard", "x": 45.6, "y": 32.2, "patrol": [[45.6, 32.2], [51.4, 32.2], [51.4, 36.4], [45.6, 36.4]]},   # round the powder hut
+    {"kind": "guard", "x": 46.4, "y": 36.9, "patrol": [[46.4, 36.9], [51.4, 36.9]]},   # the powder hut's door, up and down in front of it
     {"kind": "guard", "x": 31.4, "y": 35.6, "patrol": [[31.4, 35.6], [31.4, 30.0], [30.8, 24.8]], "lantern": False},   # the ford's west bank and up into the rocks, in the dark
     # the mine head over the ford: the marksman on the ore bin, a guard at the fire
     {"kind": "marksman", "x": 47.6, "y": 27.6, "facing": SW},
