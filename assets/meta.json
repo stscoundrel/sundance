@@ -1284248,7 +1284248,9 @@
   "wade_3": "res://assets/sfx/wade_3.wav",
   "whistle": "res://assets/sfx/whistle.wav",
   "rocket": "res://assets/sfx/rocket.wav",
-  "rocket_burst": "res://assets/sfx/rocket_burst.wav"
+  "rocket_burst": "res://assets/sfx/rocket_burst.wav",
+  "firework": "res://assets/sfx/firework.wav",
+  "firework_2": "res://assets/sfx/firework_2.wav"
  },
  "ground": {
   "file": "res://assets/sprites/ground.png",

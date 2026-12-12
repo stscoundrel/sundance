@@ -66,7 +66,8 @@
   "drag": "Hold E to drag a body out of sight.",
   "down": "Down, not out. Shoot back, or B to bind it before you bleed out.",
   "dynamite": "G throws your stick of dynamite.",
-  "peso": "Q tosses a peso. The clink draws a man's eyes to the dirt."
+  "peso": "Q tosses a peso. The clink draws a man's eyes to the dirt.",
+  "fireworks": "When the fireworks go up, a shot passes for one of them. Not to a man close enough to see you fire."
  },
  "keys": {
   "groups": [
