@@ -47,12 +47,13 @@ extends Node
 
 const ALARM_AT := 35.0        # the gang's alarm, and it turns out wherever the trouble is (game's SEND)
 const TICK := 0.25            # s between looks
-const TORCH_T := Vector2(0.5, 3.0)    # s after the whistle each man has his torch lit
+const GAUGE := Vector2(2.0, 5.0)        # s a man stops at the whistle, to be sure he heard it right and where, before he strikes his match
+const GAUGE_DRUNK := Vector2(4.0, 9.0)  # and a drunk one
 const NEAR_T := Vector2(3.0, 10.0)    # no foreman: a man who heard or saw it himself
 const LATE_T := Vector2(20.0, 40.0)   # no foreman: the rest, as word gets round
-const NEAR := 300.0           # px from the trouble: near enough to know of it himself
+const NEAR := 120.0           # px from the trouble: so near he can't have missed it (else only if he's looking into it)
+const FOLK_LOOK := Vector2(2.0, 5.0)  # s the party's folk stop and look toward it before they run (unless they saw it)
 const SHOUT_T := 30.0         # s on, Silverhand shouts out whoever isn't yet (no foreman)
-const ROCKET_SOON := 0.5      # s after the whistle a man's sent running to the rocket
 const ROCKET_LATE := Vector2(20.0, 30.0)   # and with no foreman
 const LIGHT_T := 1.6          # s at the stand with a match before it goes
 const LOOK_T := Vector2(8.0, 12.0)   # s a party searches each spot of its round
@@ -174,14 +175,16 @@ func trouble(pos: Vector2, why: String) -> void:
 		game.sfx("whistle", fm.global_position, 4.0, 0.03, rng)
 		fm._say(WHISTLE_LINES[rng.randi() % WHISTLE_LINES.size()])
 		game.hud.banner("A whistle from the yard: the music's stopped, and the party's turning out with torches.")
-		for e in men:
-			due[e] = game.clock + rng.randf_range(TORCH_T.x, TORCH_T.y)
-		rocket_due = game.clock + ROCKET_SOON
+		for e: Enemy in men:   # (each stops a moment to be sure of it, a drunk the longer)
+			var w: Vector2 = GAUGE_DRUNK if e.is_drunk() else GAUGE
+			due[e] = game.clock + rng.randf_range(w.x, w.y)
+			e.whistle_heard(fm.global_position)
+		rocket_due = game.clock + rng.randf_range(GAUGE.x, GAUGE.y)
 	else:   # nobody to whistle them out: in ones and twos
 		game.hud.banner("The music's stopped. No whistle: with the foreman dead, they're slow to turn out.")
 		for e in men:
-			var near: bool = e.global_position.distance_to(at) < NEAR \
-				or e.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH, Enemy.St.COMBAT]
+			var near: bool = e.global_position.distance_to(at) < NEAR or e.puzzle_t != INF \
+				or e.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH, Enemy.St.COMBAT]   # (he heard it, or saw it, himself)
 			var w: Vector2 = NEAR_T if near else LATE_T
 			due[e] = game.clock + rng.randf_range(w.x, w.y)
 		rocket_due = game.clock + rng.randf_range(ROCKET_LATE.x, ROCKET_LATE.y)
@@ -205,7 +208,10 @@ func _send_in_the_folk() -> void:
 		var gp := Iso.to_grid(c.home)
 		if gp.distance_to(party_at) <= party_r or (keep_r > 0.0 and gp.distance_to(keep_at) <= keep_r):
 			c.kept_in = true
-			c.alarm(at, true)
+			if not c.st in [Civilian.St.FLEE, Civilian.St.COWER, Civilian.St.GONE]:   # (not one who saw it, and screamed, and ran: he looks first)
+				c.wonder(at, rng.randf_range(FOLK_LOOK.x, FOLK_LOOK.y))
+			else:
+				c.alarm(at, true)
 
 
 ## The party's men in twos and threes, a torch-bearer at the head of each; each party
@@ -269,6 +275,10 @@ func _physics_process(delta: float) -> void:
 	if game.clock >= folk_at:
 		folk_at = INF
 		_send_in_the_folk()
+	for c: Civilian in game.civilians:   # (done looking: they run for it)
+		if c.alive and c.kept_in and c.wonder_until != -INF and game.clock >= c.wonder_until:
+			c.wonder_until = -INF
+			c.alarm(at, true)
 	if game.clock >= burst_at:
 		burst_at = INF
 		game.sfx("rocket_burst", Iso.to_screen(party_at) + Vector2(0.0, -Night.Rocket.HIGH * 0.5), 2.0, 0.05, rng)
@@ -301,6 +311,10 @@ func _shout() -> void:
 func _turn_out(e: Enemy) -> void:
 	due.erase(e)
 	e._break_off()
+	if e.st == Enemy.St.ERRAND and e.errand in ["nature", "warm"]:
+		e.errand = ""   # (the whistle's an order: he buttons up, or leaves the fire, and goes; a torch-bearer has no hand for either)
+		e.errand_t = 0.0
+		e._go_back()
 	e.alarm_role = "turnout"
 	e.wary = true
 	if e.tdata.get("torches", false) and game.night and (e.lamp.is_empty() or not e.lamp["torch"]):

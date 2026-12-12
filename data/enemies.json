@@ -646,8 +646,8 @@
       ]
     },
     "silverhand": {
-      "_doc": "Silverhand, the company's owner (Mano de Plata to the miners, for the silver hand an old accident left him): the finest cloth, a Henry and a Colt; he stays among his guests and sends men, and his death leaves the company leaderless.",
-      "tongue": "english", "name": "Silverhand", "gasp": 0.7, "finish": 1.0, "boss": true, "coordinator": true, "tipple": 0.05,
+      "_doc": "Silverhand, the company's owner (Mano de Plata to the miners, for the silver hand an old accident left him): the finest cloth, a Henry and a Colt; he stays among his guests and sends men ('stays': a noise or a body he sends the nearest of his own to look at, and he fights from the lit forecourt, kept to it as the hangman to his gallows), and his death leaves the company leaderless.",
+      "tongue": "english", "name": "Silverhand", "gasp": 0.7, "finish": 1.0, "boss": true, "coordinator": true, "stays": true, "tipple": 0.05,
       "template": "silverhand", "loadout": ["henry", "colt"], "schofield": 0, "hp": 4, "rank": 2, "range": [80, 240],
       "cadence": [0.7, 1.2], "aim": 0.85, "nerve": [0.95, 0.95], "cover_call": 1.0, "flank": 0.2, "draw_sidearm": 0.7,
       "shouts": {"spot": ["Gentlemen. Our guest.", "A thousand dollars to the man who drops him!", "So the miners found a dollar after all."],

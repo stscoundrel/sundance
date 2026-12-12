@@ -194,6 +194,8 @@ var repath_t := 0.0
 var hid_at := Vector2.ZERO   # the door he went in by, and comes back out of
 var back_after := 0.0        # extra quiet he waits for before coming out
 var kept_in := false         # (the party turned out: in the big house he stays, the night's over for him)
+var wonder_until := -INF     # (the party turned out: he stops and looks toward it, till then: "What was that?")
+var wonder_at := Vector2.ZERO
 var inside_t := 0.0          # how long he's been indoors
 var fade: Tween
 var undertaker := false
@@ -534,6 +536,15 @@ func witness_murder(at: Vector2) -> void:
 
 
 ## Run for it, or (short of nerve, or caught close) cower first.
+## A party turned out, and he didn't see why: he stops and looks toward it a moment
+## ("What was that?"); Turnout sends him in after (or a scream, a body sends him sooner).
+func wonder(at: Vector2, t: float) -> void:
+	wonder_at = at
+	wonder_until = game.clock + t
+	if shout_t <= 0.0 and _rf() < 0.4:
+		_say(_line("wonder", ["What was that?", "Did you hear that?", "Good Lord...", "What's going on?"]))
+
+
 func alarm(from: Vector2, scary: bool) -> void:
 	if not alive or st in [St.FLEE, St.GONE] or bound:
 		return
@@ -739,6 +750,9 @@ func _physics_process(delta: float) -> void:
 			_serve(delta)
 		St.TO_DANCE, St.DANCE:
 			_dance(delta)
+	if game.clock < wonder_until and not st in [St.FLEE, St.COWER, St.GONE]:
+		velocity = Vector2.ZERO   # (stopped where he stands, looking: then he runs, or sooner if there's more)
+		desired = (wonder_at - global_position).normalized()
 	if (carried or load_kind != "") and pose == "":
 		pose = "carry"
 	if velocity.length() > 1.0 and not watching:

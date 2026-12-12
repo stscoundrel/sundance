@@ -6,10 +6,12 @@ extends SceneTree
 ##              misses him and goes to look where he stood; the party carries on (the
 ##              band playing, nobody turned out).
 ##   whistle  - a body in the yard: the party turns out. The music stops, the foreman
-##              whistles, the guests go in and stay in; the men light torches (the
+##              whistles, the guests look a moment, then go in and stay in; the men stop
+##              to be sure of it (the drunk ones longer), then light torches (the
 ##              drunk ones still drunk) and go out in parties of two or three, nobody
 ##              from the forecourt among them; a man runs to the rocket and it goes up,
-##              its light over the yard from the sky; every torch on the screen is
+##              its light over the yard from the sky (a man caught at a call of nature
+##              cut short by it); every torch on the screen is
 ##              drawn, within the shader's 48; and the parties go on round the bridge.
 ##   piecemeal- the foreman dead first: no whistle, the torches come slowly, Silverhand
 ##              shouts the rest out, and the man sent late to the rocket, cut down on
@@ -28,6 +30,7 @@ var stage := 0
 var dead_mate: Enemy
 var yard_spot := Iso.to_screen(Vector2(62.0, 50.0))
 var t_out := 0.0
+var caught_short: Enemy   # a torch-bearer at a call of nature when the whistle goes
 
 
 func _initialize() -> void:
@@ -149,13 +152,31 @@ func _with_foreman() -> Array:
 		[0.0, func(): return turnout.out, 10.0],
 		[0.0, func():
 			t_out = game.clock
+			for e: Enemy in turnout.men:   # (one not yet turned out, caught at it as the whistle goes: the torch set has no pose for that)
+				if e.alive and e.tdata.get("torches", false) and turnout.due.has(e) and e.st != Enemy.St.COMBAT:
+					caught_short = e
+					e.st = Enemy.St.ERRAND
+					e.errand = "nature"
+					e.errand_at = e.global_position
+					e.errand_face = e.facing
+					e.errand_t = 0.5
+					e.errand_len = 30.0
+					turnout._turn_out(e)   # (his turn, as he's at it)
+					break
+			check(caught_short != null, "nobody to catch at a call of nature")
+			check(caught_short != null and not (caught_short.st == Enemy.St.ERRAND and caught_short.errand == "nature"),
+				"a man at a call of nature still at it, torch and all")
 			check(turnout.cause in ["body", "scream"], "turned out for %s" % turnout.cause)
 			check(not game.band.playing, "the music still going")
 			check(game.stats.has("whistle") and turnout.whistled, "no whistle with the foreman alive")],
-		[0.0, func(): return _torches().size() >= 9, 5.0],
+		[Turnout.GAUGE.x - 0.3, func():
+			check(_torches().size() <= 2, "%d torches lit before anyone's sure of the whistle" % _torches().size())   # (the shed's, and the man caught short)
+			check(game.civilians.any(func(c: Civilian) -> bool: return c.alive and c.kept_in and c.wonder_until > game.clock \
+				and c.velocity.length() < 1.0), "no guest stopped to look before running in")],
+		[0.0, func(): return _torches().size() >= 9, Turnout.GAUGE_DRUNK.y + 1.0],
 		[0.0, func():
-			check(game.clock - t_out < 4.0, "torches slow with the whistle: %.1f s" % (game.clock - t_out))],
-		[0.0, func(): return game.clock - t_out >= Turnout.TORCH_T.y + 0.3, 5.0],
+			check(game.clock - t_out < Turnout.GAUGE_DRUNK.y + 0.5, "torches slow with the whistle: %.1f s" % (game.clock - t_out))],
+		[0.0, func(): return game.clock - t_out >= Turnout.GAUGE_DRUNK.y + 0.3, Turnout.GAUGE_DRUNK.y + 1.0],
 		[0.0, func():
 			var folk: Array = game.civilians.filter(func(c): return c.alive and turnout.in_party(c.home))
 			check(not folk.is_empty() and folk.all(func(c): return c.kept_in), "the party's folk not sent in for good")
@@ -183,7 +204,8 @@ func _with_foreman() -> Array:
 			check(turnout.rocket == "up", "the rocket's %s" % turnout.rocket)
 			var sky: Array = night.lights.filter(func(l): return l["kind"] == "sky")
 			check(sky.size() == 1, "no light from the rocket")],
-		[Night.Rocket.RISE + 0.5, func():
+		[0.0, func(): return game.clock >= game.stats["rocket"] + Night.Rocket.RISE + 0.5, Night.Rocket.RISE + 1.0],   # (just after the burst)
+		[0.0, func():
 			var centre := Iso.to_screen(turnout.party_at)
 			check(night.lamplight(centre + Vector2(150.0, 30.0)) > 0.9, "the yard not lit by the rocket")
 			var drawn: Array = night._to_draw(game.view_rect(140.0))
@@ -226,7 +248,7 @@ func _without_foreman() -> Array:
 			check(turnout.rocket == "stopped", "the rocket's %s with its man cut down" % turnout.rocket)],
 		[0.0, func(): return game.stats.has("silverhand shout"), 32.0],
 		[0.0, func():   # (lit, in a hand or dropped in the fight his runner's death started)
-			return night.lights.filter(func(l): return l["torch"] and night.is_on(l)).size() >= 9, 6.0],
+			return turnout.due.is_empty() and night.lights.filter(func(l): return l["torch"] and night.is_on(l)).size() >= 9, 6.0],
 		[0.0, func():
 			check(turnout.due.is_empty(), "%d still not turned out after Silverhand's shout" % turnout.due.size())],
 		[1.0, func():

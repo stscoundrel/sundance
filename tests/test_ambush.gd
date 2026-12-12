@@ -45,7 +45,9 @@ func _process(delta: float) -> bool:
 	check(game.last_gunfire < -1e8, "a shot was fired")
 	check(game.stats.get("roused by", "") == "the quiet", "not roused by the quiet")
 	check(d.indoors() == 0 and game.stats.get("out of doors", 0) == 10, "not all out")
-	check(game.enemies.slice(5).all(func(e): return e.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH]), "they didn't go looking")
+	check(game.enemies.slice(5).all(func(e): return e.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH] or (e.st == Enemy.St.RETURN and e.wary)),
+		"they didn't go looking")   # (one back from looking about the dark, wary, is looking too: not all of them onto the bodies)
+	check(game.enemies.slice(5).filter(func(e): return e.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH]).size() >= 6, "most not looking")
 	check(d.next_in() > 0.0, "the waves never started")
 	check(game.state == "play", "won with the garrison still to come")
 	print("ambush test: ", "OK" if failures == 0 else "%d failures" % failures)
