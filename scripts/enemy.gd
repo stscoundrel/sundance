@@ -853,6 +853,9 @@ func hear(pos: Vector2, radius: float, k: String, source: Node) -> void:
 	var d := global_position.distance_to(pos)
 	if d > radius:
 		return
+	if k == "shot" and source == game.player and game.fireworks and game.fireworks.going() \
+			and game.fireworks.covers(pos, global_position, not indoors and visibility_of(pos, source.low_profile()) > 0.0):
+		return   # (one more bang among the fireworks' own)
 	if indoors:
 		if k in ["shot", "enemy_shot", "blast", "struggle", "scream"]:
 			call_out(pos)

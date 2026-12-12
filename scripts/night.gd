@@ -30,6 +30,9 @@ extends Node2D
 ## and its stars bursting high over the yard (higher than the eye follows), whose
 ## white light falls on everything under them for a few seconds, from the sky, so no
 ## wall stands in its way (a light of kind "sky": SKY_R, SKY_T).
+## Fireworks (Fireworks: the party's show, from the same stand) are rockets too, faster
+## up and in colour, a flash at the bang (FW_FLASH_R, FW_FLASH_T), their light after
+## smaller and shorter (FW_R, FW_T).
 ##
 ## What the stranger sees of them (sight_of): the dark hides the gang from him too,
 ## only less, for he looks harder than they do. Near him (SEE), or stood in any light
@@ -76,6 +79,10 @@ const CAMPFIRE := 90.0      # a full campfire (less as it burns down)
 const SKY_R := 460.0        # a signal rocket's stars, over the yard
 const SKY_T := 6.5          # s they hang and fall, burning down
 const SKY_COL := Color(0.92, 0.95, 1.0)
+const FW_R := 260.0         # px a firework's stars light, round where they burst over
+const FW_T := 4.0           # s they hang and fall
+const FW_FLASH_R := 420.0   # px the bang's flash lights, all round where it bursts
+const FW_FLASH_T := 0.35    # s, as hard as day, then gone
 const LIT := 0.5            # light this strong, and a man's seen as far as by day
 const DIM := 0.1            # and under this he's in the dark
 const DAZZLE := 0.6         # of his near band a man standing in light sees into the dark
@@ -209,16 +216,28 @@ func take_up_torch(e: Enemy) -> Dictionary:
 
 
 ## A signal rocket up from `from`, its stars bursting high over `over` (Turnout): its
-## light comes once it bursts, and fades as they fall.
-func rocket(from: Vector2, over: Vector2) -> void:
+## light comes once it bursts, and fades as they fall. Or a firework (`colour` given:
+## the party's show, see Fireworks): up faster, a hard flash all round at the bang, and
+## its coloured stars' light after, smaller and shorter (FW_R, FW_T).
+func rocket(from: Vector2, over: Vector2, colour := Color(0, 0, 0, 0)) -> Dictionary:
+	var fw := colour.a > 0.0
 	var r := Rocket.new()
 	r.night = self
 	r.from = from
 	r.over = over
 	r.t0 = game.clock
+	var rise := Rocket.RISE
+	if fw:
+		rise = Rocket.FW_RISE
+		r.rise = rise
+		r.life = FW_T
+		r.col = colour
+		_add({"kind": "sky", "at": over, "r": FW_FLASH_R, "k": 1.0, "tint": SKY_COL.lerp(colour, 0.2),
+			"from": game.clock + rise, "until": game.clock + rise + FW_FLASH_T})   # (the bang's flash, over everything round)
 	game.world.add_child(r)
-	_add({"kind": "sky", "at": over, "r": SKY_R, "k": 1.0, "tint": SKY_COL,
-		"from": game.clock + Rocket.RISE, "until": game.clock + Rocket.RISE + SKY_T})
+	return _add({"kind": "sky", "at": over, "r": FW_R if fw else SKY_R, "k": 1.0,
+		"tint": SKY_COL.lerp(colour, 0.45) if fw else SKY_COL,
+		"from": game.clock + rise, "until": game.clock + rise + (FW_T if fw else SKY_T)})
 
 
 func _lamp_for(l: Dictionary, parent: Node) -> Lamp:
@@ -775,27 +794,32 @@ class Flame extends Node2D:
 class Rocket extends Node2D:
 	const RISE := 1.3          # s up, to the burst
 	const HIGH := 640.0        # px over the yard it bursts
+	const FW_RISE := 0.7       # s a firework takes: up like a shot
 	const STARS := 28
 	var night: Night
 	var from := Vector2.ZERO
 	var over := Vector2.ZERO
 	var t0 := 0.0
+	var high := HIGH
+	var rise := RISE
+	var life := SKY_T          # s its stars burn
+	var col := Color(0, 0, 0, 0)   # a firework's colour (none: the signal's white)
 
 	func _ready() -> void:
 		z_index = 41   # (over the night's dark, as a lamp's glow would be; under the snow)
 		z_as_relative = false
 
 	func _process(_delta: float) -> void:
-		if night.game.clock - t0 > RISE + SKY_T:
+		if night.game.clock - t0 > rise + life:
 			queue_free()
 		else:
 			queue_redraw()
 
 	func _draw() -> void:
 		var t: float = night.game.clock - t0
-		var top := over + Vector2(0.0, -HIGH)
-		if t < RISE:
-			var k := t / RISE
+		var top := over + Vector2(0.0, -high)
+		if t < rise:
+			var k := t / rise
 			for i in 18:   # (the trail of sparks behind it, falling off as they cool)
 				var kk := maxf(0.0, k - i * 0.014)
 				var p := _path(kk, top) + Vector2(sin(i * 2.3 + t * 30.0) * i * 0.25, i * 0.6)
@@ -805,25 +829,38 @@ class Rocket extends Node2D:
 			draw_circle(head, 4.0, Color(1.0, 0.8, 0.5, 0.35))
 			draw_circle(head, 1.8, Color(1.0, 0.97, 0.88))
 			return
-		var b := t - RISE   # since it burst
+		var b := t - rise   # since it burst
 		if b < 0.3:   # (the flash of it)
 			draw_circle(top, 14.0 + 50.0 * b / 0.3, Color(1.0, 1.0, 1.0, 0.7 * (1.0 - b / 0.3)))
-		var life := 1.0 - b / SKY_T
+		var left := 1.0 - b / life
+		var fw := col.a > 0.0
 		for i in STARS:   # each on its own way out, slowing, then falling as it burns down
 			var a := i * 2.39996
-			var sp := 70.0 + fmod(i * 37.0, 55.0)
-			var out := (1.0 - exp(-b * 2.4)) * sp
-			var fall := 22.0 * b + 7.0 * b * b
+			var sp := (70.0 + fmod(i * 37.0, 55.0)) * (1.25 if fw else 1.0)
+			var out := (1.0 - exp(-b * (5.0 if fw else 2.4))) * sp   # (a firework's flung out hard)
+			var fall := (14.0 * b + 5.0 * b * b) if fw else (22.0 * b + 7.0 * b * b)
 			var p := top + Vector2(cos(a), sin(a) * 0.8) * out + Vector2(0.0, fall)
-			var burn := clampf(life * 1.3 - fmod(i * 0.13, 0.3), 0.0, 1.0)
+			var burn := clampf(left * 1.3 - fmod(i * 0.13, 0.3), 0.0, 1.0)
 			if burn <= 0.0:
 				continue
 			var c := Color(0.95, 0.97, 1.0, burn)
-			draw_line(p, p + Vector2(-cos(a) * 3.0, -2.0 - 3.0 * burn), Color(1.0, 0.9, 0.7, burn * 0.5), 1.0)
+			var tail := Color(1.0, 0.9, 0.7, burn * 0.5)
+			if fw:   # (its own colour, white-hot at first; a few gold ones among them)
+				c = Color(1.0, 0.86, 0.5) if i % 5 == 0 else col.lerp(Color.WHITE, clampf(0.5 - b, 0.0, 0.5))
+				c.a = burn
+				tail = Color(c.r, c.g, c.b, burn * 0.45)
+			draw_line(p, p + Vector2(-cos(a) * 3.0, -2.0 - 3.0 * burn), tail, 1.0)
+			if fw:   # (bigger, with a glow round each: they're the show)
+				draw_line(p, p - Vector2(cos(a), sin(a) * 0.8) * 7.0 * burn, Color(c.r, c.g, c.b, burn * 0.35), 1.0)
+				draw_circle(p, 3.5, Color(c.r, c.g, c.b, 0.22 * burn))
+				draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3) if burn > 0.6 else Vector2(2, 2)), c)
+				continue
 			draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2) if burn > 0.5 else Vector2(1, 1)), c)
+		if fw:
+			return
 		# the signal's own star, the bright one, coming down slowest
 		var core := top + Vector2(sin(b * 0.7) * 10.0, 12.0 * b + 4.0 * b * b)
-		var kc := clampf(life * 1.2, 0.0, 1.0)
+		var kc := clampf(left * 1.2, 0.0, 1.0)
 		draw_circle(core, 10.0, Color(0.9, 0.95, 1.0, 0.25 * kc))
 		draw_circle(core, 3.0, Color(1.0, 1.0, 1.0, kc))
 

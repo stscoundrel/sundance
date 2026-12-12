@@ -211,6 +211,9 @@ ENEMIES = [
     {"kind": "detective", "x": 58.0, "y": 41.6, "patrol": [[58.0, 41.6], [47.8, 41.6], [46.6, 46.8], [46.8, 52.4], [50.6, 48.4]],
      "lantern": False,
      "crossing": {"after": 1, "every": 3, "points": [[45.6, 38.4], [30.0, 38.0], [45.6, 38.4]]}},
+    # at the rockets' stand, sober, letting off the party's fireworks on the clock (see
+    # Fireworks); last, so the rest are as they were
+    {"kind": "guard", "x": 50.8, "y": 45.2, "facing": E, "fireworks": True, "sober": True, "lantern": False},
 ]
 
 BIG_HOUSE = [70.0, 32.4]   # (its door: where the party's guests and waiters run, and the waiters' pantry)
@@ -263,6 +266,16 @@ BAND = {"x": 65.6, "y": 46.9, "r": 18.0, "floor": [65.6, 49.3], "floor_r": 1.5}
 # powder hut).
 TURNOUT = {"rocket": [52.6, 44.8], "keep": [70.0, 34.5, 6.0],
            "spots": [[45.6, 38.4], [38.0, 38.4], [30.0, 38.0], [32.4, 33.0], [44.8, 32.2], [48.6, 36.4]]}
+# The fireworks (see Fireworks): let off from the rockets' stand, a volley every 40 s,
+# two rockets to it, each to one of these places (name, x, y, weight), so each burst
+# lights a different part of the night: the party most, then the forecourt and the
+# bridge, and now and then behind the big house, the powder hut, the stable's corral,
+# the bunkhouse or the near bank below the bridge.
+FIREWORKS = {"stand": [52.6, 44.8], "every": 40.0, "volley": 2, "first": 25.0,
+             "places": [["the yard", 64.0, 51.0, 3.0], ["the forecourt", 70.0, 36.0, 2.0],
+                        ["the bridge", 39.0, 38.4, 2.0], ["behind the big house", 69.0, 20.5, 1.0],
+                        ["the powder hut", 48.0, 34.0, 1.0], ["the corral", 77.0, 52.0, 1.0],
+                        ["the bunkhouse", 58.0, 61.0, 1.0], ["below the bridge", 47.0, 48.0, 1.0]]}
 CENTER = {"x": 60.0, "y": 38.5}   # (the road before the ore wagons)
 PLAYER = {"x": 1.6, "y": 60.4}    # in on the trail past the camp
 
@@ -334,6 +347,7 @@ def main():
         "party": PARTY,
         "band": BAND,
         "turnout": TURNOUT,
+        "fireworks": FIREWORKS,
     })
     print("Puente de Plata: %d buildings, %d tents, %d props, %d company men, %d folk, %d guard posts" % (
         len(BUILDINGS_AT), len(TENTS), len(PROPS), len(ENEMIES), len(CIVILIANS), len(posts)))

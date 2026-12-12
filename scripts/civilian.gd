@@ -478,6 +478,9 @@ func sight() -> float:
 func hear(pos: Vector2, radius: float, _k: String, source: Node) -> void:
 	if bound:
 		return
+	if _k == "shot" and source == game.player and game.fireworks and game.fireworks.going() \
+			and game.fireworks.covers(pos, global_position, sees(pos)):
+		return   # (the fireworks: he's oohing at the sky with the rest)
 	if leader:
 		return   # (he's heard worse)
 	if guest:   # a shot anywhere about the burial ground, and they're away
@@ -521,18 +524,29 @@ func _saw_drag(p: Player) -> void:
 func witness_death(at: Vector2) -> void:
 	if carrier and global_position.distance_to(at) > CARRY_EAR:
 		return   # (men are dropping all round the train)
-	if alive and global_position.distance_to(at) < 200.0 and game.line_of_sight(global_position, at, false):
+	if alive and _saw_it(at, 200.0):
 		_cry_murder(at)
 		alarm(at, true)
 
 
 ## The stranger shot one of us: those who saw it say so.
 func witness_murder(at: Vector2) -> void:
-	if alive and st != St.GONE and global_position.distance_to(at) < 220.0 \
-			and game.line_of_sight(global_position, at, false):
+	if alive and st != St.GONE and _saw_it(at, 220.0):
 		_say(_pick(MURDER_LINES))
 		_cry_murder(at, false)
 		alarm(at, true)
+
+
+## A killing within `reach` of him, nothing between: seen, whichever way he's facing,
+## by day. After dark only if it's lit (a lantern, a torch, the fireworks' light), or
+## near enough to make out by the moon (his near band, as for anything else: see sees).
+func _saw_it(at: Vector2, reach: float) -> bool:
+	var d := global_position.distance_to(at)
+	if d >= reach:
+		return false
+	if game.night and d >= game.night.reach(Enemy.NEAR, at, reach):
+		return false
+	return game.line_of_sight(global_position, at, false)
 
 
 ## Run for it, or (short of nerve, or caught close) cower first.

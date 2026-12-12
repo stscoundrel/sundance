@@ -32,7 +32,7 @@ const GRADES := {
 	"grey": {"tint": Vector3(0.98, 0.99, 1.02), "sat": 0.6, "contrast": 1.02, "lift": 0.03},
 }
 const SUN := {"tint": Vector3(1.06, 0.99, 0.86), "sat": 0.86, "contrast": 1.08, "lift": 0.0}   # (post.gdshader's defaults: the desert sun)
-const LOUD := ["colt", "coach", "rifle", "sharps", "howdah", "spencer", "musket", "bell", "boom"]
+const LOUD := ["colt", "coach", "rifle", "sharps", "howdah", "spencer", "musket", "bell", "boom", "firework"]
 const WIND := Vector2(7, -2)   # px/s drift for smoke and dust
 # How much of the town the screen shows. The art is drawn in whole screen pixels to a
 # world pixel (never smeared between them), three at the least, the close, detailed
@@ -71,6 +71,7 @@ var fires: Array[Campfire] = []   # a snowbound town's campfires (see Campfire)
 var night: Night = null           # a town after dark, its lights (a level's "night": see Night)
 var band: Band = null             # a party's band, playing in the yard (the map's "band": see Band)
 var turnout: Turnout = null       # a party's alarm in two steps (the map's "turnout": see Turnout)
+var fireworks: Fireworks = null   # a party's fireworks, covering his shots while they go up (the map's "fireworks")
 var river: River = null           # the river down the map, its ford and bridge (a level's "river": see River)
 var houses: Array[Dictionary] = []   # a snowbound town's buildings with doors: {type, corner, doors, inside, in, chimney, windows}
 var innocents := 0                  # townsfolk the hero has shot
@@ -291,6 +292,7 @@ func _ready() -> void:
 		Civilian.dance_rng.randomize()
 		Turnout.rng.randomize()
 		Turnout.follow_rng.randomize()
+		Fireworks.rng.randomize()
 		Enemy.feud_rng.randomize()
 		Enemy.gasp_rng.randomize()
 		wind_rng.randomize()
@@ -378,6 +380,7 @@ func _ready() -> void:
 		Civilian.dance_rng.seed = 199
 		Turnout.rng.seed = 211
 		Turnout.follow_rng.seed = 223
+		Fireworks.rng.seed = 227
 	_parse_args()
 	_recall()
 	_setup_input()
@@ -407,6 +410,10 @@ func _ready() -> void:
 		turnout = Turnout.new()
 		add_child(turnout)
 		turnout.setup(self, level["turnout"])
+	if level.has("fireworks") and not Engine.has_meta("no_fireworks"):
+		fireworks = Fireworks.new()
+		add_child(fireworks)
+		fireworks.setup(self, level["fireworks"])
 	if (level_entry.has("waves") and not Engine.has_meta("no_waves")) or level.has("sleepers") \
 			or (level.has("camps") and not Engine.has_meta("no_camps")):   # (tests of the cargo leave the army out)
 		director = Director.new()
@@ -2924,9 +2931,13 @@ func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void
 		night.flash(pos, "shot")   # (the muzzle flash, lighting him and all round him a moment)
 	if kind == "shot" and source == player:
 		_note_fire(player.global_position)
-	# a shot of his under the party's band might be any drunk's: it raises nothing by
-	# itself, and gives nothing away but to whoever goes to see (see Band)
+	# a shot of his under the party's band might be any drunk's, and one as the
+	# fireworks go up is one of them: it raises nothing by itself, and gives nothing
+	# away but to whoever goes to see (see Band, Fireworks)
 	var covered := kind == "shot" and band != null and band.playing and band.hears(pos)
+	if kind == "shot" and source == player and fireworks and fireworks.going():
+		covered = true   # (the fireworks' bangs: a man close by who saw him fire knows better, and fights: see Fireworks)
+		stats["shots under fireworks"] = stats.get("shots under fireworks", 0) + 1
 	if not covered:
 		raise_alarm({"shot": 1.0, "enemy_shot": 0.3, "blast": 6.0}.get(kind, 0.0), pos)
 	if kind == "shot":

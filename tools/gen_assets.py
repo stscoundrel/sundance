@@ -1582,20 +1582,28 @@ def gen_sfx(meta):
         tone += bandpass(prng.normal(0, 1, len(bt)), 2500, 6000) * 0.12   # (breath)
         return tone * np.minimum(1, bt / 0.02) * np.minimum(1, (bt[-1] - bt) / 0.05)
     write("whistle", room(place(1.6, [(0.0, blast(0.32, 2950)), (0.45, blast(1.0, 3020))]), prng, 0.12, 0.35), meta, 0.8)
-    # The signal rocket going up: a spitting hiss rising in pitch as it climbs and
-    # fading as it goes, a crackle of sparks in it.
-    rt = t_of(1.4)
-    hiss = np.zeros(len(rt))
-    for lo, hi in ((900, 2400), (2400, 6000)):
-        hiss += bandpass(prng.normal(0, 1, len(rt)), lo, hi)
-    sweep = np.sin(2 * np.pi * np.cumsum(700 + 1500 * rt / 1.4) / SR) * 0.25
-    env = np.minimum(1, rt / 0.04) * np.exp(-rt / 0.9)
-    rk = (hiss * 0.6 + sweep) * env
-    for st in np.sort(prng.uniform(0.0, 1.2, 30)):
+    # A rocket going up (the signal's and the fireworks'): the charge catching with a
+    # crack, then a harsh tearing rush of burning powder, its roar climbing in pitch as
+    # it goes and falling away fast, spitting all the way; no tone in it.
+    lrng = np.random.default_rng(233)
+    rt = t_of(1.1)
+    n_seg = 12
+    rush = np.zeros(len(rt))
+    seg = len(rt) // n_seg
+    for i in range(n_seg):   # (the band rising, crossfaded segment to segment)
+        lo = 500 + 260 * i
+        band = bandpass(lrng.normal(0, 1, len(rt)), lo, lo * 3.2)
+        w = np.clip(1 - np.abs(np.arange(len(rt)) - (i + 0.5) * seg) / seg, 0, 1)
+        rush += band * w
+    rush += lowpass(lrng.normal(0, 1, len(rt)), 400) * 0.6 * np.exp(-rt / 0.25)   # (the push off the stand)
+    env = np.minimum(1, rt / 0.015) * np.exp(-rt / 0.45)
+    rk = rush * env * (0.8 + 0.4 * lowpass(lrng.normal(0, 1, len(rt)), 30) * 8)
+    rk[:int(SR * 0.03)] += highpass(lrng.normal(0, 1, int(SR * 0.03)), 1500) * np.exp(-t_of(0.03) / 0.006) * 3.0
+    for st in np.sort(lrng.uniform(0.02, 1.0, 45)):
         k = int(SR * st)
-        n = int(SR * 0.006)
-        rk[k:k + n] += highpass(prng.normal(0, 1, n), 3000) * np.exp(-t_of(0.006) / 0.002) * prng.uniform(0.5, 1.5) * np.exp(-st)
-    write("rocket", room(rk, prng, 0.08, 0.3), meta, 0.6)
+        n = int(SR * 0.005)
+        rk[k:k + n] += highpass(lrng.normal(0, 1, n), 2500) * np.exp(-t_of(0.005) / 0.0015) * lrng.uniform(0.6, 2.0) * np.exp(-st * 1.5)
+    write("rocket", room(rk, lrng, 0.08, 0.3), meta, 0.75, 1.6)
     # And its burst, high up: a hard report, far off, rolling round the valley, and
     # the stars crackling after it.
     bt = t_of(2.4)
@@ -1607,6 +1615,23 @@ def gen_sfx(meta):
         n = int(SR * 0.005)
         bang[k:k + n] += highpass(prng.normal(0, 1, n), 2500) * np.exp(-t_of(0.005) / 0.0015) * prng.uniform(0.1, 0.35)
     write("rocket_burst", room(bang, prng, 0.5, 0.5), meta, 0.8, 1.4)
+    # A firework bursting over the party (its own stream, so the rest stay as they
+    # were): a hard, loud bang and a deep thump rolling round the valley, and a long
+    # crackle of stars, thick at first and thinning as they fall.
+    frng = np.random.default_rng(229)
+    for take, n_stars in (("firework", 90), ("firework_2", 70)):
+        ft = t_of(2.8)
+        crack = highpass(frng.normal(0, 1, len(ft)), 900) * np.exp(-ft / 0.02) * 2.0
+        thump = lowpass(frng.normal(0, 1, len(ft)), 220) * np.exp(-ft / 0.35) * 2.6
+        fw = crack + thump
+        for st in np.sort(0.2 + frng.exponential(0.7, n_stars)):
+            if st > 2.7:
+                continue
+            k = int(SR * st)
+            n = int(SR * 0.006)
+            fw[k:k + n] += highpass(frng.normal(0, 1, n), 2200) * np.exp(-t_of(0.006) / 0.0018) \
+                * frng.uniform(0.15, 0.5) * np.exp(-st * 0.6)
+        write(take, room(fw, frng, 0.5, 0.55), meta, 0.95, 2.2)
 
 def gen_music(meta):
     print("  music")

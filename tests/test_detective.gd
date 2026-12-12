@@ -146,7 +146,8 @@ func _missing_far() -> Array:
 			var corner := Iso.to_screen(Vector2(47.8, 41.6))
 			var bd := INF
 			for o: Enemy in turnout.watch:
-				if o.alive and o.patrol.size() <= 1 and not turnout.in_party(o.home) and o.home.distance_to(corner) < bd:
+				if o.alive and o.patrol.size() <= 1 and not turnout.in_party(o.home) and o.home.distance_to(corner) < bd \
+						and not o.tdata.get("fireworks", false):   # (not the man at the fireworks' stand, by the yard)
 					bd = o.home.distance_to(corner)
 					gone = o
 			check(gone != null, "nobody posted by the bridge")

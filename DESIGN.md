@@ -1657,6 +1657,11 @@ carried, which you collect by walking over them.
     with the town, so a far band only shows where a light falls across it (where
     he'd be seen that far); the band a man sees into the dark by (his near band, or
     the shorter dazzled one) is drawn the stronger, to read through the night.
+    Townsfolk the same for a killing (`Civilian._saw_it`): by day anyone within 200 px
+    with nothing between sees one, whichever way he faces; after dark only if it's lit
+    (a lantern, a torch, a muzzle flash, the fireworks) or within his near band. So
+    the man at Puente de Plata's fireworks stand can be knifed in the dark with the
+    yard's guests a few steps off.
     The lights go to the shader as a list of points (48 at most, those near the
     view), so it costs the same in a browser. With more than that on the screen (a
     party turned out, its torches all about the yard's lanterns), the short lights
@@ -1711,7 +1716,11 @@ carried, which you collect by walking over them.
     down. Its light (kind `"sky"`) comes when it bursts: a cold white pool 460 px
     across the yard, even, for 6.5 s, fading as the stars fall; from the sky, so no
     wall stops it in the game and no building keeps it off on the screen. Anyone
-    standing in it is as good as in daylight.
+    standing in it is as good as in daylight. The party's fireworks are rockets too
+    (see "A party's band and the dance", *Fireworks*): up like a shot (0.7 s), bursting
+    as high as the signal, over the screen's top; a flash at the bang that lights all
+    round as hard as day (420 px, 0.35 s), then their coloured stars' light, tinted
+    their colour, 260 px for 4 s.
   - Not yet: moon shadows and clouds (see the plan for Puente de Plata), and sound
     marks (a splash in the ford, steps on the boards showing an unseen man a moment). A dropped
     lantern is still drawn (a tin box on its side), not baked.
@@ -2866,6 +2875,34 @@ palettes or `palettes_from` a bandit type, `speed`, `nerve`, `snitch`, `wander`,
   90 px, `Enemy.WAKE_NEAR`) is no drunk's, and neither is a shot well away from the
   band. A covered shot raises no alarm by itself and gives away nothing of where he
   is (`game.make_noise`). Once the band's stopped, the yard hears as anywhere else.
+  *Fireworks* (the map's `"fireworks"`: the stand, how often, how many to a volley,
+  and the places they go to; `scripts/fireworks.gd`, `tests/test_fireworks.gd`). The
+  company lets them off from the signal rockets' stand at the yard's corner, a volley
+  every 40 s, the first 25 s in, so a man who's watched one knows when the next is due.
+  A guard of theirs works the stand, sober, just west of it in the dark (a placement's
+  `"fireworks"`; outside the party's reach, so he's of the night's watch): at his post
+  and not looking into anything, he strikes a match (a light, a sound), the fuse hisses
+  3 s, and two rockets go up 1.5 s apart, each to a different place drawn by weight
+  from the map's list (the yard 3; the forecourt and the bridge 2; behind the big
+  house, the powder hut, the corral, the bunkhouse and below the bridge 1), on the
+  show's own dice (`Fireworks.rng`). Each tears up off the stand with a crack and a rising
+  roar (`rocket`, the signal's too), bursts high over its place, as high as the signal
+  goes, with a bang heard all over town and a crackle of stars (`firework`), and the
+  bang's flash lights everything round it as hard as day a moment (420 px, 0.35 s);
+  then its coloured stars light the ground under them as the signal rocket lights the
+  yard (`Night.rocket` with a colour: `"sky"` lights, 260 px for 4 s, no wall in the
+  way): as good as day, to the gang's eyes and the stranger's. Nobody looks up;
+  the light's the thing to hide from.
+  The bangs cover his shooting: from half a second before the first goes up till 2 s
+  after the last bursts (`Fireworks.going`), a shot of his passes for one of them, men
+  and guests alike, music or none: nobody goes to look, it raises no alarm and gives
+  nothing away. Only a man within 100 px (`CLOSE`) who has him in sight as he fires
+  knows it for a gun (`Fireworks.covers`, asked in `Enemy.hear`, `Civilian.hear`); and
+  a man who sees his mate drop sees that, fireworks or not. The first volley tells the
+  player once (the `fireworks` hint). Kill the man at the stand and the show's over;
+  it's over too once the party's turned out, so the signal rocket (white, single, very
+  high, with a whistle before it) is never one of them. Once his match is struck, the
+  volley goes up whatever becomes of him.
 - **Shy** (`"shy"`: Silencio's townsmen and women, in winter coats and black shawls).
   Shut in between two gangs, they keep to their own doorsteps, and an armed man on
   the move walking within 95 px in their sight (either gang's, or the stranger) has
