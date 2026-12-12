@@ -18,6 +18,12 @@ extends Node
 ## With the count nearly out he starts a line from the song ("Hay que ganar muriendo,
 ## pistoleros"), and the shot cuts it off where it finds him; drop the man counting
 ## in time and he gets to the end of it.
+##
+## Another town can keep its own man otherwise ("starts", "refuge", "via" and the words
+## below): at Puente de Plata the strike leader's tied in the company's yard, and the
+## count's started not by the first shot but by the party turning out (the stranger's
+## cover blown) or the bridge going up; cut loose, he's away by himself down the yard
+## and off the bottom of the map, gone for good.
 
 const COUNT := 10.0        # s the guard (or El General) gives the stranger
 const SAY_EVERY := 2.5     # s between threats
@@ -51,13 +57,36 @@ var count_t := 0.0
 var say_t := 0.0
 var said := 0
 var cut_t := 0.0
-var roused := false   # the first shot's been fired
+var roused := false   # the first shot's been fired (or, "starts": "turnout", the party's turned out or the bridge is down)
 var told := false
+var starts := "shot"
+var told_at := 0.0         # s into the level he's told where the man is
+var told_text := "Cut your compañero loose by the well: hold E!"
+var mark := "YOUR PARTNER"
+var where := "YOUR PARTNER IS AT THE WELL"
+var threat := "¡ALTO O LO MATO!"   # (the HUD's, while the guard counts)
+var guard_lines: Array = GUARD_LINES
+var dead_text := "They've killed him! Make the whole fort pay for it."
+var down_text := "His guard's down! Cut him loose!"
+var hint := "captive"      # hints.json's keys.e_also entry
+var via := PackedVector2Array()   # the way he goes once he's loose, before his refuge
 
 
 func setup(g: Node, data: Dictionary) -> void:
 	game = g
 	count = float(data.get("count", COUNT))
+	starts = data.get("starts", starts)
+	told_at = float(data.get("told_at", told_at))
+	told_text = data.get("told", told_text)
+	mark = data.get("mark", mark)
+	where = data.get("where", where)
+	threat = data.get("threat", threat)
+	guard_lines = data.get("lines", guard_lines)
+	dead_text = data.get("dead", dead_text)
+	down_text = data.get("guard_down", down_text)
+	hint = data.get("hint", hint)
+	for q in data.get("via", []):
+		via.append(Iso.to_screen(Vector2(q[0], q[1])))
 	var corner := Vector2(data["pole"][0], data["pole"][1])
 	g._place_object("pole", corner)
 	var fp: Array = g.meta["objects"]["pole"]["footprint"]
@@ -87,7 +116,9 @@ func setup(g: Node, data: Dictionary) -> void:
 	man.bound = true
 	man.set_deferred("collision_layer", 0)
 	man.set_deferred("collision_mask", 0)
-	for o in g.level["objects"]:
+	if data.has("refuge"):
+		chapel = Iso.to_screen(Vector2(data["refuge"][0], data["refuge"][1]))
+	for o in g.level["objects"] if chapel == Vector2.INF else []:
 		if o["type"] == "chapel":
 			var mid := Iso.to_screen(Vector2(o["x"], o["y"]) + Vector2(2.5, 3.0))
 			for d in g.doors:
@@ -126,16 +157,16 @@ func seconds_left() -> float:
 
 ## Where the stranger's wanted, for the HUD's arrows: his partner, while he's still tied.
 func marks() -> Array:
-	return [[man.global_position, "YOUR PARTNER"]] if state in ["tied", "guard", "coming", "general"] and man.alive else []
+	return [[man.global_position, mark]] if state in ["tied", "guard", "coming", "general"] and man.alive else []
 
 
 func _physics_process(delta: float) -> void:
 	if game.state != "play" or state in ["freed", "dead"]:
 		return
-	if not told:
+	if not told and game.clock >= told_at:
 		told = true
-		game.hud.banner("Cut your compañero loose by the well: hold E!")
-	if not roused and game.last_gunfire > -1e8:
+		game.hud.banner(told_text)
+	if not roused and _rousing():
 		roused = true
 		if _up(guard):
 			_start("guard", guard)
@@ -161,7 +192,7 @@ func _physics_process(delta: float) -> void:
 					man.shout = LAST_WORDS   # (and gets to finish it)
 					man.shout_t = 3.0
 				if by == guard:
-					game.hud.banner("His guard's down! Cut him loose!")
+					game.hud.banner(down_text)
 				return
 			count_t -= delta
 			if count_t <= LAST_FROM:
@@ -170,11 +201,19 @@ func _physics_process(delta: float) -> void:
 			say_t -= delta
 			if say_t <= 0.0:
 				say_t = SAY_EVERY
-				var lines: Array = GUARD_LINES if by == guard else GENERAL_LINES
+				var lines: Array = guard_lines if by == guard else GENERAL_LINES
 				by._say(lines[said % lines.size()])
 				said += 1
 			if count_t <= 0.0:
 				_execute(by)
+
+
+## What sets the man over him counting: the first shot; or (a town's "starts":
+## "turnout") the party turned out, his cover blown, or the bridge down.
+func _rousing() -> bool:
+	if starts == "turnout":
+		return game.turnout != null and game.turnout.out or game.bridge != null and game.bridge.is_down()
+	return game.last_gunfire > -1e8
 
 
 func _up(e: Enemy) -> bool:
@@ -208,7 +247,17 @@ func _free() -> void:
 	man.set_deferred("collision_layer", Iso.LAYER_ACTOR)
 	man.set_deferred("collision_mask", Iso.LAYER_WALL | Iso.LAYER_COVER | Iso.LAYER_POST | Iso.LAYER_ACTOR)
 	man.refuge = chapel
+	man.home = chapel     # (and in there he stays: not back out to the pole when it's quiet)
+	man.kept_in = true
 	man.set_free(game.player.global_position, THANKS)
+	if not via.is_empty():   # (his own way home, not the nearest)
+		var path := PackedVector2Array()
+		var from := man.global_position
+		for p in via + PackedVector2Array([chapel]):
+			path.append_array(game.find_path(from, p))
+			from = p
+		man.path = path
+		man.path_i = 0
 
 
 func _on_man_died(_a: Actor) -> void:
@@ -218,7 +267,7 @@ func _on_man_died(_a: Actor) -> void:
 		man.last_words = true
 	state = "dead"
 	game.stats["captive"] = "dead"
-	game.hud.banner("They've killed him! Make the whole fort pay for it.")
+	game.hud.banner(dead_text)
 
 
 ## For the end card.

@@ -17,6 +17,7 @@ var h := 20.0
 var pellet := false
 var own_cover := 26.0   # px: low cover this near the shooter, it goes over (he's behind it)
 var pierce := 0
+var any_side := false   # (the bridge's splinters: they hit whoever's there, the shooter's own men too)
 var walls := {}   # the most of each kind of wall it gets through, in tiles (its gun's "walls")
 var men := 0      # how many men it goes on through (its gun's "men")
 # Tiles more of it than that, along the path: a wall as thick, crossed at a slant
@@ -53,6 +54,13 @@ func _physics_process(delta: float) -> void:
 			col.get_meta("rope").rope_shot(shooter)   # (and it's spent: not on into him as he runs)
 			queue_free()
 			return
+		if col.has_meta("powder"):
+			if not (shooter is Player):   # (the company's men know what's in it, and fire wide of it)
+				exclude.append(col.get_rid())
+				continue
+			col.get_meta("powder").shot(shooter)   # (the company's dynamite: it catches)
+			queue_free()
+			return
 		if col.has_meta("fragile"):
 			game.hit_fragile(col.get_meta("fragile"), hp)
 			exclude.append(col.get_rid())   # it breaks; the round flies on
@@ -67,7 +75,7 @@ func _physics_process(delta: float) -> void:
 					return
 				exclude.append(col.get_rid())   # (and the man at the pole: it goes past him)
 				continue
-			if (a.alive or (a is Enemy and a.downed)) and not (a is Enemy and shooter is Enemy and not game.at_war(a, shooter)):
+			if (a.alive or (a is Enemy and a.downed)) and not (not any_side and a is Enemy and shooter is Enemy and not game.at_war(a, shooter)):
 				a.take_hit(damage, vel.normalized(), shooter)
 				if men > 0:   # (the Sharps: on through him, into whoever's behind)
 					men -= 1

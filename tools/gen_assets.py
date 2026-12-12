@@ -386,8 +386,24 @@ def gen_ground(meta, level, key="ground"):
     haze = np.array(pal["haze"])
     ice = np.array([[132, 160, 178], [146, 172, 190], [160, 186, 202]], np.float32)
     xs = np.arange(W, dtype=np.float32)
+    # a river's bridge that can be blown ("fall": the span that goes, x from and to): the
+    # ground round it baked a second time, the span gone, kept as a patch laid over the
+    # ground once it's down (game's Bridge). Its box, in the image's pixels.
+    rv = level.get("river")
+    fall = rv.get("fall") if rv else None
+    patch = None
+    if fall:
+        gx_box = (fall[0] - 0.9, fall[1] + 0.9)
+        gy_box = (rv["bridge"][0] - 0.7, rv["bridge"][1] + 4.8)
+        corners = [((cx - cy) * 16, (cx + cy) * 8) for cx in gx_box for cy in gy_box]
+        px0 = int((min(c[0] for c in corners) + ox) * K)
+        px1 = int((max(c[0] for c in corners) + ox) * K) + 1
+        py0 = int((min(c[1] for c in corners) + oy) * K)
+        py1 = int((max(c[1] for c in corners) + oy) * K) + 1
+        patch = np.zeros((py1 - py0, px1 - px0, 4), np.uint8)
     band = 256
     for y_start in range(0, H, band):
+        alt = None
         ys = np.arange(y_start, min(H, y_start + band), dtype=np.float32)
         h = len(ys)
         PXg, PYg = np.meshgrid(xs, ys)
@@ -507,6 +523,38 @@ def gen_ground(meta, level, key="ground"):
             nail = deck & ~string & (np.abs((gx * 4.2 - board) - 0.5) < 0.06) & (np.minimum(gy - b0, b1 - gy) < 0.45) \
                 & (np.minimum(gy - b0, b1 - gy) > 0.3)
             img[nail] *= 0.7
+            if fall:   # the same, blown: the span between the outer piers gone into the river
+                fx0, fx1 = fall
+                plank = _hash(np.floor(gy * 4.2).astype(np.int64), np.zeros_like(gy, np.int64), 41)
+                jag = 0.08 * np.sin(gy * 5.3 + 1.3) + (plank - 0.5) * 0.55 + (n_small - 0.5) * 0.25   # (splintered, plank by plank)
+                cut = wet & (gx > fx0 + jag) & (gx < fx1 - jag) & (gy > b0 - 0.05) & (gy < b1 + 0.5)
+                deep_col = water[wq] * np.clip(0.75 + 0.25 * np.minimum(edge, 3) / 3, 0, 1)[..., None] ** -0.3
+                alt = img.copy()
+                alt[cut] = deep_col[cut]
+                alt[cut & (np.abs(flow - 0.5) < 0.015)] *= 1.25
+                near_end = (np.abs(gx - (fx0 + jag)) < 0.4) | (np.abs(gx - (fx1 - jag)) < 0.4)
+                char = deck & ~cut & near_end                                          # the stubs' ends, burnt black
+                alt[char] = alt[char] * (0.35 + 0.25 * fine[char])[:, None]
+                alt[cut & near_end & (gy > b1)] *= 0.7                                 # their shadow on the water
+                mid = (b0 + b1) / 2
+                for px in rv.get("piers", []):
+                    if fx0 < px < fx1:   # the middle pier: a heap of blackened stones breaking the water
+                        dd = np.hypot((gx - px) / 0.6, (gy - mid) / 1.5) + (n_small - 0.5) * 0.7
+                        heap = cut & (dd < 0.8)
+                        stone = _hash(np.floor(gx * 5).astype(np.int64), np.floor(gy * 5).astype(np.int64), 43)
+                        alt[heap] = np.array([96, 88, 78], np.float32) * (0.45 + 0.45 * stone[heap] + 0.15 * fine[heap])[:, None]
+                        foam = cut & ~heap & (dd < 1.05) & (n_small + 0.4 * fine > 0.75)
+                        alt[foam] = alt[foam] * 0.4 + np.array([176, 188, 190]) * 0.6
+                timber = np.zeros_like(cut)
+                for cx, cy, ang, ln in [(fx0 + 0.9, b1 + 0.7, 0.4, 1.8), (fx0 + 2.6, b1 + 1.7, -0.3, 2.3),
+                                        (fx1 - 1.0, b1 + 0.4, 1.2, 1.4), (fx0 + 1.7, mid, 0.9, 1.5),
+                                        (fx1 - 2.0, b1 + 2.9, 0.15, 2.5), (fx0 + 3.3, b1 + 4.0, -0.8, 1.3),
+                                        (fx1 - 0.6, b1 + 3.6, 1.5, 1.1)]:   # planks and a stringer, gone downstream
+                    u = (gx - cx) * math.cos(ang) + (gy - cy) * math.sin(ang)
+                    v = -(gx - cx) * math.sin(ang) + (gy - cy) * math.cos(ang)
+                    timber |= wet & ~deck & (np.abs(u) < ln / 2) & (np.abs(v) < (0.2 if ln > 2.2 else 0.13))
+                alt[timber] = np.array([96, 72, 52], np.float32) * (0.7 + 0.35 * n_small[timber])[:, None]
+                alt_mask = cut | char | timber
             road |= wet | deck   # (no grass or pebbles on the water, or the planks)
 
         # the railroad: ballast, ties and two rails; where it's been torn up ("gaps"),
@@ -547,6 +595,13 @@ def gen_ground(meta, level, key="ground"):
         border = inside & ((np.minimum.reduce([gx, N - gx, gy, N - gy])) < 0.06)
         img[border] *= 0.9
         out[y_start:y_start + h] = np.clip(img, 0, 255).astype(np.uint8)
+        if alt is not None:   # (the blown bridge's patch: the rows of it in this strip)
+            r0, r1 = max(py0, y_start), min(py1, y_start + h)
+            if r1 > r0:
+                a = alt[r0 - y_start:r1 - y_start, px0:px1]
+                mk = alt_mask[r0 - y_start:r1 - y_start, px0:px1]
+                patch[r0 - py0:r1 - py0, :, :3] = np.clip(a, 0, 255).astype(np.uint8)
+                patch[r0 - py0:r1 - py0, :, 3] = np.where(mk, 255, 0)
 
         # tufts of dry grass, away from the streets
         tuft = (_hash(PXg.astype(np.int64), PYg.astype(np.int64), 9) > 1 - 0.0015 / (K * K)) & ~road
@@ -565,6 +620,8 @@ def gen_ground(meta, level, key="ground"):
                         out[yy, xx] = col
 
     meta[key] = dict(ground_files(out, key), origin=[-ox, -oy])
+    if patch is not None:
+        meta[key + "_fallen"] = {"file": save(patch, f"sprites/{key}_fallen.png"), "origin": [px0 / K - ox, py0 / K - oy]}
     meta["tex_scale"] = 1.0 / K
 
 

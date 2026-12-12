@@ -41,7 +41,7 @@ def template_guns():
     Townsfolk, and bandits passing as townsfolk, need it "unarmed" as well."""
     # the stranger: his own three, and what he can take off the revolution's dead
     out = {"hero": ["colts", "colt", "buntline", "walker", "coach", "spencer82", "rifle", "henry", "schofield", "navy", "howdah", "derringer", "pistola", "sawnoff", "champion", "escopeta", "colt55", "spencer",
-                    "springfield", "rollingblock", "remington", "sharps", "mgun", "strongbox"]}
+                    "springfield", "rollingblock", "remington", "sharps", "mgun", "strongbox", "powder"]}
 
     def need(template, g, t=None):
         out.setdefault(template, [])
@@ -143,7 +143,7 @@ CARRY_SET = {"mg": "mgcarry"}   # a carrier's load, by the pose set he carries i
 INSTRUMENTS = ("fiddle", "guitar", "cornet")
 # The pose sets that aren't a gun in his hand: no firing, reloading, smoking and the rest
 NO_GUN = ("unarmed", "tools", "prayer", "grief", "smith", "mayor", "carpentry", "broom", "keeper", "nun", "barber",
-          "spade", "woodcut", "bound", "rifles", "case", "strongbox", "mgun", "mgcarry", "lantern", "glass",
+          "spade", "woodcut", "bound", "rifles", "case", "strongbox", "powder", "mgun", "mgcarry", "lantern", "glass",
           "tray") + INSTRUMENTS
 GUN_LEN = {"colts": 0.31, "m1895": 1.0, "remington": 1.3, "colt": 0.31, "buntline": 0.52, "schofield": 0.33, "coach": 0.97, "spencer82": 1.02, "rifle": 1.1, "henry": 1.12, "derringer": 0.21, "sharps": 1.32, "rollingblock": 0.72, "howdah": 0.44, "sawnoff": 0.6, "champion": 1.15, "colt55": 1.05, "navy": 0.36,
            "walker": 0.5,
@@ -1179,6 +1179,11 @@ def build_upper(look, weapon, up, H=H_REF, with_gun=True, extra=None):
         oak = lambda P, N: np.where((np.abs(P[:, 1] - c[1]) % 0.16 < 0.025)[:, None], [[58, 58, 62]], [[84, 60, 42]])
         m += box(tuple(c - [0.15, 0.24, 0.13]), tuple(c + [0.15, 0.24, 0.13]), oak)
         m += box(tuple(c + [0.15, -0.04, -0.04]), tuple(c + [0.165, 0.04, 0.06]), BRASS)   # the padlock
+    if up.get("powder") is not None:   # a crate of dynamite, nailed shut, a red band painted round it
+        c = np.array(up["powder"], float)
+        pine = lambda P, N: np.where((np.abs(P[:, 2] - c[2]) < 0.035)[:, None], [[176, 40, 30]],
+                                     np.where((np.abs(P[:, 1] - c[1]) % 0.14 < 0.015)[:, None], [[132, 102, 66]], [[184, 148, 98]]))
+        m += box(tuple(c - [0.15, 0.25, 0.12]), tuple(c + [0.15, 0.25, 0.12]), pine)
     if up.get("case") is not None:   # a case of rifles held in front of him, across his chest
         c = np.array(up["case"], float)
         pine = lambda P, N: np.where((np.abs(P[:, 2] - c[2]) < 0.025)[:, None], [[96, 74, 52]], [[182, 148, 102]])
@@ -1615,6 +1620,14 @@ def _key_poses(w):
         k["pick_b"] = P(k["pick_b"], chest=(0.38, 0.0, 0.0))
         for name in ("carry", "pick_b"):
             del k[name]["case"]   # (the chest in his arms, not a case of rifles)
+        return k
+    if w == "powder":
+        # Puente de Plata's charge: the company's crate of dynamite, held as he'd hold the
+        # strongbox, low in both arms, and stooped to as he sets it at the pier
+        k = _key_poses("strongbox")
+        for name in ("carry", "pick_b"):
+            k[name] = P(k[name], powder=k[name]["chest"])
+            del k[name]["chest"]
         return k
     if w == "nun":
         # the sister: hands folded before her; at the chapel door beckoning them in;
@@ -2080,7 +2093,7 @@ def upper_anims(w):
         add("survey", [k["survey_a"], k["survey_a"], k["survey_b"], k["survey_b"]], 1.4, True)
     elif w == "mgun":
         add("fire", [k["kick"], k["aim"]], 15, True)
-    elif w in ("smith", "rifles", "case", "strongbox", "mgcarry"):
+    elif w in ("smith", "rifles", "case", "strongbox", "powder", "mgcarry"):
         add("pick", [k["pick_a"], k["pick_a"], lerp_pose(k["pick_a"], k["pick_b"], 0.5), k["pick_b"], k["pick_b"]],
             2.5, True)
         add("carry", [k["carry"]], 1, True)

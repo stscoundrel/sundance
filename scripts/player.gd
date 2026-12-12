@@ -185,6 +185,8 @@ func _physics_process(delta: float) -> void:
 		velocity = input * WALK * (BOX_CROUCH if crouched else BOX_SPEED) * limp_factor()
 		if input != Vector2.ZERO:
 			facing = input.normalized()   # (both arms full: he looks where he's going)
+		if box is Powder and box.set_t > 0.0:
+			velocity = Vector2.ZERO   # (stooped at the pier, setting it)
 	if lift_t >= 0.0:
 		velocity = Vector2.ZERO
 		lift_t += delta
@@ -250,6 +252,18 @@ func _handle_actions() -> void:
 	if box:
 		if Input.is_action_just_pressed("crouch"):
 			crouched = not crouched
+		if box is Powder and Input.is_action_pressed("knife") and box.can_set(global_position):
+			pose = "pick"   # (stooped to the pier's foot, in the water)
+			facing = (box.pier - global_position).normalized() if box.pier.distance_to(global_position) > 2.0 else facing
+			if box.setting(get_physics_process_delta_time()):
+				box = null
+				anim_gun = ""
+				pose = ""
+			return
+		elif box is Powder and box.set_t > 0.0:
+			box.set_t = 0.0   # (he let go of E: still in his arms)
+			pose = "carry"
+			return
 		for a in ["knife", "fire", "alt", "bandage", "throw", "weapon_1", "weapon_2", "weapon_3"]:
 			if Input.is_action_just_pressed(a):
 				set_box_down()   # (E to set it down; to shoot, or anything else, he lets it fall)
@@ -270,8 +284,10 @@ func _handle_actions() -> void:
 		return
 	elif tied:
 		tied.cut_t = 0.0
+	var e_else: bool = game.strongbox != null and game.strongbox.can_take(global_position) \
+		or game.bridge != null and game.bridge.can_push(global_position)   # (E's for those first)
 	if game.night:   # after dark: E held by a lantern (and nobody to knife) puts it out
-		if Input.is_action_pressed("knife") and knife_t < 0.0 and bandage_t < 0.0 and knife_cand == null:
+		if Input.is_action_pressed("knife") and knife_t < 0.0 and bandage_t < 0.0 and knife_cand == null and not e_else:
 			if game.night.dousing(global_position, get_physics_process_delta_time()):
 				grab_t = 0.0
 				return
@@ -314,6 +330,9 @@ func _handle_actions() -> void:
 		return
 	if Input.is_action_just_pressed("knife") and game.minefield and game.minefield.can_push(global_position):
 		game.minefield.push(self)
+		return
+	if Input.is_action_just_pressed("knife") and game.bridge and game.bridge.can_push(global_position):
+		game.bridge.push(self)
 		return
 	if Input.is_action_just_pressed("knife"):
 		knife()
@@ -474,7 +493,7 @@ func _lift() -> void:
 	weapon.abort()
 	weapon.fanning = false
 	lift_t = 0.0
-	anim_gun = "strongbox"
+	anim_gun = "powder" if game.strongbox is Powder else "strongbox"
 	pose = "pick"
 	game.sfx("step", null, -10.0, 0.1, Strongbox.rng)
 

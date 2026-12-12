@@ -127,8 +127,8 @@ func setup(g: Node, d: Dictionary) -> void:
 		if e.tdata.get("follows_up", false):
 			detectives.append(e)
 			known[e] = {}
-		if not e.revealed or e.indoors or e.tdata.get("coordinator", false) or not e.tdata.get("turns_out", true):
-			continue   # (Silverhand sends men, and the detective goes his own way)
+		if not e.revealed or e.indoors or e.tdata.get("coordinator", false) or not e.tdata.get("turns_out", true) or e.captor:
+			continue   # (Silverhand sends men, the detective goes his own way, and the man at the pole stays there)
 		var gp := Iso.to_grid(e.home)
 		if keep_r > 0.0 and gp.distance_to(keep_at) <= keep_r:
 			continue

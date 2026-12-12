@@ -93,7 +93,8 @@ var captive: Captive = null     # a man tied to a pole, if the level has one
 var cargo: Cargo = null         # the arms to be carried off, if the level has them (it's won at the wagon)
 var mgun: MGun = null           # a machine gun for him, if the map has one
 var minefield: Minefield = null # ground mined round his breastwork, and the plunger, if the map has them
-var strongbox: Strongbox = null # the outlaws' gold to ride off with, if the map has it (Silencio)
+var strongbox: Strongbox = null # the outlaws' gold to ride off with, if the map has it (Silencio); Puente de Plata's powder
+var bridge: Bridge = null       # the bridge to blow, if the map has one (Puente de Plata: see Bridge)
 var coffin: Coffin = null       # his own, at his funeral, with him in it (the map's "coffin")
 var funeral: Funeral = null     # the burial as it runs, the sermon and the shovels (the map's "grave")
 var arms: Arms = null           # where the funeral guests left their long guns (the map's "arms")
@@ -379,6 +380,7 @@ func _ready() -> void:
 		Civilian.party_rng.seed = 197
 		Civilian.dance_rng.seed = 199
 		Turnout.rng.seed = 211
+		Bridge.rng.seed = 229
 		Turnout.follow_rng.seed = 223
 		Fireworks.rng.seed = 227
 	_parse_args()
@@ -488,7 +490,7 @@ func _log_load(ms: int) -> void:
 ## HUD points them out as he rides in, and while Tab's held.
 func marks() -> Array:
 	var out := []
-	for o in [hanging, captive, cargo, strongbox]:
+	for o in [hanging, captive, cargo, strongbox, bridge]:
 		if o:
 			out.append_array(o.marks())
 	return out
@@ -656,6 +658,9 @@ func sprite_paths() -> Array[String]:
 		if k != "chars" and not k.begins_with("ground"):
 			_sprite_walk(meta[k], out, seen)
 	_sprite_walk(_ground_meta(), out, seen)
+	var fallen: String = level.get("ground", "ground") + "_fallen"   # (the river where a blown bridge was: see Bridge)
+	if level.has("bridge") and meta.has(fallen):
+		_sprite_walk(meta[fallen], out, seen)
 	for t in town_templates():
 		_sprite_walk(meta["chars"][t], out, seen)
 	return out
@@ -895,9 +900,10 @@ func _levels_input(event: InputEvent) -> void:
 ## What E does here besides the knife (hints.json's keys.e_also), by what the town
 ## has: the gallows, his partner's pole, the machine gun, the plunger, the gold, his coffin.
 func e_also() -> Array:
-	var has := {"gallows": hanging != null, "captive": captive != null, "mgun": mgun != null,
-		"plunger": minefield != null, "strongbox": strongbox != null, "coffin": coffin != null,
-		"lantern": night != null}
+	var has := {"gallows": hanging != null, "captive": captive != null and captive.hint == "captive",
+		"captive_pole": captive != null and captive.hint == "captive_pole", "mgun": mgun != null,
+		"plunger": minefield != null, "strongbox": strongbox != null and bridge == null, "coffin": coffin != null,
+		"powder": bridge != null, "bridge_plunger": bridge != null, "lantern": night != null}
 	var out := []
 	for k in hints["keys"]["e_also"]:
 		if has.get(k, false):
@@ -1645,6 +1651,10 @@ func _spawn_actors() -> void:
 		strongbox = Strongbox.new()
 		world.add_child(strongbox)
 		strongbox.setup(self, Vector2(level["strongbox"][0], level["strongbox"][1]), Vector2(level["horse"][0], level["horse"][1]))
+	if level.has("bridge"):
+		bridge = Bridge.new()
+		world.add_child(bridge)
+		bridge.setup(self, level["bridge"])
 	if level_entry.has("cargo") and level.has("cargo"):
 		cargo = Cargo.new()
 		add_child(cargo)
@@ -3124,7 +3134,7 @@ func _on_enemy_died(e: Actor) -> void:
 	_maybe_posse()
 	var coming: bool = den.has("door") and den["rallied"] and not den["squad"].is_empty() \
 		or director != null and not director.done()   # (more on the way: it isn't over)
-	if alive_enemies() == 0 and state == "play" and not coming and cargo == null:   # (the cargo's won at the wagon)
+	if alive_enemies() == 0 and state == "play" and not coming and cargo == null and bridge == null:   # (the cargo's won at the wagon, the bridge back at the camp)
 		state = "won"
 		ridden[level_entry["id"]] = true
 		_remember()
@@ -3142,7 +3152,7 @@ func _tally() -> String:
 	if stats.get("kills while down", 0) > 0:
 		line += " (%d from the dirt%s)" % [stats["kills while down"], ", and up again" if stats.has("rose from the dirt") else ""]
 	return line + "   -   " + (hanging.line() if hanging else "") + (captive.line() if captive else "") \
-		+ (cargo.line() if cargo else "") + (strongbox.line() if strongbox else "") \
+		+ (cargo.line() if cargo else "") + (strongbox.line() if strongbox else "") + (bridge.line() if bridge else "") \
 		+ _innocents_line() + _padre_line()
 
 
@@ -3738,6 +3748,8 @@ func blast(at: Vector2, by: Actor, r := Dynamite.R, core := Dynamite.CORE, mine 
 			arm(prop, by, randf_range(CHAIN.x, CHAIN.y))   # the next one along goes up too
 		elif d < r:
 			hit_prop(prop, int(lerpf(40.0, 8.0, d / r)), 0, prop_centre(prop))
+	if bridge:
+		bridge.blasted(at, r, by)
 	for item in fragile:
 		var near: Vector2 = item["at"] + (at - item["at"]).normalized() * 6.0   # (the near side of a pane)
 		if item["at"].distance_to(at) < r * 1.3 and line_of_sight(at, near, false):
@@ -3826,40 +3838,52 @@ func arm(prop: Dictionary, by: Actor, delay := -1.0) -> void:
 func detonate(c: Charge) -> void:
 	charges.erase(c)
 	var prop := c.prop
+	if prop.has("powder"):   # (Puente de Plata's charge: see Bridge)
+		prop["powder"].went_up(c.by)
+		return
 	_prop_state(prop, 2)
 	stats["kegs blown" if prop["kind"] == "keg" else "dynamite crates blown"] = \
 		stats.get("kegs blown" if prop["kind"] == "keg" else "dynamite crates blown", 0) + 1
 	blast(c.global_position, c.by, c.r, c.core)
 
 
-func _blast_fx(at: Vector2, big := 1.0) -> void:
+func _blast_fx(at: Vector2, big := 1.0, dice: RandomNumberGenerator = null) -> void:
 	var puff := Puff.new()
 	puff.position = at
 	puff.add(Vector2(0, -6), Vector2.ZERO, 0.12, 20.0, Color(1.0, 0.95, 0.72, 1.0), -60.0)   # the flash
 	for i in int(16 * big):   # the fireball
-		var v := Vector2.from_angle(randf() * TAU) * randf_range(50, 150) * big
-		puff.add(Vector2(randf_range(-4, 4), -randf_range(2, 10)), Vector2(v.x, v.y * 0.5 - randf_range(30, 90)),
-			randf_range(0.2, 0.45), randf_range(3.0, 6.0), Color(1.0, randf_range(0.5, 0.8), 0.18, 0.95), -9.0)
+		var v := Vector2.from_angle(_fx_r(dice, 0.0, 1.0) * TAU) * _fx_r(dice, 50, 150) * big
+		puff.add(Vector2(_fx_r(dice, -4, 4), -_fx_r(dice, 2, 10)), Vector2(v.x, v.y * 0.5 - _fx_r(dice, 30, 90)),
+			_fx_r(dice, 0.2, 0.45), _fx_r(dice, 3.0, 6.0), Color(1.0, _fx_r(dice, 0.5, 0.8), 0.18, 0.95), -9.0)
 	for i in int(34 * big):   # dirt and splinters thrown up
-		puff.add(Vector2(randf_range(-6, 6), -2), Vector2(randf_range(-130, 130), -randf_range(80, 240)) * big,
-			randf_range(0.8, 1.5), randf_range(0.8, 1.6), [Color(0.42, 0.31, 0.21), Color(0.3, 0.22, 0.15),
-			Color(0.62, 0.48, 0.32)].pick_random(), 0.0, 320.0)
+		puff.add(Vector2(_fx_r(dice, -6, 6), -2), Vector2(_fx_r(dice, -130, 130), -_fx_r(dice, 80, 240)) * big,
+			_fx_r(dice, 0.8, 1.5), _fx_r(dice, 0.8, 1.6), _fx_pick(dice, [Color(0.42, 0.31, 0.21), Color(0.3, 0.22, 0.15),
+			Color(0.62, 0.48, 0.32)]), 0.0, 320.0)
 	for i in int(30 * big):   # a grimy cloud that hangs and drifts
-		var v := Vector2.from_angle(randf() * TAU) * randf_range(15, 70) * big
-		var shade := randf_range(0.36, 0.56)
-		puff.smoke(Vector2(randf_range(-12, 12), -randf_range(2, 18)), Vector2(v.x, v.y * 0.5 - randf_range(5, 30)),
-			randf_range(3.0, 5.5), randf_range(2.5, 4.5), Color(shade, shade * 0.93, shade * 0.86, 0.4),
-			randf_range(1.5, 3.0), WIND + Vector2(randf_range(-3, 3), randf_range(-4, 0)))
+		var v := Vector2.from_angle(_fx_r(dice, 0.0, 1.0) * TAU) * _fx_r(dice, 15, 70) * big
+		var shade := _fx_r(dice, 0.36, 0.56)
+		puff.smoke(Vector2(_fx_r(dice, -12, 12), -_fx_r(dice, 2, 18)), Vector2(v.x, v.y * 0.5 - _fx_r(dice, 5, 30)),
+			_fx_r(dice, 3.0, 5.5), _fx_r(dice, 2.5, 4.5), Color(shade, shade * 0.93, shade * 0.86, 0.4),
+			_fx_r(dice, 1.5, 3.0), WIND + Vector2(_fx_r(dice, -3, 3), _fx_r(dice, -4, 0)))
 	for i in 18:   # the dust ring rolling out along the street
 		var a := TAU * i / 18.0
-		puff.smoke(Vector2(cos(a), sin(a) * 0.5) * 6.0, Vector2(cos(a), sin(a) * 0.5) * randf_range(90, 130) * big,
-			randf_range(1.5, 2.6), randf_range(3.0, 5.0), Color(0.78, 0.65, 0.48, 0.45), 4.0, WIND * 0.5)
+		puff.smoke(Vector2(cos(a), sin(a) * 0.5) * 6.0, Vector2(cos(a), sin(a) * 0.5) * _fx_r(dice, 90, 130) * big,
+			_fx_r(dice, 1.5, 2.6), _fx_r(dice, 3.0, 5.0), Color(0.78, 0.65, 0.48, 0.45), 4.0, WIND * 0.5)
 	world.add_child(puff)
 	decals.add(at, 24.0 * big, Color(0.1, 0.08, 0.06, 0.5))   # scorched earth
 	decals.add(at, 13.0 * big, Color(0.06, 0.05, 0.04, 0.65))
 	for i in int(7 * big):
-		decals.add(at + Vector2.from_angle(randf() * TAU) * randf_range(14, 30) * big * Vector2(1, 0.5), randf_range(2, 4),
+		decals.add(at + Vector2.from_angle(_fx_r(dice, 0.0, 1.0) * TAU) * _fx_r(dice, 14, 30) * big * Vector2(1, 0.5), _fx_r(dice, 2, 4),
 			Color(0.08, 0.06, 0.05, 0.5))
+
+
+## A blast's dice: its own, for one a test replays (the bridge), or the global ones.
+func _fx_r(dice: RandomNumberGenerator, lo: float, hi: float) -> float:
+	return dice.randf_range(lo, hi) if dice else randf_range(lo, hi)
+
+
+func _fx_pick(dice: RandomNumberGenerator, from: Array) -> Variant:
+	return from[dice.randi() % from.size()] if dice else from.pick_random()
 
 
 # ------------------------------------------------------------------ cover that wears

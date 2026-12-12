@@ -18,6 +18,7 @@ var game: Node
 var banks: Array
 var ford: Vector2      # rows of y the ford covers, top and bottom (it runs up to the deck)
 var bridge: Vector2    # rows of y the deck covers
+var fallen := Vector2(INF, -INF)   # the deck's span gone into the river, x from and to (see Bridge), once it's blown
 var _splashed := {}    # man -> game time of his last splash
 
 
@@ -46,6 +47,8 @@ func _wet(g: Vector2) -> bool:
 
 
 func _deep_g(g: Vector2) -> bool:
+	if _wet(g) and g.x > fallen.x and g.x < fallen.y and g.y > bridge.x and g.y <= bridge.y:
+		return true   # (where the deck was)
 	return _wet(g) and not (g.y >= ford.x and g.y <= bridge.y)
 
 
@@ -60,10 +63,39 @@ func wading(pos: Vector2) -> bool:
 	return _wet(g) and g.y >= ford.x and g.y < ford.y
 
 
-## On the bridge's deck, over the water.
+## On the bridge's deck, over the water (what's left of it, once it's blown).
 func on_bridge(pos: Vector2) -> bool:
 	var g := Iso.to_grid(pos)
-	return _wet(g) and g.y >= bridge.x and g.y <= bridge.y
+	return _wet(g) and g.y >= bridge.x and g.y <= bridge.y and not (g.x > fallen.x and g.x < fallen.y)
+
+
+## On the deck between `x0` and `x1`: the span about to go.
+func on_span(pos: Vector2, x0: float, x1: float) -> bool:
+	var g := Iso.to_grid(pos)
+	return g.x > x0 and g.x < x1 and g.y >= bridge.x - 0.15 and g.y <= bridge.y + 0.15
+
+
+## The deck between `x0` and `x1` gone into the river (Bridge): the water there deep
+## like the rest, shut to paths and to a body walking off the stubs.
+func fall(x0: float, x1: float) -> void:
+	fallen = Vector2(x0, x1)
+	var n: int = game.size * 2
+	for i in range(int(floor(x0 * 2.0)), int(ceil(x1 * 2.0)) + 1):
+		for j in range(int(floor(bridge.x * 2.0)), int(ceil(bridge.y * 2.0)) + 1):
+			var c := Vector2i(i, j)
+			if i < 0 or j < 0 or i >= n or j >= n or game.astar.is_point_solid(c):
+				continue
+			if _deep_g((Vector2(c) + Vector2(0.5, 0.5)) * 0.5):
+				game.astar.set_point_solid(c, true)
+				game._solid[c] = game._solid.get(c, 0) + 1
+	var body := StaticBody2D.new()
+	body.collision_layer = Iso.LAYER_POST
+	body.collision_mask = 0
+	var poly := CollisionPolygon2D.new()
+	poly.polygon = PackedVector2Array([Iso.to_screen(Vector2(x0, bridge.x)), Iso.to_screen(Vector2(x1, bridge.x)),
+		Iso.to_screen(Vector2(x1, bridge.y)), Iso.to_screen(Vector2(x0, bridge.y))])
+	body.add_child(poly)
+	game.statics.call_deferred("add_child", body)
 
 
 ## The deep water shut off: the cells nobody's paths cross, and the banks a man walks

@@ -324,6 +324,11 @@ tethered to the pole all level, never the posse's, a runner or a rescuer. The en
 card: "the prisoner: saved" or "shot dead, you failed him". `tests/test_captive.gd`
 plays the quiet, the count to the end, the guard stopped and El General's count, the
 knife, the rounds, and the blasts; every other Cruz Verde test sets `no_captive`.
+A level can keep its man otherwise (Puente de Plata's strike leader): `"starts":
+"turnout"` (the count from the party turning out or the bridge down, not the first
+shot), `"refuge"` and `"via"` (where he goes once he's loose, and by which way), and
+its own words (`"told"`, `"told_at"`, `"mark"`, `"where"`, `"threat"`, `"lines"`,
+`"dead"`, `"guard_down"`, `"hint"`).
 
 **Cruz Verde** (the second level: the ending of *The Wild Bunch*, and Sollima's and
 Corbucci's revolutionary westerns). A garrison's walled town: thick crenellated adobe
@@ -899,8 +904,57 @@ map and the company's men are built.
   the dance"). The band's heard only near it; everywhere else it's the level's own
   score, which keeps out of the band's way (see Look and feel, the music). Trouble in
   the yard turns the party out, torches, a signal rocket from its stand at the yard's
-  corner and all (see Stealth, "A party's alarm in two steps"). The powder, the
-  charge, the plunger and the prisoner aren't working yet.
+  corner and all (see Stealth, "A party's alarm in two steps").
+- **The job: the bridge** (the map's `"bridge"` and the river's `"fall"`;
+  `scripts/bridge.gd`, `scripts/powder.gd`, `game.bridge`). The company's powder, a crate
+  of its own dynamite, stands by the powder hut's door at its bridgehead
+  (`Powder`, a `Strongbox` of its own: it's `game.strongbox` too). He takes it up as he
+  would Silencio's gold (E, a second stooped to it), in both arms, slow, no gun, and
+  lets it fall to draw (the hero's `powder` pose set: the strongbox's arms round a
+  pine crate with a red band). In the ford by the middle pier, under the deck's north
+  edge, E held three seconds (`Powder.SET_T`) wedges it against the stones and makes
+  the miners' wire fast to it; let go early and it's still in his arms. The wire's on
+  the ground to follow (dashes, a coil at the pier till it's set): out of the water,
+  up the miners' bank and into the rocks south of the road, to the blasting machine
+  they dug in there (the train's plunger sprite). E on it, and 0.4 s on the middle of
+  the bridge goes up: a blast reaching 210 px (core 80: 3 damage to most of it, 1 at
+  its edge, walls stopping it), fireballs along the span, a shake and a noise heard
+  across the valley. And splinters: 72 of them (planks, spikes, bolts and the pier's
+  stones) flung out all round from the span like a shotgun fired every way at once,
+  240-440 px, each a pellet of 1 (a quarter of them 2) that hits whoever's in its path
+  and stops at a wall or a wagon; about half of a ring of men 250 px out catch one. They
+  pass the stranger by, but not the company: whoever set it off, they find its men as
+  soon as anyone (`Bullet.any_side`; `Bridge._splinters`, `Bridge.rng`). Whoever's on the span between the outer
+  piers (36.3 to 40.9) goes into the river with it, dead and gone downstream; its
+  water is deep from then on (`River.fall`: shut to paths, a wall to a body off the
+  stubs), the rail over it lifted, and the ground there swapped for a second bake of
+  it without the span (`ground_puente_fallen`, a patch laid over the ground: the river
+  where the planks were, splintered and charred ends on the outer piers, a heap of
+  blackened stones for the middle one, planks gone downstream). The stubs burn 70 s,
+  each lighting the night 95 px. The ford's the only way over now: rounds that took a
+  man over the deck stop at his side of it (one left a single post stands it), the detective's crossings end, and the
+  party turns out at the bang (`Turnout.trouble`, "bridge"). He's done once he's back
+  among the miners' tents (the map's `"camp"`, a rect of tiles): "THE BRIDGE IS DOWN".
+  Wiping out the company doesn't end the level here; only the camp does. The powder
+  lying anywhere is dynamite like the yard's crates: a round of his into it (a small body on
+  the fragile layer, `bullet.gd`'s `"powder"`; the company's men know what's in it and
+  their rounds go wide) or a blast close by and it burns three
+  seconds and goes up. Set at the pier, that brings the bridge down as the plunger
+  would; anywhere else the job goes up with it and the level's lost ("THE POWDER'S
+  GONE UP"). In his arms, a round finds him first. The HUD points the way a step at a
+  time (THE POWDER, THE MIDDLE PIER, THE PLUNGER, THE MINERS' CAMP) and says it in a
+  line under the count; the level opens with word of where the powder is. `tests/test_bridge.gd`.
+- **The strike leader** (the level's `"captive"`, Cruz Verde's prisoner kept another
+  way: see The prisoner). Tied to the pole in the yard, the sober guard by it standing
+  over him (he isn't one of the party's men to turn out). A shot alone starts no count
+  (`"starts": "turnout"`): the party turning out does (the stranger's cover blown), or
+  the bridge going down. Then 25 s ("ONE MORE STEP AND HE'S DEAD" under the count, the
+  guard's own lines in English), as at Cruz Verde. Cut loose, he doesn't need taking anywhere:
+  he's off on his own down the yard, past the barracks, and away off the bottom of the
+  map (`"refuge"`, by the pines), gone for good, in danger till he's out of sight. He
+  never goes near the river; the stranger's way home and his part there. (A town can
+  give a man a set way, `"via"`, points to pass before his refuge.) Word of him comes nine seconds in. `tests/test_prisoner.gd` (and the shot
+  crate losing the job).
 
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
