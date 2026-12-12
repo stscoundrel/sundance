@@ -3164,6 +3164,11 @@ seconds. A body dragged away leaves it behind.
   the whole thing, so a man beside one end of a boxcar was drawn behind it. Each
   pixel goes to the piece holding the point it shows, the outline to the piece it
   rings, the shadow to where it falls; the pieces of one thing fade together.
+- A false-front building (the store, the saloon, the bank and every `frontier()` one:
+  hotel, barber, assay office, stamp mill...) has its roof stop at the back of the
+  front, with no gable on that side (`fronted_roof` in `tools/world.py`). The front
+  hides the gable anyway, and the roof's eave used to come out through the board, so
+  the signs painted up there read broken or not at all.
 - Performance (a big fight, measured with `tests/profile.gd`): paths are
   string-pulled in one pass over the grid path's turns (not a ray to every later
   point), and at most two hunts are planned a frame; a bandit checks for cover to
