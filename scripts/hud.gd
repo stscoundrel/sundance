@@ -192,9 +192,11 @@ func _draw_enemy_marks() -> void:
 		if head.x < -50 or head.x > page.x + 50 or head.y < -20 or head.y > page.y + 20:
 			continue
 		var y := head.y
-		if e.shout_t > 0.0:
+		if e.shout_t > 0.0:   # (a voice carries in the dark, seen or not)
 			_bubble(head, e.shout, e.shout_t)
 			y -= 16
+		if e.dark_seen < 1.5:
+			continue   # after dark, a shape or nothing to the stranger: nothing over his head
 		if e is Civilian:
 			if e.st == Civilian.St.SNITCH and e.told_t <= 0.0:
 				_text(Vector2(head.x - 3, y - 6), "!", 14, Color(0.95, 0.95, 0.85), font)   # off to tell them

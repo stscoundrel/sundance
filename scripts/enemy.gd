@@ -2529,6 +2529,10 @@ func _draw_ember() -> void:
 			ember.draw_circle(mouth + Vector2(facing.x * 2.0, 4.0), 1.2 + flick * 0.5, Color(1.0, 0.95, 0.6, 0.9))
 		return
 	var glow := 0.55 + 0.45 * sin(t * 1.3)
+	if dark_seen < 1.5:   # (after dark, too far to make him out: only the ember, a point of orange)
+		if not occluded:
+			ember.draw_circle(mouth + Vector2(facing.x * 2.5, 1.0), 0.9, Color(1.0, 0.5, 0.18, 0.5 + 0.5 * glow))
+		return
 	ember.draw_circle(mouth + Vector2(facing.x * 2.5, 1.0), 0.8, Color(1.0, 0.45, 0.15, glow))
 	for i in 4:   # a thread of smoke, drifting up and off
 		var f := fposmod(t * 0.35 + i * 0.25, 1.0)

@@ -1677,6 +1677,31 @@ carried, which you collect by walking over them.
     has thirty-odd lanterns: so a look past what he'd see by day never asks, a pool
     that doesn't reach the spot is passed over on a box test, and a wall is looked
     for only between the spot and a light brighter than one already found.
+  - *What the stranger sees* (`Night.sight_of`, `Actor.dark_seen`;
+    `tests/test_night_sight.gd`). The dark hides the gang from the player too, only
+    less: he looks harder than they do. Near him (`Night.SEE`, 150 px; their near band
+    is 95) or stood in any light at all (a lantern, a torch, a fire, a muzzle flash, a
+    match: the pools as the screen draws them, round corners and up the post), a man's
+    seen as he is, from anywhere on the screen, so a carrier gives himself away. Further
+    out (`SEE_SHAPE`, 280) he's a flat dark shape with the moon catching its top and
+    its left side (`shaders/palette.gdshader`'s `shaded`), fading the further out he
+    is, whole at the near edge, nothing at the far (`Night.shape_fade`), so a man
+    walking off into the dark fades away rather than blinking out at the screen's edge
+    (user, 2026-12-12): someone's there and which way
+    he walks, not who, a guard, a drunk and a guest alike, and nothing on him: no cone,
+    no "?" or "!", no suspicion bar, no outline through a wall. Past that, nothing at
+    all, unless a light falls on him. A man a light's just fallen on stays seen a
+    moment (`SEE_HOLD`, half a second, so a muzzle flash shows the shooter), and each eases from one
+    band to the next over a quarter second (`SEE_EASE`). A voice still carries: a
+    shouted line's bubble shows over a man the stranger can't see. A cigar's ember is
+    all of him unseen, a point of orange over the dark at any range. Townsfolk,
+    guests, the dead and the downed the same. A level's `"night": {"see": [seen,
+    shape]}` stands over the two, and `--night-see=150,280` over that, to try numbers
+    in a playtest; clouds over the moon would shrink both (`Night.moon`, none yet),
+    and the dawn widens them to the day. Drawing only: nothing in the game asks it.
+    Each man on the screen has his band worked out every third frame, in turns, from
+    the lights gathered once a frame (`Night.drawn_light`): 0.2 ms a frame at the
+    party with its 53 men and folk; a man off the screen is left as he was.
   - *The dawn* (`"dawn"`: [when, how long], game seconds; without one the night
     lasts): the blue goes grey and pink, then the sun's up, the lights count for
     nothing and a man sees as far as by day, everywhere.
@@ -1687,7 +1712,8 @@ carried, which you collect by walking over them.
     across the yard, even, for 6.5 s, fading as the stars fall; from the sky, so no
     wall stops it in the game and no building keeps it off on the screen. Anyone
     standing in it is as good as in daylight.
-  - Not yet: moon shadows and clouds (see the plan for Puente de Plata). A dropped
+  - Not yet: moon shadows and clouds (see the plan for Puente de Plata), and sound
+    marks (a splash in the ford, steps on the boards showing an unseen man a moment). A dropped
     lantern is still drawn (a tin box on its side), not baked.
 - Being seen fills a suspicion meter (faster when closer). A **?** means
   suspicious, **!** means alerted.
