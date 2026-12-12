@@ -439,14 +439,18 @@ def decorate(fn, W, D, openings):
 
 # ---------------------------------------------------------------- pieces
 
-def gable_roof(W, D, z, rise, color, along_y=True, overhang=0.25):
+def gable_roof(W, D, z, rise, color, along_y=True, overhang=0.25, front=None):
+    """A pitched roof with its eaves out past the walls. Given `front` (along Y only), the
+    roof stops dead there instead of overhanging the +y end: behind a false front, so
+    the roof never pokes through the sign painted on it."""
     out = Cloud()
     o = overhang
     if along_y:  # ridge runs along Y
+        run = (front + o) if front is not None else D + 2 * o
         out += quad((-o, -o, z - o * rise / (W / 2)), (W / 2 + o, 0, rise + o * rise / (W / 2)),
-                    (0, D + 2 * o, 0), color, BSP)
+                    (0, run, 0), color, BSP)
         out += quad((W / 2, -o, z + rise), (W / 2 + o, 0, -rise - o * rise / (W / 2)),
-                    (0, D + 2 * o, 0), color, BSP)
+                    (0, run, 0), color, BSP)
     else:
         out += quad((-o, -o, z - o * rise / (D / 2)), (0, D / 2 + o, rise + o * rise / (D / 2)),
                     (W + 2 * o, 0, 0), color, BSP)
@@ -456,10 +460,10 @@ def gable_roof(W, D, z, rise, color, along_y=True, overhang=0.25):
     return out
 
 
-def gable_ends(W, D, z, rise, fn, along_y=True):
+def gable_ends(W, D, z, rise, fn, along_y=True, front=True):
     out = Cloud()
     if along_y:
-        for y, n in ((0, -1), (D, 1)):
+        for y, n in ((0, -1), (D, 1)) if front else ((0, -1),):
             t = tri((0, y, z), (W, y, z), (W / 2, y, z + rise), fn, BSP)
             t.N[:] = (0, n, 0)
             out += t
@@ -482,6 +486,14 @@ def boardwalk(W, D, depth=1.2, awning=3.0, posts=4, wood=(132, 98, 66), hang=Non
                    solid((112, 80, 54)), 0.02)
     out += quad((0, D, awning + 0.1), (W, 0, 0), (0, depth + 0.1, -0.35),
                 roofing((116, 88, 66), along_y=False, row=0.2), BSP)
+    return out
+
+
+def fronted_roof(W, D, z, rise, roof, wall):
+    """The gable roof of a false-front building: it ends at the back of the front, and
+    the front hides the gable, so the sign up there reads clean, nothing through it."""
+    out = gable_roof(W, D, z, rise, roof, front=D - 0.15)
+    out += gable_ends(W, D, z, rise, wall, front=False)
     return out
 
 
@@ -535,8 +547,7 @@ def saloon():
     ]
     fn = decorate(wall, W, D, ops)
     m = box((0, 0, 0), (W, D, Hh), fn, BSP, skip=("-z",))
-    m += gable_roof(W, D, Hh, 1.3, roofing((96, 72, 60)))
-    m += gable_ends(W, D, Hh, 1.3, wall)
+    m += fronted_roof(W, D, Hh, 1.3, roofing((96, 72, 60)), wall)
     m += false_front(W, D, Hh, 7.0, 0.6, fn)
     m += box((0, D, 2.9), (W, D + 0.04, 3.05), solid((90, 64, 44)), 0.03)
     # balcony rail on the upper floor
@@ -558,8 +569,7 @@ def store():
     ]
     fn = decorate(wall, W, D, ops)
     m = box((0, 0, 0), (W, D, Hh), fn, BSP, skip=("-z",))
-    m += gable_roof(W, D, Hh, 1.0, roofing((104, 92, 80)))
-    m += gable_ends(W, D, Hh, 1.0, wall)
+    m += fronted_roof(W, D, Hh, 1.0, roofing((104, 92, 80)), wall)
     m += false_front(W, D, Hh, 5.1, 0.0, fn)
     m += boardwalk(W, D, awning=2.8, posts=3, hang="TOBACCO")
     return m
@@ -579,8 +589,7 @@ def sheriff():
     ]
     fn = decorate(wall, W, D, ops)
     m = box((0, 0, 0), (W, D, Hh), fn, BSP, skip=("-z",))
-    m += gable_roof(W, D, Hh, 0.9, roofing((86, 70, 62)))
-    m += gable_ends(W, D, Hh, 0.9, wall)
+    m += fronted_roof(W, D, Hh, 0.9, roofing((86, 70, 62)), wall)
     m += false_front(W, D, Hh, 4.9, 0.4, fn)
     m += boardwalk(W, D, awning=2.8, posts=3, hang="WANTED")
     return m
@@ -1299,8 +1308,7 @@ def frontier(w, h, wall_h, front_h, wall, sign, sign_col, ink=(232, 214, 170), f
                     text=sign, color=sign_col, ink=ink))
     fn = decorate(wall, W, D, ops)
     m = box((0, 0, 0), (W, D, wall_h), fn, BSP, skip=("-z",))
-    m += gable_roof(W, D, wall_h, 1.0, roofing(roof_col))
-    m += gable_ends(W, D, wall_h, 1.0, wall)
+    m += fronted_roof(W, D, wall_h, 1.0, roofing(roof_col), wall)
     m += false_front(W, D, wall_h, front_h, step, fn)
     m += boardwalk(W, D, awning=2.8, posts=max(2, int(W // 2.4) + 1), hang=hang)
     if extras:
