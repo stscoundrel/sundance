@@ -11,6 +11,13 @@ uniform float clip_y = 1e9;
 // Snow settled on him (a body lying out in Silencio's: see Drifts), 0..1: patchy on
 // the lit parts first, then all of him under it, a drift the shape of him.
 uniform float snow = 0.0;
+// After dark, how much the stranger makes of him (Night's sight bands): `fade` 0
+// nothing of him drawn .. 1 all of him; `shaded` 0 as he is .. 1 a dark shape, no
+// more, with the moon catching his top and its side (up and to the left).
+uniform float fade = 1.0;
+uniform float shaded = 0.0;
+const vec3 SHAPE = vec3(0.10, 0.10, 0.13);
+const vec3 RIM = vec3(0.85, 0.92, 1.0);
 
 varying vec4 tint;
 varying float world_y;
@@ -45,5 +52,13 @@ void fragment() {
 		vec3 drift = vec3(0.92, 0.94, 0.98) * mix(0.8, 1.0, clamp(lum * 1.6, 0.0, 1.0));
 		c.rgb = mix(mix(c.rgb, drift, snow * 0.25), drift, cover);   // (a frosting all over, and the drifts)
 	}
+	if (shaded > 0.0 && c.a > 0.5) {   // (the body: the baked shadow under him stays as it is)
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		float open = step(texture(TEXTURE, UV - vec2(0.0, px.y)).a, 0.5)
+			+ 0.6 * step(texture(TEXTURE, UV - vec2(px.x, 0.0)).a, 0.5);
+		vec3 shape = mix(SHAPE, RIM, clamp(open, 0.0, 1.0) * 0.45);
+		c.rgb = mix(c.rgb, shape, shaded);
+	}
+	c.a *= fade;
 	COLOR = c * tint;
 }

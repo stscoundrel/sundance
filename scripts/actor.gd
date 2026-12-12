@@ -42,6 +42,11 @@ var _clock := 0.0
 var _death := ""
 var ghost: Node2D          # his silhouette, shown over buildings that hide him
 var occluded := false
+# After dark, what the stranger makes of him (Night.sight_of): 2 seen, 1 a dark shape
+# with the moon on its rim, under that the shape fainter (further out), 0 nothing;
+# eased between, so he comes out of the dark and goes back into it. A look only: nothing in the game asks it.
+var dark_seen := 2.0
+var _sight_drawn := 2.0
 var anim_gun := ""         # play another gun's upper-body set ("unarmed": hiding his)
 var seated := false        # on a stool (a band's player): the "seat" legs, a stool baked under him
 var killer: Actor          # who shot him dead
@@ -124,9 +129,10 @@ func set_ghost_tint(tint: Color) -> void:
 func _sync_ghost() -> void:
 	if ghost == null:
 		return
-	ghost.visible = occluded and alive
+	ghost.visible = occluded and alive and dark_seen > 1.0   # (a shape in the dark has no outline through a wall)
 	if not ghost.visible:
 		return
+	ghost.modulate.a = minf(dark_seen - 1.0, 1.0)
 	ghost.position = global_position
 	var src := [legs_spr, upper_spr]
 	for i in 2:
@@ -149,6 +155,10 @@ func set_character(template: String, palette: Dictionary) -> void:
 		s.texture = tex
 		s.scale = Vector2.ONE * game.tex_scale
 		s.material = mat
+	_sight_drawn = 2.0   # (a new paint is drawn whole: put him back as he's shown)
+	if dark_seen != 2.0:
+		_sight_drawn = -1.0
+		draw_sight()
 
 
 ## A body template's paint: its slots coloured from `palette`, the rest neutral grey
@@ -170,6 +180,16 @@ static func painted(g: Node, template: String, palette: Dictionary) -> ShaderMat
 	mat.set_shader_parameter("pal", pal)
 	mat.set_shader_parameter("neutral", neutral)
 	return mat
+
+
+## Draw him as the stranger makes him out after dark (`dark_seen`: see Night.sight_of).
+func draw_sight() -> void:
+	if is_equal_approx(dark_seen, _sight_drawn) or legs_spr.material == null:
+		return
+	_sight_drawn = dark_seen
+	var mat := legs_spr.material as ShaderMaterial
+	mat.set_shader_parameter("fade", clampf(dark_seen, 0.0, 1.0))
+	mat.set_shader_parameter("shaded", clampf(2.0 - dark_seen, 0.0, 1.0))
 
 
 ## Draw nothing of him below world height `y` (1e9: all of him).

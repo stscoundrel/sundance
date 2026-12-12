@@ -31,6 +31,18 @@ extends Node2D
 ## white light falls on everything under them for a few seconds, from the sky, so no
 ## wall stands in its way (a light of kind "sky": SKY_R, SKY_T).
 ##
+## What the stranger sees of them (sight_of): the dark hides the gang from him too,
+## only less, for he looks harder than they do. Near him (SEE), or stood in any light
+## at all (a lantern, a torch, a fire, a muzzle flash, a match), a man's seen as he is,
+## from anywhere on the screen; further out (SEE_SHAPE) he's a dark shape with the moon
+## on its rim, fading the further out he is, someone there and which way he walks, not
+## who, and nothing on him: no cone, no marks over his head, no outline through a wall;
+## past that, nothing, unless a light falls on him. A cigar's ember shows at any range. Townsfolk, guests and the
+## dead the same. A level's "see": [seen, shape] stands over the two, and so does a
+## --night-see=150,280 for a playtest. Clouds over the moon would shrink both (`moon`);
+## the dawn widens them to the day. It's all only how they're drawn: nothing in the
+## game asks it, so it may go by the wall clock.
+##
 ## The dawn (the night's "dawn": [when, how long], game seconds): the moon's blue goes
 ## grey and pink and then the sun's up, and with it everything the night gave the
 ## stranger is gone. Without one, the night lasts.
@@ -74,6 +86,11 @@ const RELIGHT_T := 3.0      # s for a man to get one going again
 const RELIGHT_STRIKE := 0.6 # s in, the match
 const NOTICE := 0.6         # of a man's sight he notices a light gone out from
 const OCC_SCALE := 0.5      # the buildings' map: its pixels to a world pixel
+const SEE := 150.0          # px from the stranger he sees a man by the moon alone (their near band's 95)
+const SEE_SHAPE := 280.0    # and makes out a shape, no more (the view's 640 across)
+const SEE_EASE := 0.25      # s for a man to come all the way out of the dark, or go back into it
+const SEE_HOLD := 0.5       # s he stays seen after a light's fallen on him (a muzzle flash is 0.09)
+const SEE_EVERY := 3        # frames between working out each man's band (taken in turns)
 # How high each kind of light hangs, px up from its spot on the ground (a world px a
 # 1/15.7 m): the light reaches up that far too, so the post or the porch it hangs from,
 # and the lantern, are lit by it and don't stand black in their own pool (a look only).
@@ -90,11 +107,20 @@ var _show: ShaderMaterial  # the night's over the town: the light map, multiplie
 var _map: SubViewport      # the light map, a world pixel to its pixel
 var _paint: ColorRect      # (filling it, through _mat)
 var occ_origin := Vector2.ZERO   # the buildings' map: where its corner is in the town
+var see := Vector2(SEE, SEE_SHAPE)   # the stranger's bands after dark (a level's "see", --night-see)
+var moon := 1.0             # how much of the moon's out: clouds over it shrink his bands (none yet)
+var _sight_frame := 0
+var _pools: Array[Vector4] = []   # (drawn_light's: the lights on this frame)
+var _pool_hangs := PackedFloat32Array()
+var _pool_torch: Array[bool] = []
+var _pools_frame := -1
+var _see_t := 0.0           # (the clock the easing runs on, and the light's hold)
 
 func setup(g: Node, cfg: Dictionary) -> void:
 	game = g
 	if cfg.has("dawn"):
 		dawn = Vector2(cfg["dawn"][0], cfg["dawn"][1])
+	configure(cfg)
 	z_index = Z
 	z_as_relative = false
 	_mat = ShaderMaterial.new()
@@ -132,6 +158,7 @@ func _add(l: Dictionary) -> Dictionary:
 		"until": INF, "relighter": null, "lamp": null, "torch": false}
 	d.merge(l, true)
 	lights.append(d)
+	_pools_frame = -1   # (drawn_light's gathered again, this one with them)
 	return d
 
 
@@ -276,12 +303,135 @@ func dazzled(pos: Vector2) -> bool:
 	return dark_now() > 0.5 and lamplight(pos) > DAZZLED
 
 
+## How lit this spot is as the screen draws it (the shader's sum, without its steps):
+## a pool reaching round a corner, and up the post a lantern hangs from, so a man
+## stood where the stranger sees light shows, and one where he sees dark doesn't.
+func drawn_light(pos: Vector2) -> float:
+	if _pools_frame != Engine.get_process_frames():
+		_gather_pools()
+	var m := 0.0
+	for i in _pools.size():
+		var l: Vector4 = _pools[i]   # x, y, radius, strength
+		var rel := pos - Vector2(l.x, l.y)
+		if rel.y < 0.0:   # (up the post to the lantern: as lit as the ground under it)
+			rel.y = minf(0.0, rel.y + _pool_hangs[i])
+		if absf(rel.x) >= l.z or absf(rel.y) * 2.0 >= l.z:
+			continue
+		var d := (rel * Vector2(1.0, 2.0)).length()
+		if d < l.z:
+			m = maxf(m, minf(falloff(_pool_torch[i], d / l.z), 1.0) * l.w)
+	return m
+
+
+## The lights on, once a frame, as drawn_light goes through them (asked for every man).
+func _gather_pools() -> void:
+	_pools_frame = Engine.get_process_frames()
+	_pools.clear()
+	_pool_hangs.clear()
+	_pool_torch.clear()
+	for l in lights:
+		if not is_on(l):
+			continue
+		var p := where(l)
+		_pools.append(Vector4(p.x, p.y, l["r"], strength(l)))
+		_pool_hangs.append(HANGS.get("torch" if l["torch"] and l["kind"] == "carried" else l["kind"], 0.0))
+		_pool_torch.append(l["torch"])
+
+
 ## How far this man sees someone at `pos`, by its light: `full` in a pool of light
 ## or by day, out to his near band (less, dazzled) in the dark.
 func reach(near: float, pos: Vector2, full: float) -> float:
 	if dark_now() <= 0.0:
 		return full
 	return lerpf(minf(near, full), full, smoothstep(DIM, LIT, light_at(pos)))
+
+
+## The stranger's bands after dark: SEE and SEE_SHAPE, a level's "see" over them, and
+## a --night-see (or the night_see meta, for tests) over that.
+func configure(cfg: Dictionary) -> void:
+	see = Vector2(SEE, SEE_SHAPE)
+	if cfg.has("see"):
+		see = Vector2(cfg["see"][0], cfg["see"][1])
+	see = parse_see(str(Engine.get_meta("night_see", game._args.get("night-see", ""))), see)
+
+
+## "150,280" (a --night-see): the stranger's two bands after dark, or `fallback` if
+## that isn't two numbers.
+static func parse_see(arg: String, fallback: Vector2) -> Vector2:
+	var parts := arg.split(",")
+	if parts.size() != 2 or not parts[0].strip_edges().is_valid_float() or not parts[1].strip_edges().is_valid_float():
+		return fallback
+	var v := Vector2(parts[0].to_float(), parts[1].to_float())
+	return Vector2(v.x, maxf(v.x, v.y))
+
+
+## The stranger's two bands now: by the moon, shrunk under cloud, wide by day.
+func see_now() -> Vector2:
+	var dk := dark_now()
+	if dk <= 0.0:
+		return Vector2.INF
+	return see * moon / dk
+
+
+## What the stranger makes of `a` (a man, a guest, a body) at `pos`: 2 seen (near
+## him, or a light on him), 1 a dark shape (further out, fading: shape_fade), 0 nothing.
+func sight_of(a: Node2D, pos: Vector2) -> int:
+	var p: Node2D = game.player
+	if p == null:
+		return 2
+	var bands := see_now()
+	var d := pos.distance_to(p.global_position)
+	if d <= bands.x or drawn_light(pos) > DIM:
+		return 2
+	return 1 if d <= bands.y else 0
+
+
+## How much of a shape `d` px off is drawn: all of it at the seen band's edge, less
+## the further out, and nothing at the far edge, so a man walking off into the dark
+## fades away rather than being there one moment and gone the next.
+func shape_fade(d: float) -> float:
+	var bands := see_now()
+	return clampf(inverse_lerp(bands.y, bands.x, d), 0.0, 1.0)
+
+
+## Every man, guest and body drawn as the stranger makes them out (sight_of), eased
+## from what he was; a few worked out each frame.
+func _see(delta: float, dk: float) -> void:
+	var people: Array = []
+	people.append_array(game.enemies)
+	people.append_array(game.civilians)
+	_see_t += delta
+	var now := _see_t
+	var view: Rect2 = game.view_rect(60.0)
+	var step := delta / SEE_EASE * 2.0
+	_sight_frame += 1
+	for i in people.size():
+		var a: Actor = people[i]
+		var want := 2.0
+		if dk > 0.0 and game.player:
+			if not view.has_point(a.global_position) and a.has_meta("sight_want"):
+				continue   # (off the screen: nothing of him drawn to ease)
+			if (i + _sight_frame) % SEE_EVERY != 0 and a.has_meta("sight_want"):
+				want = a.get_meta("sight_want")
+			else:
+				var t := sight_of(a, a.global_position)
+				if t == 2 and a.global_position.distance_to(game.player.global_position) > see_now().x:
+					a.set_meta("sight_lit", now + SEE_HOLD)   # (lit: kept a moment, so a flash shows him)
+				elif t < 2 and a.get_meta("sight_lit", -1.0) > now:
+					t = 2
+				want = float(t)
+				if t == 1:   # (a shape, fading the further out he is, to nothing at the band's edge)
+					want = shape_fade(a.global_position.distance_to(game.player.global_position))
+				a.set_meta("sight_want", want)
+		a.dark_seen = move_toward(a.dark_seen, want, step)
+		a.draw_sight()
+		if a is Enemy:
+			var e: Enemy = a
+			e.cone.modulate.a = clampf(a.dark_seen - 1.0, 0.0, 1.0)   # (a shape has no cone)
+			if e.ember:   # (unseen, the cigar's ember is all of him, and it glows over the dark)
+				var bare := a.dark_seen < 1.5
+				e.ember.z_as_relative = not bare
+				e.ember.z_index = Z + 1 if bare else 1
 
 
 ## A short light: a muzzle flash, a blast, a match.
@@ -389,10 +539,11 @@ func _drop(l: Dictionary) -> void:
 	lamp.queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var dk := dark_now()
 	visible = dk > 0.0
 	_map.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
+	_see(delta, dk)
 	if not visible:
 		return
 	_fit_map()
