@@ -26,6 +26,9 @@ const UNMASK := 40.0   # a concealed bandit only gives herself away to a hero th
 const LOCAL := 150.0   # within this, a fight is close enough to rattle him unseen
 const LEASH := 140.0   # px: the hangman fights no further than this from his gallows
 const LEASH_LOST := 3.0   # s without a sight of the stranger, and he's back to it
+const BODY_LOOKERS := 3   # men who go to a body found (its finder counted)
+const BODY_ABOUT := 3     # and who go and look about the dark the other way
+const SEND_REACH := 260.0 # px: how far a man who stays (Silverhand) looks for one to send
 
 var kind := "pistolero"
 var foe: Enemy = null    # the other gang's man he's shooting at, the truce broken (see _feuding)
@@ -506,6 +509,8 @@ var talk_until := 0.0
 var sky_at := INF
 var relight: Dictionary = {}    # the light gone out he's off to light again (errand "relight")
 var follow_hop := 0.0           # s to his next few steps, looking about where a missing man stood (errand "follow")
+var gauge_until := -INF        # (a whistle from the yard: he stops and looks toward it till then, to be sure of it: see Turnout)
+var gauge_at := Vector2.ZERO
 var dance_with: Civilian = null # a saloon girl who's taken him out on the floor (errand "dance": see Band)
 
 
@@ -906,7 +911,14 @@ func hear(pos: Vector2, radius: float, k: String, source: Node) -> void:
 			if st != St.COMBAT and revealed:
 				wary = true
 				suspicion = maxf(suspicion, 0.7)
-				start_investigate(pos, true)
+				var going := _lookers_at(pos)   # (not the whole gang onto the one spot: see _found_corpse)
+				if going < BODY_LOOKERS:
+					start_investigate(pos, true)
+				elif going < BODY_LOOKERS + BODY_ABOUT and not tdata.get("stays", false):
+					start_investigate(_away_from(pos), false)
+				else:
+					desired = (pos - global_position).normalized()
+					_mark("!")
 		"step":
 			if not revealed:
 				return   # footsteps are no business of a townsman's
@@ -974,6 +986,9 @@ func start_investigate(pos: Vector2, run: bool) -> void:
 		return
 	reveal()
 	if st == St.COMBAT or on_the_rocket():
+		return
+	if tdata.get("stays", false):
+		_send_a_man(pos, run)   # (Silverhand doesn't go himself)
 		return
 	if st == St.ERRAND:
 		errand = ""   # (whatever it was can wait)
@@ -1133,16 +1148,99 @@ func _found_corpse(e: Enemy) -> void:
 		wary = true   # the street war's: nothing to go and look at, out there in their sights
 		return
 	wary = true
-	st = St.SEARCH
-	search_t = 10.0
-	last_known = e.global_position
-	running = true
-	path_to(e.global_position)
-	_mark("!")
-	for o in game.enemies:
-		if o != self and o.alive and o.gang == gang and o.global_position.distance_to(global_position) < 220.0 and o.st != St.COMBAT:
-			o.wary = true
+	var going := _lookers_at(e.global_position)   # (the body's been found already: not all of them onto it)
+	if tdata.get("stays", false):
+		if going == 0:
+			_send_a_man(e.global_position, true)   # (Silverhand: not his hands)
+	elif going < BODY_LOOKERS:
+		st = St.SEARCH
+		search_t = 10.0
+		last_known = e.global_position
+		running = true
+		path_to(e.global_position)
+		_mark("!")
+	elif going < BODY_LOOKERS + BODY_ABOUT:
+		start_investigate(_away_from(e.global_position), false)
+	else:
+		desired = (e.global_position - global_position).normalized()
+		_mark("!")
+	if going > 0:
+		return   # (somebody's raised it already)
+	# His mates hear of it, but they don't all pile onto the one body: the two nearest
+	# it go to look, the next few go and look about the dark the other way (whoever did
+	# it is out there somewhere), and the rest stay where they are, wary, watching.
+	var mates: Array = game.enemies.filter(func(o: Enemy) -> bool:
+		return o != self and o.alive and o.gang == gang and o.st != St.COMBAT \
+			and o.global_position.distance_to(global_position) < 220.0)
+	mates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.global_position.distance_squared_to(e.global_position) < b.global_position.distance_squared_to(e.global_position))
+	var looking := 0 if tdata.get("stays", false) else 1
+	var about := 0
+	for o: Enemy in mates:
+		o.wary = true
+		if o.tdata.get("stays", false):
+			continue
+		if looking < BODY_LOOKERS:
+			looking += 1
 			o.start_investigate(e.global_position, true)
+		elif about < BODY_ABOUT:
+			about += 1
+			o.start_investigate(o._away_from(e.global_position), false)
+		elif o.st in [St.GUARD, St.PATROL, St.RETURN]:
+			o.desired = (e.global_position - o.global_position).normalized()
+			o._mark("!")
+
+
+## The foreman's whistle from over there: he stops what he's at and looks toward it,
+## making sure he heard it right (Turnout turns him out once he's sure).
+func whistle_heard(from: Vector2) -> void:
+	if not alive or st == St.COMBAT:
+		return
+	_break_off()
+	wary = true
+	gauge_at = from
+	gauge_until = game.turnout.due.get(self, game.clock)
+	if st in [St.GUARD, St.PATROL, St.RETURN]:
+		_mark("?")
+
+
+## How many of his own are already off to look at `pos` (or there).
+func _lookers_at(pos: Vector2) -> int:
+	var n := 0
+	for o: Enemy in game.enemies:
+		if o != self and o.alive and o.gang == gang and o.st in [St.INVESTIGATE, St.SEARCH] \
+				and (o.global_position.distance_to(pos) < 50.0 or (not o.path.is_empty() and o.path[o.path.size() - 1].distance_to(pos) < 50.0)):
+			n += 1
+	return n
+
+
+## A spot out in the dark the other way from `from`, a little off from him: where a man
+## sent to look about goes (free ground, or as near as there is).
+func _away_from(from: Vector2) -> Vector2:
+	var way := (global_position - from).normalized()
+	for d: float in [130.0, 90.0, 50.0]:
+		var q: Vector2 = global_position + way * d
+		if game.is_free(q):
+			return q
+	return global_position
+
+
+## The man who doesn't go and look himself (a type's "stays": Silverhand among his
+## guests): he sends the nearest of his own, and keeps to where he is, wary.
+func _send_a_man(pos: Vector2, run: bool) -> void:
+	wary = true
+	_mark("?")
+	desired = (pos - global_position).normalized()
+	var best: Enemy = null
+	for o: Enemy in game.enemies:
+		if o != self and o.alive and o.gang == gang and o.revealed and not o.tdata.get("stays", false) \
+				and o.st in [St.GUARD, St.PATROL, St.RETURN] and o.global_position.distance_to(global_position) < SEND_REACH \
+				and (best == null or o.global_position.distance_to(global_position) < best.global_position.distance_to(global_position)):
+			best = o
+	if best:
+		best.start_investigate(pos, run)
+		if shout_t <= 0.0:
+			_say(_line("send", ["You there. Go and see.", "See to that.", "Well? Go and look!"]))
 
 
 func _mark(s: String) -> void:
@@ -1693,8 +1791,11 @@ func _physics_process(delta: float) -> void:
 		_run_state(delta)
 		if st == St.COMBAT:
 			_leader_orders()
-	if posted() and not game.holding(self) and not is_staggered():
-		_tether()
+	if game.clock < gauge_until and st in [St.GUARD, St.PATROL, St.RETURN]:
+		velocity = Vector2.ZERO   # (the whistle: stopped, looking, making sure of it)
+		desired = (gauge_at - global_position).normalized()
+	if (posted() or tdata.get("stays", false)) and not game.holding(self) and not is_staggered():
+		_tether()   # (Silverhand too: he fights from the lit forecourt, among his own)
 	velocity *= limp_factor()
 	if give_way_t > 0.0:
 		give_way_t -= delta

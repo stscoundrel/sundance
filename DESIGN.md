@@ -1697,6 +1697,17 @@ carried, which you collect by walking over them.
   When half the gang goes to look at the same spot, a man the others keep off it
   (standing within ~40 px, hardly moving, for a second) looks from where he is,
   rather than shouldering in for ever.
+- **A body found, a scream** (`Enemy._found_corpse`, the `"scream"` noise;
+  `tests/test_crowd.gd`): not the whole gang onto the one spot. Whoever finds a body
+  first raises it with his mates within 220 px, but only three go to it (him and the
+  two nearest it, `BODY_LOOKERS`); the next three go and look about the dark the
+  other way, 50-130 px off from where they stood (`BODY_ABOUT`: whoever did it is out
+  there somewhere); the rest stay where they are, wary, eyes on it. A man who sees
+  the body himself, or hears a scream over it, once three are already off to it,
+  goes and looks about, or stays put. A man who stays (a type's `"stays"`:
+  Silverhand) never goes to look himself; he sends the nearest of his own ("See to
+  that.") and keeps to where he is, kept there in a fight as the hangman is to his
+  gallows.
 - In combat bandits shoot with a reaction delay and aim error, keep their
   distance per weapon, and **run to cover to reload** — that is your window.
   An alerted bandit shouts and draws in nearby gang members.
@@ -1783,11 +1794,15 @@ carried, which you collect by walking over them.
     stopped), a body found within the party's reach or a guest crying murder there, one
     of the party's men seeing him and opening up; or the gang's alarm at 35 from trouble
     anywhere. The music stops; the guests, the waiters, the band and the girls run into
-    the big house (0.6 s on, so whoever saw it cries murder first), and stay in for
-    the night. The foreman whistles (a type's
-    `"whistle"`; "Turn out! Torches, all of you!") and within 0.5-3 s every man of the
-    party has struck a match and lit a torch, if he's one who carries one (a lantern
-    put by), and is off. They go in parties of two or three, a torch-bearer at the
+    the big house and stay in for the night: whoever saw it cries murder and runs at
+    once, and the rest, who've heard drunks' gunfire all night, first stop and look
+    toward it 2-5 s ("What was that?"), sooner on their way if there's more (a scream,
+    a body in sight). The foreman whistles (a type's
+    `"whistle"`; "Turn out! Torches, all of you!"), and each man stops what he's at
+    and looks toward it, making sure he heard it right and where from, 2-5 s (drunk,
+    4-9 s); then he's struck a match and lit a torch, if he's one who carries one (a
+    lantern put by), and is off; one at a call of nature or warming his hands at the
+    fire leaves it (a torch-bearer has no hand for either). They go in parties of two or three, a torch-bearer at the
     head of each and the drinkers without one (drunkards, gamblers, the gunslinger)
     along with them, still drunk. Each party has a round of three spots (the map's
     `"spots"`, in a loop round the bridge: the east bridgehead, the deck, the toll, the
@@ -1799,15 +1814,16 @@ carried, which you collect by walking over them.
     fight), a man comes back to his party's spot after, and catches up. The whistle's
     an order: it takes a man off looking into the body that turned them out, not out
     of a fight.
-  - *The rocket*: half a second after the whistle the nearest man (not the foreman)
+  - *The rocket*: once he's sure of the whistle (2-5 s) the nearest man (not the foreman)
     runs for the signal rockets' stand at the yard's corner toward the bridge
     ("I'll get the rocket!"); nothing stops him but the stranger. A match, 1.6 s, and
     it's up (see "After dark"): the yard lit white for a few seconds. Cut down on the
     way, or caught up in a fight, and there's no rocket that night: one try. If every
     man's fighting, it waits for one who isn't.
   - *No foreman* (dead or down before it): no whistle, and it comes late and in
-    pieces. A man near the trouble (300 px) or already looking into it turns out in
-    3-10 s, the rest in 20-40 s as word gets round; the rocket's sent for 20-30 s in.
+    pieces. A man who saw or heard it himself (looking into it, puzzled by the shot,
+    or within 120 px of it) turns out in 3-10 s, the rest in 20-40 s as word gets
+    round, the yard's men included; the rocket's sent for 20-30 s in.
     Silverhand, if he's on his feet, shouts the stragglers out 30 s on ("What am I
     paying you for?"). So the foreman is the man to kill quietly first: his round takes him out
     round the back of the bunkhouse, in the dark, every time.
@@ -2702,7 +2718,9 @@ with company guards, volunteers from across the border and rurales. They speak E
   party's alarm in two steps"). He doesn't turn out with them (`"turns_out": false`).
 - **Marksman** (`marksman`, on the `company` body, a brown duster): the Remington, or
   for one in three the Sharps, posted high at the mine head over the ford.
-- **Silverhand** (`silverhand`: an ivory frock coat and trousers, a silver-grey
+- **Silverhand** (`silverhand`, `"stays"`: he sends a man to look rather than going
+  himself, and fights from the lit forecourt, never far off it: see Stealth, "A body
+  found, a scream"; an ivory frock coat and trousers, a silver-grey
   waistcoat, a white top hat with a crimson band, a crimson tie and boots, a watch
   chain, and a cast-silver left hand, `"silverhand"`, from an old accident in his own
   mine; *Mano de Plata* to the miners). Dressed to be seen: the one pale man in the
