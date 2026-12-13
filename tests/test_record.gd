@@ -6,7 +6,8 @@ extends SceneTree
 ##   sins    - finishing a wounded man, or shooting a man as he drags his wounded, is
 ##             no sin (still the gang, and no telling in a fight): no flash, nothing on
 ##             the record; a priest dead goes on it however he died.
-##   sermon  - the padre says nothing of a town never won.
+##   sermon  - the padre says nothing of a town never won; Puente de Plata's strike
+##             leader shot and its company wiped out are a nail each.
 ##   forget  - "FORGET WHAT HE DID" asks once more, then wipes it.
 ##   (the test keeps its own file: the player's record is never touched)
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_record.gd
@@ -110,6 +111,10 @@ func _sermon() -> void:
 	check(said.any(func(s): return s.contains("San Miguel")), "nothing said of San Miguel")
 	check(not said.any(func(s): return s.contains("Cruz Verde") or s.contains("Paso Esperanza") or s.contains("Silencio")),
 		"spoke of towns never won: %s" % [said])
+	said = Funeral.sermon({"striker": "dead", "company_wiped": true}).map(func(l): return l["text"])
+	check(said.filter(func(s): return s.contains("Puente de Plata")).size() == 2, "Puente de Plata's two lines: %s" % [said])
+	check(Funeral.nails_for({"striker": "dead", "company_wiped": true}) == 2 and Funeral.nails_for({"striker": "saved", "company_wiped": false}) == 0,
+		"Puente de Plata's nails: a nail each")
 
 
 func _forget() -> void:

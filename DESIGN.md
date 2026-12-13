@@ -850,7 +850,17 @@ map and the company's men are built.
   the company men (out of their light they won't see him), Silverhand (he goes for the
   strike leader himself once the shooting starts), the strike leader, and the
   detective, who walks the dark without a lamp. The count at the top says COMPANY MEN.
-  He's dressed as Van Cleef by night (see Look and feel).
+  He's dressed as Van Cleef by night (see Look and feel). His line, a moment in (the
+  level's `"line"`), is from the same Morricone song as Cruz Verde's and Paso
+  Esperanza's, the part that fits a strike in the mines: "Hermanos somos, reyes y
+  obreros".
+- **His record** (for the funeral, see Record): the strike leader saved or shot (kept as
+  `striker`, the captive's `"record"`, so Cruz Verde's captive keeps its own), and
+  whether he left any company man alive (`company_wiped`, the level's `"wiped"`), a
+  nail each. The padre: "At Puente de Plata he brought the strike leader out of their
+  yard" or "he let them shoot the strike leader"; "not one company man lived. For a
+  miner's wages" or "he blew their bridge and left the rest be". Nothing's kept while
+  the town is hidden.
 
 - **The valley.** 84 tiles (80, grown four east and south so there's a dark way round
   behind the stable and the big house). A river runs down the map, north to south, and splits it:
@@ -1207,8 +1217,9 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   him kindly", or "He lived by the gun... and by the gun he died"), and "Amen." For
   each sin named the carpenter drives nails into the lid (`Funeral.WEIGHTS`: the
   condemned man hanged 1, the captive dead 1, a nail for every four carriers dead
-  up to 3, Silencio's two gangs wiped out 2, each innocent 1 up to 3, a priest
-  dead 2); a good deed he lets lie. Lying in the box the stranger can only listen
+  up to 3, Silencio's two gangs wiped out 2, Puente de Plata's strike leader shot 1
+  and its company wiped out 1, each innocent 1 up to 3, a priest dead 2; kept light, so
+  six towns don't nail him in for good); a good deed he lets lie. Lying in the box the stranger can only listen
   (E hurries the padre on). At the Amen the coffin is let down into the grave, him
   in it, and the digger shovels the earth back in (14 s, a bar under the nails):
   that's his time to hammer his way out, and if he does he climbs up out of the

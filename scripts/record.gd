@@ -7,7 +7,8 @@ extends RefCounted
 ## level picker's "FORGET WHAT HE DID").
 ##
 ## A town's record is what it asks of him (the condemned man in San Miguel, the
-## captive at Cruz Verde, the carriers at Paso Esperanza, Silencio's two gangs) and
+## captive at Cruz Verde, the carriers at Paso Esperanza, Silencio's two gangs,
+## Puente de Plata's strike leader and its company) and
 ## what any town does: the innocents he shot, the wounded he finished in the dirt
 ## (not shooting back), the men he shot as they dragged or bound up their wounded,
 ## and the priests who died. A town he's never won says nothing.

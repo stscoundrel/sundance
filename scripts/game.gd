@@ -3041,13 +3041,15 @@ func _keep_record() -> void:
 	var rec := {"innocents": innocents, "priests_dead": int(stats.get("priests dead", 0))}
 	if hanging:
 		rec["condemned"] = "hanged" if hanging.state in ["hanged", "shot"] else "saved"
-	if captive:
-		rec["captive"] = "dead" if captive.state == "dead" else "saved"
+	if captive:   # (each town's own man: Cruz Verde's captive, Puente de Plata's striker)
+		rec[level_entry.get("captive", {}).get("record", "captive")] = "dead" if captive.state == "dead" else "saved"
 	if cargo:
 		rec["carriers_dead"] = cargo.lost_carriers
 	var named: Array = level.get("gangs", [])
 	if named.size() == 2:
 		rec["silencio_wiped"] = alive_in(named[0]) == 0 and alive_in(named[1]) == 0
+	if level_entry.has("wiped"):   # a town that counts it a sin to leave none of them (its "wiped": the record's key)
+		rec[level_entry["wiped"]] = alive_enemies() == 0
 	Record.keep(level_entry["id"], rec)
 
 
