@@ -120,7 +120,7 @@ func _with_foreman() -> Array:
 			if turnout == null or night == null:
 				queue.clear()
 				return
-			check(turnout.men.size() >= 14, "only %d men at the party" % turnout.men.size())
+			check(turnout.men.size() >= 12, "only %d men at the party" % turnout.men.size())
 			check(turnout.men.any(func(e): return e.kind == "foreman"), "the foreman isn't the party's")
 			check(not turnout.men.any(func(e): return e.kind in ["silverhand", "rural", "teniente", "detective"]),
 				"the forecourt or the detective among the party's men")

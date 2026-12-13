@@ -19,7 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout  # noqa: E402
 
-N = 80
+N = 84   # (80, and grown four tiles east and south: a dark way round behind the stable and the big house)
 
 # The river: its banks as [y, west x, east x], top of the map to the bottom (past the
 # edges, so it runs off them); the ford, as rows of y, upstream of the bridge and
@@ -29,7 +29,7 @@ N = 80
 # deck between the outer piers, its broken ends left on them.
 RIVER = {
     "banks": [[-8, 33.5, 43.0], [0, 33.5, 43.0], [18, 33.2, 43.8], [30, 34.0, 43.0], [46, 33.2, 44.0],
-              [62, 35.0, 45.0], [80, 34.2, 44.2], [88, 34.2, 44.2]],
+              [62, 35.0, 45.0], [80, 34.2, 44.2], [84, 34.4, 44.4], [92, 34.4, 44.4]],
     "ford": [30.5, 37.0],
     "bridge": [37.0, 40.0],
     "piers": [36.0, 38.6, 41.2],
@@ -48,7 +48,7 @@ BRIDGE = {"powder": [44.8, 31.3], "pier": [38.6, 36.3], "plunger": [27.7, 45.5],
 
 STREETS = [
     [0, 37.2, 33, 39.8],       # the miners' road down to the bridge
-    [44, 37.2, 80, 39.8],      # the company road, from the bridge past the big house and on east
+    [44, 37.2, 84, 39.8],      # the company road, from the bridge past the big house and on east
     [50, 16, 53, 37.2],        # the ore road down from the mine head
     [2.5, 39.8, 5.5, 60],      # the trail up from the camp to the road
     [0, 59, 5.5, 62],          # and in from the west, where he comes
@@ -64,6 +64,17 @@ BUILDINGS_AT = [
     ("mill", 58.5, 13.0),
     ("casa_grande", 66, 25),        # Silverhand's big house, its front to the road
     ("barracks", 55, 64),           # the guards' bunkhouse, behind the yard
+    # past it the company's own little town, two rows down to the edge: on the street,
+    # the store the miners owe, the assayer's where the silver's weighed, the barber's
+    # baths and the company cantina; below them the men's houses, cabins and jacales
+    ("company_store", 51.5, 72.5),
+    ("assay_office", 60.0, 72.5),
+    ("barber", 65.5, 72.5),
+    ("cantina", 71.0, 71.5),
+    ("jacal", 47.0, 80.4), ("cabin", 51.5, 79.4), ("jacal_b", 61.8, 80.4), ("cabin_b", 66.5, 79.4),
+    ("jacal", 74.0, 80.4),
+    ("adit", 63.5, 0.5),            # the mine's mouths in the hill behind the big house
+    ("adit_b", 71.0, 0.5),
     ("stable", 73.5, 43.5),
 ]
 
@@ -140,9 +151,10 @@ PROPS = [
     ("washline_b", 23.4, 63.8), ("covered_wagon", 25.4, 70.8), ("pine", 2.6, 75.6), ("pine", 26.4, 75.4),
     ("rock_b", 6.0, 78.0), ("rock", 20.0, 78.4),
     # the north-east: the mill's spoil heaps, ore carts, pines up the hill
-    ("rock_c", 66.0, 6.0), ("rubble", 68.0, 7.8), ("rubble", 70.2, 5.4), ("rubble", 65.0, 9.6),
+    ("mine_track", 65.5, 3.5), ("mine_track", 65.5, 7.5), ("ore_cart", 65.5, 5.2),
+    ("rock_c", 62.0, 5.6), ("rubble", 68.4, 8.4), ("rubble", 70.6, 5.2), ("rubble", 63.0, 9.8),
     ("ties_x", 67.6, 14.2), ("crate_stack", 70.0, 11.6), ("sacks", 64.4, 19.6), ("wagon", 66.6, 19.2),
-    ("pine", 74.0, 2.4), ("pine", 77.4, 7.2), ("pine", 72.4, 16.4), ("pine", 77.6, 20.4), ("pine", 61.4, 1.6),
+    ("pine", 78.4, 2.0), ("pine", 77.4, 7.2), ("pine", 72.4, 16.4), ("pine", 77.6, 20.4), ("pine", 61.4, 1.6),
     ("pine", 45.6, 3.6), ("pine", 48.4, 10.4),
     # the telegraph along the company road, wire to the city
     ("telegraph", 49.0, 36.6), ("telegraph", 57.0, 36.6), ("telegraph", 79.0, 36.6),
@@ -150,14 +162,29 @@ PROPS = [
     # ties stacked for the company's railroad to come
     ("fence_y", 74.4, 50.0), ("fence_y", 74.4, 54.0), ("fence_x", 74.4, 58.0), ("fence_x", 76.0, 49.8),
     ("horse_grey", 75.4, 52.0), ("horse_sorrel", 76.2, 55.4), ("trough", 77.6, 50.6),
-    ("water_tower", 67.6, 69.6), ("ties_x", 57.6, 72.0), ("ties_x", 61.6, 74.0), ("covered_wagon", 51.6, 75.0),
+    ("water_tower", 67.6, 69.6), ("covered_wagon", 78.6, 78.0),
     ("pine", 75.0, 65.6), ("pine", 77.6, 73.6), ("pine", 72.0, 77.4), ("pine", 46.6, 76.4),
-    ("rock", 60.0, 78.4), ("rock_b", 66.0, 76.4),
+    ("rock_b", 69.8, 78.0),
+    # the company row, out past the bunkhouse: two of the company's men off duty at a fire
+    # between the store and the assayer's, away from the party (see ENEMIES); the
+    # store's goods on its porch, and dark all round
+    ("crate", 50.6, 76.0), ("barrel", 57.0, 76.4), ("sacks", 62.6, 77.2),
+    ("hitch", 72.4, 77.0), ("trough", 75.2, 77.0), ("barrel", 77.6, 75.8),
+    # and round the houses: wash on the line, wood for the stove, trees left standing
+    ("washline_b", 47.2, 79.2), ("woodpile", 56.0, 80.2), ("woodpile", 71.8, 82.6), ("stump", 60.0, 82.6),
+    ("pine_b", 49.4, 69.8), ("pine_b", 57.6, 81.6), ("pine_b", 64.4, 69.4), ("pine", 79.6, 62.0),
+    ("pine_b", 80.4, 69.4), ("pine_b", 78.0, 81.2), ("dead_tree_b", 45.6, 69.0), ("pine_b", 64.0, 77.4),
+    # grown east and south (N): pines and scrub out behind the stable and the big house,
+    # the way round in the dark
+    ("pine", 81.2, 26.0), ("pine", 81.6, 58.6), ("agave", 81.0, 44.0), ("rock_b", 82.0, 66.0),
+    ("pine", 81.4, 80.0), ("dead_tree", 79.0, 30.4), ("cactus", 56.0, 82.0), ("telegraph", 83.0, 36.6),
+    # the mine mouths behind the big house: the track out of the first down to the
+    # mill, an ore cart on it, the spoil the carts tip
 ]
 
 # The fires: the miners' own, low; one by the mine head's guard; the yard's bonfire,
-# big and built up to last the night.
-FIRES = [(13.0, 63.2, 0.5, 1.0), (56.0, 22.0, 0.8, 1.0), (63.6, 50.6, 5.0, 1.6)]   # (x, y, fuel, size: the bonfire's stacked to burn till dawn)
+# big and built up to last the night; the company row's, between the store and the assayer's.
+FIRES = [(13.0, 63.2, 0.5, 1.0), (56.0, 22.0, 0.8, 1.0), (63.6, 50.6, 5.0, 1.6), (58.4, 79.0, 3.0, 0.8)]   # (x, y, fuel, size: the bonfire's stacked to burn till dawn)
 
 # Facing, as the screen goes: west along the road 206, east 26, north 334, south 154.
 W, E, NORTH, S = 206, 26, 334, 154
@@ -209,9 +236,10 @@ ENEMIES = [
     {"kind": "strikebreaker", "x": 67.6, "y": 46.6, "facing": SW, "drunk": True},
     {"kind": "strikebreaker", "x": 62.8, "y": 56.2, "facing": NORTH, "drunk": True},
     {"kind": "guard", "x": 63.4, "y": 47.4, "facing": S, "drunk": True},
-    {"kind": "guard", "x": 56.4, "y": 53.0, "facing": E, "drunk": True},
+    {"kind": "guard", "x": 57.4, "y": 78.6, "facing": E, "drunk": True},            # at the company row's fire, off duty, a bottle between them, talking
+
     {"kind": "guard", "x": 71.8, "y": 46.0, "facing": SW, "drunk": True},
-    {"kind": "guard", "x": 64.0, "y": 57.6, "facing": E, "drunk": True},
+    {"kind": "guard", "x": 59.4, "y": 78.8, "facing": W, "drunk": True},            # (and his mate across it)
     {"kind": "guard", "x": 67.4, "y": 56.6, "facing": E},                          # by the pole, sober, watching the prisoner
     # round the yard with a lantern, and out round the back of the bunkhouse, in the
     # dark, every time: the one place he's alone
@@ -227,6 +255,8 @@ ENEMIES = [
     # at the rockets' stand, sober, letting off the party's fireworks on the clock (see
     # Fireworks); last, so the rest are as they were
     {"kind": "guard", "x": 50.8, "y": 45.2, "facing": E, "fireworks": True, "sober": True, "lantern": False},
+    # at the second mine mouth, behind the big house, a lantern: the hill's only light
+    {"kind": "guard", "x": 73.5, "y": 4.4, "facing": S, "sober": True, "lantern": True},
 ]
 
 BIG_HOUSE = [70.0, 32.4]   # (its door: where the party's guests and waiters run, and the waiters' pantry)
@@ -264,7 +294,7 @@ CIVILIANS = [
 
 HOLDOUTS = [{"name": "big house", "x": 70.0, "y": 32.4}, {"name": "bunkhouse", "x": 60.0, "y": 68.6},
             {"name": "toll", "x": 28.5, "y": 36.2}]
-ENTRIES = [{"name": "the west road", "x": 0.7, "y": 38.5}, {"name": "the east road", "x": 79.3, "y": 38.5},
+ENTRIES = [{"name": "the west road", "x": 0.7, "y": 38.5}, {"name": "the east road", "x": 83.3, "y": 38.5},
            {"name": "the mine road", "x": 51.5, "y": 0.7}]
 # The party: its heart in the yard, and as far as it reaches (the forecourt too, not
 # the bridge): the men posted within it drink (see Enemy, "party").

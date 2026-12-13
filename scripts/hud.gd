@@ -525,7 +525,7 @@ func status_lines() -> Array:
 	if cap:
 		var t := cap.seconds_left()
 		if t >= 0.0:
-			out.append(["%s: %s  %d" % ["THE GUARD" if cap.state == "guard" else "EL GENERAL", cap.threat, ceili(t)], hot])
+			out.append(["%s: %s  %d" % ["THE GUARD" if cap.state == "guard" else cap.boss_name, cap.threat, ceili(t)], hot])
 		elif cap.state == "tied" and not cap.roused:
 			out.append([cap.where, Color(INK, 0.8)])
 	var br: Bridge = game.bridge
