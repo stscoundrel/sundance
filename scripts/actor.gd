@@ -324,7 +324,7 @@ func _show(spr: Sprite2D, a: Dictionary, f: int, dir: int) -> void:
 	if is_same(fr, _shown[i]):
 		return   # still the same frame
 	_shown[i] = fr
-	var part: String = a.get("part", "body")
+	var part: String = fr[6] if fr.size() > 6 else a.get("part", "body")   # (a drawing his guns share: on the body's)
 	if part != _worn[i]:
 		_wear(i, part)
 	spr.region_rect = Rect2(fr[0], fr[1], fr[2], fr[3])

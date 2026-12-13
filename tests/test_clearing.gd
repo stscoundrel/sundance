@@ -1,7 +1,7 @@
 extends SceneTree
 ## The funeral's sky clearing as he wins (Snowfall.clear, the map's "clears"):
 ##   count  - every guest on his feet and every man still down the roads counts:
-##            35 at the start, and the storm at its worst.
+##            40 at the start, and the storm at its worst.
 ##   stages - full storm down to 25 left; thinning to 15; an overcast drizzle to 5;
 ##            the sun with fewer than 5.
 ##   sun    - four left: over half a minute the rain stops, the downpours and the
@@ -56,7 +56,7 @@ func _process(delta: float) -> bool:
 			if t < 1.0:
 				return false
 			step = "count"
-			check(game.gang_left() == 35, "fifteen guests and twenty coming: %d" % game.gang_left())
+			check(game.gang_left() == 40, "fifteen guests and twenty-five coming: %d" % game.gang_left())
 			check(sf.clear == 0.0 and sf.wet == 1.0, "a storm to start: clear %.2f" % sf.clear)
 			step = "stages"
 			for c in [[35, 0.0], [25, 0.0], [20, 0.225], [15, 0.45], [10, 0.65], [5, 0.85], [4, 1.0], [7, 0.77], [2, 1.0]]:

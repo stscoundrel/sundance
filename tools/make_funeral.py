@@ -312,12 +312,13 @@ def south_graves(taken_objs):
 
 
 W, E, NORTH, S = 206, 26, 334, 154
-# Four factions came, each from the towns he rode through, each its own road home
+# Five factions came, each from the towns he rode through, each its own road home
 # and its own men waiting just past the edge of the map for word (see CAMPS): San
-# Miguel's bandidos, the revolutionaries, the federales, and the northerners from
-# Silencio (hunters and outlaws both, of one mind today).
-BAND, REV, FED, NORTH_MEN = ({"gang": "bandidos"}, {"gang": "revolutionaries"}, {"gang": "federales"},
-                             {"gang": "northerners"})
+# Miguel's bandidos, the revolutionaries, the federales, the northerners from
+# Silencio (hunters and outlaws both, of one mind today), and Puente de Plata's
+# silver company. Three men of each.
+BAND, REV, FED, NORTH_MEN, COMPANY = ({"gang": "bandidos"}, {"gang": "revolutionaries"}, {"gang": "federales"},
+                                      {"gang": "northerners"}, {"gang": "company"})
 
 
 def toward(x, y, tx, ty):
@@ -332,18 +333,20 @@ def mourning(kind, a, side, r=3.6):
 
 GRAVESIDE = [
     mourning("bandido", 0.4, BAND), mourning("revolucionario", 1.2, REV), mourning("manhunter", 2.0, NORTH_MEN),
-    mourning("soldado", 2.9, FED), mourning("sargento", 3.7, REV), mourning("trapper", 4.6, NORTH_MEN),
+    mourning("soldado", 2.9, FED), dict(mourning("silverhand", 3.7, COMPANY), hp=2), mourning("trapper", 4.6, NORTH_MEN),
     mourning("pistolero", 5.4, BAND),
 ]
 # The rest, eight, well apart about the valley, waiting for the drink.
+# (Silverhand at the grave, in his ivory: the one man there not in black. No
+# bodyguard's hide on him today: one round puts him down like the others.)
 ABOUT = [
     dict({"kind": "cowboy", "x": 54.6, "y": 28.4, "facing": W}, **BAND),          # on the cantina's porch
-    dict({"kind": "drunkard", "x": 11.0, "y": -2.6, "facing": E}, **BAND),        # at the dinner already, helping himself
+    dict({"kind": "guard", "x": 11.0, "y": -2.6, "facing": E, "drunk": True}, **COMPANY),   # at the dinner already, helping himself
     dict({"kind": "soldadera", "x": 52.6, "y": -2.6, "facing": S}, **REV),        # at the other, keeping an eye on it
     dict({"kind": "tirador", "x": 24.0, "y": 10.8, "facing": S}, **REV),          # up on the mission's broken wall
     dict({"kind": "cabo", "x": 32.0, "y": 11.4, "facing": S}, **FED),             # on the chapel steps
     dict({"kind": "rural", "x": 28.0, "y": 49.4, "facing": NORTH}, **FED),        # by the wagons on the road
-    dict({"kind": "sharpshooter", "x": 49.0, "y": 11.0, "facing": W}, **NORTH_MEN),   # up the rocks to the north-east
+    dict({"kind": "marksman", "x": 49.0, "y": 11.0, "facing": W}, **COMPANY),     # up the rocks to the north-east
     dict({"kind": "mountainman", "x": 67.2, "y": 36.0, "facing": W}, **NORTH_MEN),    # in the town's street
 ]
 ENEMIES = GRAVESIDE + ABOUT
@@ -353,9 +356,12 @@ ENEMIES = GRAVESIDE + ABOUT
 # colour left so the sorts still read apart; skin, hair, boots and the small
 # accents as they were. The federales keep their blue coats and caps (a uniform's
 # fit for a funeral) with the rest of it dark. Easier, too, to tell a guest from a
-# digger in his white shirt. (The men who ride in from the roads come as they are.)
+# digger in his white shirt. The trapper keeps his furs as the animals wore them
+# (a pelt dyed black reads as nothing at all). (The men who ride in from the
+# roads come as they are.)
 MOURNING = ("coat", "shirt", "vest", "trousers", "hat", "band", "dress", "poncho_a", "poncho_b", "poncho_c")
-UNIFORM = {"soldado": ("coat", "hat", "band"), "cabo": ("coat", "hat", "band")}
+UNIFORM = {"soldado": ("coat", "hat", "band"), "cabo": ("coat", "hat", "band"), "silverhand": MOURNING,
+           "trapper": ("hat", "band", "poncho_a")}
 _TYPES = json.load(open(os.path.join(layout.ROOT, "data", "enemies.json")))["types"]
 
 
@@ -424,7 +430,8 @@ TOWNSFOLK += TOWN_GUESTS
 HOLDOUTS = [{"name": "chapel", "x": 32.0, "y": 8.9}, {"name": "cantina", "x": 55.0, "y": 27.4},
             {"name": "undertaker's", "x": 10.4, "y": 28.4}]
 ENTRIES = [{"name": "west road", "x": 0.7 - OX, "y": 51.5}, {"name": "east road", "x": N - 0.7 - OX, "y": 51.5},
-           {"name": "mission track", "x": 32.0, "y": 0.8 - OY}, {"name": "town", "x": 67.0, "y": 0.8 - OY}]
+           {"name": "mission track", "x": 32.0, "y": 0.8 - OY}, {"name": "town", "x": 67.0, "y": 0.8 - OY},
+           {"name": "south road", "x": 32.0, "y": N - 0.7 - OY}]   # (on south through the old graves)
 CENTER = {"x": C[0], "y": C[1] + 4.0}
 # The last of the guests, banded into a posse (Posse), sweep these: the grave, the
 # mission and its chapel, both dinners, the undertaker's and the cantina, the town's
@@ -473,6 +480,7 @@ CAMPS_AT = {
     "revolutionaries": ("the mission track", ["revolucionario", "sargento", "tirador"]),   # (all men: no soldaderas ride in)
     "federales": ("the east road", ["soldado", "cabo", "rural", "teniente"]),
     "northerners": ("the town", ["manhunter", "sharpshooter", "trapper", "trappeur", "mountainman", "woodsman"]),
+    "company": ("the south road", ["guard", "strikebreaker", "detective", "foreman"]),
 }
 
 

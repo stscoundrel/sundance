@@ -925,7 +925,7 @@ func _still(kind: String) -> Node2D:
 		var spr := Sprite2D.new()
 		spr.centered = false
 		spr.region_enabled = true
-		var sheet: String = part[0].get("part", "body")   # (the legs on the body's part of the sheet, his gun on its own)
+		var sheet: String = fr[6] if fr.size() > 6 else part[0].get("part", "body")   # (the legs on the body's part, his gun on its own)
 		spr.texture = game.tex(cd["parts"][sheet]["atlas"])
 		spr.material = mat
 		spr.region_rect = Rect2(fr[0], fr[1], fr[2], fr[3])
