@@ -62,7 +62,22 @@ it, and the small things every town shares (props, guns, blood, cards; about 100
 The bodies are `town_templates()`: the stranger's, then every sort the town's data names
 anywhere (gang, townsfolk, reserve, waves, camps, guests, the hangman and his man, the
 briefing), and every sort those name in turn. A sprite asked for that wasn't loaded up
-front still loads, with a warning: a stall in play, and a hole in that list. Loading
+front still loads, with a warning: a stall in play, and a hole in that list.
+
+Of each body only the parts of its sheet the town can use (`town_parts()`; the sheet's
+parts: see Animation): the legs and deaths, and a part for each gun or pose set a man
+wearing it can come to hold there. That's his sort's loadouts and every choice in them
+(a Schofield for a Colt, a Champion slung behind a lone pistol, the Colt revolving
+shotgun), the guns the town's waves hand out, a night's lanterns and torches, a
+townsman's pose set (and his empty hands), and at the funeral a guest's pistol and the
+one long gun he goes back for, unless a camp sends his sort in armed. The stranger's are
+every gun on his card (only the pair of Colts at the funeral), the revolver in his boot,
+every gun the town's men can drop or the racks hold, the machine gun, the strongbox and
+the powder. A body's every gun anywhere stays on the disk: Cruz Verde's company men
+don't bring Puente's lanterns. `tests/test_parts.gd` holds the list to what the men really
+carry in every town on the picker (re-rolling every sort through `Enemy.setup`), and
+under the tests a body's part shown that its town didn't load prints a FAIL, so any test
+that walks into a hole fails with it. Loading
 everything for every town came to 3.6 GB of video memory, the likely reason the Windows
 release went no further than San Miguel; now it's about 1.3 GB (Silencio) to 2.6 GB (the
 funeral, whose guests are everyone).
@@ -90,6 +105,21 @@ would smear, so those stay lossless. A ground wider than an older (DX10-era) car
 8192, is baked in strips (`"strips"` and its whole `"size"` in the meta) laid edge to
 edge (`ground_strips()`): the funeral's, in two. A town's sprites now come to about 0.9 GB
 (Silencio) to 1.7 GB (the funeral), San Miguel 1.5, up in three to four and a half seconds.
+
+Split into parts (2026-12-13), by test_ride's count: San Miguel 1657 MB (was 1704), Cruz
+Verde 1381 (1363), Paso Esperanza 973 (999), Silencio 965 (975), Puente de Plata 1092
+(1119), the funeral 1915 (1996). Less than it might seem: the same bake gave the bodies
+the party's poses (a drink, a dance, a word) that the sheets before had gone without, and
+the stranger, the biggest sheet, carries most of his card in every town.
+
+Then the slot maps went, the same day. Each body sheet had a same-size map beside it
+saying which palette slot each pixel was, and the card held it at four bytes a pixel (it
+widens grey), as much as the picture itself. But a body's pixels are only ever clear,
+its shadow (alpha 96) or the figure, fully opaque, and only the figure has a slot: so the
+figure's alpha now carries it, 255 less the slot (`chars.slotted`; the palette shader
+reads it back and draws him opaque). Lossless, and the same picture to the pixel. Every
+town came to about half: San Miguel 890 MB, Cruz Verde 752, Paso Esperanza 548, Silencio
+532, Puente de Plata 611, the funeral 1027.
 
 So it can't creep back: test_ride fails any town whose sprites come to more than
 `BUDGET_MB` (2000, by its count, a shade over what a window measures; room on a 4 GB card),
@@ -3343,9 +3373,14 @@ seconds. A body dragged away leaves it behind.
   their own, so a new case redraws only its square; past 2000 the oldest go
   (`tests/test_brass.gd`). The machine gun throws a case out to the side with every
   round, onto the open sand at the gunner's elbow, so a belt fired leaves a gold heap
-  in the nest (`MGun._eject`, on `Brass.rng`, not the gun's own dice). Frames are trimmed and packed into one atlas per character; metadata gives
-  each frame's rectangle and offset, each legs frame's hip height and each aiming
-  frame's muzzle point.
+  in the nest (`MGun._eject`, on `Brass.rng`, not the gun's own dice). Frames are trimmed and packed, per character, into a sheet in parts
+  (`chars.part_of`): one for the legs and the deaths, which every gun shares, and one for
+  each gun or pose set (the upper body's anims with it, and a last gasp with a pistol),
+  each with its palette slots in its alpha (`chars.slotted`); metadata gives each anim's part, each
+  frame's rectangle and offset, each legs frame's hip height and each aiming frame's
+  muzzle point. The two sprites of a man each draw from the part their anim is on, in
+  the one paint (`Actor._wear`): his legs from the body's, his upper
+  body from his gun's, and the whole of him from the body's once he's down.
 
 ## Tech
 

@@ -67,7 +67,7 @@ func _process(_delta: float) -> bool:
 	check(g.level_entry["id"] == ORDER[leg], "rode for %s, got %s" % [ORDER[leg], g.level_entry["id"]])
 	check(g.state == "brief", "%s should open on its briefing (%s)" % [ORDER[leg], g.state])
 	step = "kept"
-	var atlas: String = g.meta["chars"]["hero"]["atlas"]
+	var atlas: String = g.meta["chars"]["hero"]["parts"]["body"]["atlas"]
 	check(g.tex(atlas) == his_body, "the stranger's body was loaded again in %s" % ORDER[leg])
 	check(left == g.ground_strips()[0][0] or not g._textures.has(left), "%s still holds %s" % [ORDER[leg], left.get_file()])
 	step = "ride"
@@ -92,7 +92,7 @@ func _pick(id: String) -> void:
 	ev.keycode = KEY_1 + i
 	ev.physical_keycode = KEY_1 + i
 	ev.pressed = true
-	his_body = game.tex(game.meta["chars"]["hero"]["atlas"])
+	his_body = game.tex(game.meta["chars"]["hero"]["parts"]["body"]["atlas"])
 	left = game.ground_strips()[0][0]
 	root.push_input(ev)
 	check(root.is_input_handled(), "the key that rode to %s wasn't taken" % id)
@@ -132,8 +132,9 @@ func _sprites(g: Node) -> void:
 
 ## What a PNG comes to on the card, from its header: width x height x the bytes a
 ## pixel of its kind takes there. Colour is 3 and colour with alpha 4; grey is 4 too,
-## since the Compatibility renderer widens the grey slot sheets on the card (counted
-## so, San Miguel's 3.9 GB is a shade over the 3.6 GB a window measures: the safe side).
+## since the Compatibility renderer widens grey on the card (the bodies' slot maps were
+## grey once; counted so, San Miguel's 3.9 GB was a shade over the 3.6 GB a window
+## measured: the safe side).
 func _size(path: String) -> Vector2i:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:

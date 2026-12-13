@@ -82,6 +82,11 @@ godot --headless --path . --import                               # after any bak
   (the dropped-gun sprites); for the stranger, also the hero, and a card model in `tools/card_guns.py`
   baked with `ui` (loadout card art).
 - Baking many templates takes 10+ minutes: run it in the background.
+- A body bakes as parts (`assets/sprites/chars/<template>/`: `body`, then a part per gun or
+  pose set; `chars.part_of`), each sheet's palette slots in its alpha (`chars.slotted`), and a town loads only those its men can hold there
+  (`game.town_parts`). A new way for a man to come by a gun or a pose set (a role, a wave's
+  arms, something handed out at night) goes into `town_parts` too: test_parts, and any test
+  that shows a part not loaded up front, fails until it does.
 
 ## Looking at it
 

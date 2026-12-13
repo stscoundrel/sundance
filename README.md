@@ -102,8 +102,10 @@ water; `"weather": "grey"` bakes wet grey earth; `"river"` paints a river, its f
 time under snow, their `"snow"` skin, which a map with `"skin": "snow"` (Silencio) wears in
 place of the plain look; they're lit under cloud (`render(overcast=True)`, faint shadows) to
 go with its `"weather": "snow"`. Character animations are baked in parallel from key poses
-in `tools/chars.py` and packed into one atlas per character; baking every body takes ten
-minutes or more, so re-bake only the ones you changed. The `music` step writes each level's
+in `tools/chars.py` and packed, per character, into a folder of parts
+(`assets/sprites/chars/<body>/`: `body.png` for the legs and deaths, then one sheet per gun or
+pose set, the palette slots in each sheet's alpha; a town loads only the parts its men can use there); baking
+every body takes ten minutes or more, so re-bake only the ones you changed. The `music` step writes each level's
 score (`tools/music.py`, five minutes or so a town; `SUNDANCE_MUSIC=cruz_verde` bakes only
 some) to `assets/music/`; `tools/music.py silencio` (or `cruz_verde`) writes the layers and a
 mix of them all to `build/music/` to listen to (`train` and `funeral` write
@@ -156,7 +158,9 @@ still running after five minutes (`SUNDANCE_TEST_LIMIT`, in seconds) is stopped 
 as `TIMEOUT`, and one is stopped at its first script error as `STOPPED`;
 `tools/run_tests.sh tests/test_kegs.gd` runs some of them. Each is an `extends SceneTree`
 script that stages one feature and prints `FAIL: ...` lines, ending `... test: OK`.
-test_ride also holds each town's sprites to a video memory budget (`BUDGET_MB`). In a
+test_ride also holds each town's sprites to a video memory budget (`BUDGET_MB`), and
+test_parts holds each town's bodies to the guns its men can really hold there (any test
+that shows a body's part the town didn't load fails with it). In a
 window, every town that comes up writes a `Town up:` line to the log (the graphics card,
 the video memory held, the build time): on Windows `%APPDATA%\Godot\app_userdata\Sundance\logs\`,
 on macOS `~/Library/Application Support/Godot/app_userdata/Sundance/logs/`. Or run
@@ -224,6 +228,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_fires.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_levels.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_briefing.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_ride.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_parts.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_marks.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_defeat.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_hints.gd

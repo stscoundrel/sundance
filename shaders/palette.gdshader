@@ -1,9 +1,10 @@
 shader_type canvas_item;
 
-// Palette swap for characters. Recolourable parts are baked in neutral grey and a
-// second texture (same atlas layout) says which palette slot each pixel belongs to.
+// Palette swap for characters. Recolourable parts are baked in neutral grey, and the
+// sheet's own alpha says which palette slot each pixel belongs to: the figure is
+// opaque, so its alpha is free for it, 255 less the slot (241-255; chars.slotted),
+// while the shadow under him (96) and the clear (0) are as they were.
 // The grey carries the shading, so slot colour x (grey / neutral) keeps the light.
-uniform sampler2D slots : filter_nearest;
 uniform vec3 pal[16];
 uniform float neutral = 0.784;
 // Nothing drawn below this (world y): a hanged man's legs, down through the trap.
@@ -36,7 +37,12 @@ void fragment() {
 		discard;
 	}
 	vec4 c = texture(TEXTURE, UV);
-	int s = int(texture(slots, UV).r * 255.0 + 0.5);
+	int a8 = int(c.a * 255.0 + 0.5);
+	int s = 0;
+	if (a8 > 200) {   // (the figure: opaque, whatever its slot)
+		s = 255 - a8;
+		c.a = 1.0;
+	}
 	if (s > 0 && s < 16) {
 		c.rgb = pal[s] * (c.rgb / neutral);
 	}

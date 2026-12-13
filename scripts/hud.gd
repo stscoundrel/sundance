@@ -907,7 +907,7 @@ func _still(kind: String) -> Node2D:
 	var tpl: String = t["template"]
 	var cd: Dictionary = game.meta["chars"][tpl]
 	var pals: Array = t.get("palettes", [])
-	var mat := Actor.painted(game, tpl, pals[int(t.get("palette", 0)) % pals.size()] if not pals.is_empty() else {})
+	var mat := Actor.painted(game, pals[int(t.get("palette", 0)) % pals.size()] if not pals.is_empty() else {})
 	var gun: String = t["loadout"][0] if t.has("loadout") else ("bound" if t.get("role", "") == "condemned" else "unarmed")
 	var anims: Dictionary = cd["anims"]
 	var legs: Dictionary = anims["legs/idle"]
@@ -925,7 +925,8 @@ func _still(kind: String) -> Node2D:
 		var spr := Sprite2D.new()
 		spr.centered = false
 		spr.region_enabled = true
-		spr.texture = game.tex(cd["atlas"])
+		var sheet: String = part[0].get("part", "body")   # (the legs on the body's part of the sheet, his gun on its own)
+		spr.texture = game.tex(cd["parts"][sheet]["atlas"])
 		spr.material = mat
 		spr.region_rect = Rect2(fr[0], fr[1], fr[2], fr[3])
 		spr.offset = Vector2(fr[4], fr[5])

@@ -56,14 +56,13 @@ func _physics_process(delta: float) -> void:
 func _snow_on(a: Actor, snow: float) -> void:
 	if a.alive or (a is Enemy and a.downed) or a.dying() or a.has_meta("buried") or not a.visible:
 		return
-	var mat := a.upper_spr.material as ShaderMaterial
 	if a.has_meta("dragged") or game.in_hand(a):
 		a.set_meta("snow", 0.0)
-		mat.set_shader_parameter("snow", 0.0)
+		a.shade("snow", 0.0)
 		return
 	var depth := minf(1.0, float(a.get_meta("snow", 0.0)) + snow)
 	a.set_meta("snow", depth)
-	mat.set_shader_parameter("snow", depth)   # (the palette shader whitens him: a drift his shape)
+	a.shade("snow", depth)   # (the palette shader whitens him: a drift his shape)
 	for g in game.loose_guns:
 		if g["under"] == a and is_instance_valid(g["sprite"]):
 			g["sprite"].self_modulate.a = 1.0 - depth
