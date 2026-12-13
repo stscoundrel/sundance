@@ -394,6 +394,7 @@ def main():
         "turnout": TURNOUT,
         "fireworks": FIREWORKS,
         "bridge": BRIDGE,
+        "foe_count": "COMPANY MEN",   # (the count at the top of the screen)
     })
     print("Puente de Plata: %d buildings, %d tents, %d props, %d company men, %d folk, %d guard posts" % (
         len(BUILDINGS_AT), len(TENTS), len(PROPS), len(ENEMIES), len(CIVILIANS), len(posts)))

@@ -844,6 +844,14 @@ The plan is in phases (night, the map, the company's men, the party, the bridge 
 the prisoner, dawn and the rest); the night (see "After dark", under Stealth), the
 map and the company's men are built.
 
+- **What he's told.** The miners scraped their pay together for one man ("It isn't
+  much, but it's all they have"); the job: blow the bridge with the company's powder,
+  get back to the miners' camp, free the strike leader before first light. Who's who:
+  the company men (out of their light they won't see him), Silverhand (he goes for the
+  strike leader himself once the shooting starts), the strike leader, and the
+  detective, who walks the dark without a lamp. The count at the top says COMPANY MEN.
+  He's dressed as Van Cleef by night (see Look and feel).
+
 - **The valley.** 84 tiles (80, grown four east and south so there's a dark way round
   behind the stable and the big house). A river runs down the map, north to south, and splits it:
   west the miners' bank, east the company's. The stranger comes in on the trail past
@@ -2393,7 +2401,9 @@ carried, which you collect by walking over them.
   Esperanza in Corbett's slate grey and black hat from *The Big Gundown*, Silencio
   in Silence's black from *The Great Silence*, dark against the snow, and his own
   funeral in the black suit and white shirt he was laid out in, a little grey in
-  the face. The `ui`
+  the face. At Puente de Plata he's Van Cleef again by night: a slate frock coat, a
+  white shirt, a black hat with a thread of red in the band, the hair gone grey
+  (chosen 2026-12-13 from mock-ups of Django, Van Cleef and a night-blue coat). The `ui`
   step paints a portrait for each dressed level (`portrait_<id>.png`), and the
   HUD shows the one for where he is.
 - Sound: gunshots are loud and echoing, like the films: a hard crack, a saturated
