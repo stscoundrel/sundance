@@ -14,7 +14,7 @@ extends SceneTree
 ##              BUDGET_MB (all of it at once, 3.6 GB, broke the Windows release).
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_ride.gd
 
-const ORDER := ["cruz_verde", "train", "silencio", "funeral", "san_miguel"]
+const ORDER := ["cruz_verde", "train", "silencio", "puente", "funeral", "san_miguel"]
 ## The most video memory a town's sprites may come to, as counted here (a shade over
 ## what a window measures): room on a 4 GB card for everything else. The funeral, the
 ## biggest, came to 1870 when this was set.
@@ -109,6 +109,9 @@ func _sprites(g: Node) -> void:
 	step = "sprites"
 	var paths: Array[String] = g.sprite_paths()
 	var own: Array = g.ground_strips().map(func(s): return s[0])
+	var fallen: String = g.level.get("ground", "ground") + "_fallen"   # (Puente de Plata's river where its bridge was: its own too)
+	if g.level.has("bridge") and g.meta.has(fallen):
+		own.append(g.meta[fallen].get("file", ""))
 	var grounds := {}
 	for k in g.meta:
 		if k.begins_with("ground"):

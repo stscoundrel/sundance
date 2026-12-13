@@ -731,7 +731,7 @@ func menu_at() -> Vector2:
 	return ((page - PAGE) / 2).floor()
 
 
-const ROW := Rect2(150, 104, 340, 30)
+const ROW := Rect2(150, 86, 340, 30)   # (six towns and the way-out row, clear of the keys line at the foot)
 
 
 func _row(i: int) -> Rect2:
@@ -764,8 +764,8 @@ func _draw_levels() -> void:
 	draw_rect(Rect2(Vector2.ZERO, page), Color(0.03, 0.02, 0.02, 0.86))
 	var over := level_hit(get_local_mouse_position())
 	draw_set_transform(menu_at())
-	_text(Vector2(0, 62), "WHERE TO, STRANGER?", 20, Color(0.95, 0.75, 0.35), font, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
-	_text(Vector2(0, 84), "Pick where to ride.", 8,
+	_text(Vector2(0, 50), "WHERE TO, STRANGER?", 20, Color(0.95, 0.75, 0.35), font, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
+	_text(Vector2(0, 70), "Pick where to ride.", 8,
 		Color(0.8, 0.74, 0.62), null, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
 	var mouse := get_local_mouse_position() - menu_at()
 	for i in game.levels.size():

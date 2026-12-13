@@ -37,9 +37,9 @@ the stranger failed him.
 
 ## Levels
 
-After the title card comes the level picker (San Miguel, Cruz Verde, Paso Esperanza, Silencio and A Good
-Man Never Dies; the shuffled
-San Miguels and the wave test are hidden, kept for the tests) ("Where to, stranger?"; up/down and
+After the title card comes the level picker (San Miguel, Cruz Verde, Paso Esperanza, Silencio, Puente de
+Plata and A Good Man Never Dies: five towns and the burial ground; the shuffled
+San Miguels, the night's trial run and the wave test are hidden, kept for the tests) ("Where to, stranger?"; up/down and
 Enter, a number or a click), then its briefing (below), then the loadout. The levels are listed in
 `data/levels.json`, each a map (a town file) and, optionally, a **count**: with one,
 the gang is shuffled. Each map carries **guard posts** (San Miguel has 64, written by
@@ -176,13 +176,15 @@ has a red arrow on him, always ("RUNNER: BANDIDOS", `Director.runners`). The cou
 name who they are: REVOLUTIONARIES at Cruz Verde, MOURNERS at the funeral (the
 map's `foe_count`, written by its make_*.py).
 
-The five stories make one run: the stranger is a gun for hire and takes whoever's
+The five towns and the funeral make one run: the stranger is a gun for hire and takes whoever's
 money is on offer. San Miguel's mayor pays him to end the gang, who are hanging the
 one villager who stood up to them. At Cruz Verde his partner's on the wrong side of
 the revolution, held in the fort, and the federales might pay whoever comes out of it
 alive. They never do, so at Paso Esperanza he takes the revolution's gold to cover a
 train of the army's rifles against them. In Silencio the gold that should have bought
-the revolution its guns is in the wrong hands, snowed in with the thieves. At the
+the revolution its guns is in the wrong hands, snowed in with the thieves. At Puente
+de Plata the miners whose strike the silver company broke scrape their pay together
+for one man to blow its bridge: it isn't much, but it's all they have. At the
 funeral everyone he rode for or against has come to see him buried: his luck ran
 out. Nothing on the card judges him; the padre does that at the grave. The
 lines are spoken, not rules: what's at stake, not how it works (the "first shot"
@@ -836,8 +838,8 @@ Hauling a body shakes the snow off it; let it lie again and it starts over. So i
 Silencio a body dragged off the street and left through a squall is gone. On game
 time; no dice.
 
-**Puente de Plata** (the sixth level, between Silencio and the funeral, in the making;
-level id `puente`, hidden from the picker till it's done; `tools/make_puente.py`,
+**Puente de Plata** (the fifth town, between Silencio and the funeral, the last built;
+level id `puente`; `tools/make_puente.py`,
 `data/puente.json`; `tests/test_river.gd`). A silver-mining company celebrates breaking
 a strike, and the miners pay the stranger to blow the company's bridge in the night.
 The plan is in phases (night, the map, the company's men, the party, the bridge and
@@ -859,8 +861,7 @@ map and the company's men are built.
   whether he left any company man alive (`company_wiped`, the level's `"wiped"`), a
   nail each. The padre: "At Puente de Plata he brought the strike leader out of their
   yard" or "he let them shoot the strike leader"; "not one company man lived. For a
-  miner's wages" or "he blew their bridge and left the rest be". Nothing's kept while
-  the town is hidden.
+  miner's wages" or "he blew their bridge and left the rest be".
 
 - **The valley.** 84 tiles (80, grown four east and south so there's a dark way round
   behind the stable and the big house). A river runs down the map, north to south, and splits it:
@@ -1004,9 +1005,9 @@ map and the company's men are built.
   light itself is what's hard. Once it's as good as day (about 7:25), each man with
   a lantern or a torch puts it out in his own time.
 
-**A Good Man Never Dies** (the fifth and last level, in the making; level id
+**A Good Man Never Dies** (the last level, after the five towns, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
-The stranger's own funeral. Everyone he crossed in the other four towns has come to
+The stranger's own funeral. Everyone he crossed in the five towns has come to
 see him buried, and the padre reads his life over the coffin. When it's done, the
 sermon will be his record from those towns: a nail in the lid for every sin named,
 and a good enough man breaks out on them. A bad one is buried (he lived by the gun,
@@ -1706,8 +1707,8 @@ carried, which you collect by walking over them.
 - Walls block sight completely. Low cover (crates, barrels, wagons, troughs,
   coffins) blocks sight only while you crouch behind it, and always stops bullets.
 - **After dark** (a level's `"night"`, `scripts/night.gd`, `shaders/night.gdshader`;
-  `tests/test_night.gd`; for Puente de Plata, to come: see the hidden
-  `san_miguel_night` to try it, `--level=san_miguel_night`). What a man sees by is
+  `tests/test_night.gd`; Puente de Plata's, and the hidden
+  `san_miguel_night` to try it on a known town, `--level=san_miguel_night`). What a man sees by is
   the light the stranger stands in: in a lantern's pool he's seen as far as by day,
   out in the dark only as near as the man's near band, crouched or standing (townsfolk
   the same). A man standing in light himself (a lantern in his hand, by a fire) has his
