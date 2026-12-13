@@ -13,6 +13,9 @@ extends SceneTree
 ##   stranger - every gun on his card (or the town's own: the funeral's pair of Colts),
 ##              the revolver in his boot, every gun the town's men can drop or the racks
 ##              hold, the machine gun, the strongbox and the powder where there are any.
+##   drawn    - every man's two sprites draw from the part of the sheet the frame they
+##              show is on (a drawing his guns share is on the body's: it once came out of
+##              his gun's sheet instead, and the mourners at the grave lost their tops).
 ##   late     - and nothing of a body was asked for that wasn't loaded up front.
 ## Every other test checks the last as it goes: under the tests, a body's part loaded late
 ## prints a FAIL of its own (game.tex).
@@ -65,6 +68,7 @@ func _process(_delta: float) -> bool:
 	if waited < 5 or not game.is_node_ready():
 		return false
 	_held()
+	_drawn()
 	_rolled()
 	_stranger()
 	step = "late"
@@ -100,6 +104,22 @@ func _held() -> void:
 	for c in game.civilians:
 		_has(c.char_key, c.weapon.kind if c.weapon else "", c.kind)
 		_has(c.char_key, c.anim_gun, c.kind)
+
+
+func _drawn() -> void:
+	step = "drawn"
+	var actors: Array = game.enemies + game.civilians + [game.player]
+	for a in actors:
+		for i in 2:
+			var fr = a._shown[i]
+			var spr: Sprite2D = a.legs_spr if i == 0 else a.upper_spr
+			if fr == null or not spr.visible:
+				continue
+			var parts: Dictionary = a.cdata["parts"]
+			var want: String = fr[6] if fr.size() > 6 else a._worn[i]
+			check(a._worn[i] == want and spr.texture != null and spr.texture.resource_path == parts[want]["atlas"],
+				"%s (%s) draws his %s from %s, not %s" % [a.kind if "kind" in a else "the stranger", a.char_key,
+				"legs" if i == 0 else "top", spr.texture.resource_path.get_file() if spr.texture else "nothing", want])
 
 
 ## Every sort of man the town names, through Enemy.setup again and again: as placed,

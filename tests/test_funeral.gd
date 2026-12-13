@@ -7,9 +7,11 @@ extends SceneTree
 ##            corners with the graves running up to them, the guests' wagons and
 ##            horses along the road, the town's first houses to the east; no
 ##            tumbleweed in the wet.
-##   guests - fifteen, from all four towns, four factions (San Miguel's bandidos, the
-##            revolutionaries, the federales, Silencio's northerners), each with its
-##            road home and more men down it; the rest well apart about the valley;
+##   guests - fifteen, from all five towns, five factions of three (San Miguel's
+##            bandidos, the revolutionaries, the federales, Silencio's northerners,
+##            Puente de Plata's silver company, Silverhand himself at the grave in his
+##            ivory and as easy to put down as the rest), each with its road home and
+##            more men down it (the company's down the south road, a detective among them); the rest well apart about the valley;
 ##            seven round the grave looking in at it; the padre, the undertaker, his
 ##            digger, three mourners, the two women who cooked the wake and a man of
 ##            the town besides, at the grave the carpenter and a second digger, and
@@ -112,7 +114,7 @@ func _guests() -> void:
 	var sides := {}
 	for e in game.enemies:
 		sides[e.gang] = sides.get(e.gang, 0) + 1
-	check(sides.keys().size() == 4 and sides.values().all(func(n): return n >= 3), "the four factions: %s" % sides)
+	check(sides.keys().size() == 5 and sides.values().all(func(n): return n == 3), "the five factions: %s" % sides)
 	for g in sides:
 		check(game.level["camps"].has(g), "no road home for the %s" % g)
 	for e in game.enemies:   # (well apart: nobody but the mourners within four tiles of another)
@@ -122,16 +124,29 @@ func _guests() -> void:
 					check(false, "%s and %s stand together" % [e.kind, o.kind])
 	var kinds: Array = game.enemies.map(func(e): return e.kind)
 	for town in [["pistolero", "bandido", "redscarf", "cowboy"], ["revolucionario", "sargento", "soldadera", "tirador"],
-			["soldado", "cabo", "rural", "teniente"], ["manhunter", "trapper", "sharpshooter", "mountainman"]]:
+			["soldado", "cabo", "rural", "teniente"], ["manhunter", "trapper", "sharpshooter", "mountainman"],
+			["guard", "marksman", "silverhand"]]:
 		check(town.any(func(k): return k in kinds), "nobody from %s" % [town])
 	var at_grave: Array = game.enemies.filter(func(e): return Iso.to_grid(e.global_position).distance_to(C) < 4.2)
 	check(at_grave.size() == 7, "%d round the grave" % at_grave.size())
+	for e in at_grave:   # (their guns put away while they listen: Enemy.listening)
+		check(e.has_anim("upper/unarmed/aim"), "%s at the grave was never baked with his hands empty" % e.kind)
+	var boss: Array = at_grave.filter(func(e): return e.kind == "silverhand")
+	check(boss.size() == 1, "Silverhand's not at the grave")
+	if boss.size() == 1:   # (in his ivory, not in black: the palette as his type has it)
+		check(boss[0].tdata["palettes"][0] == game.enemy_data["types"]["silverhand"]["palettes"][0], "Silverhand came in black")
+	if boss.size() == 1:   # (no bodyguard's hide today: one round from the Colts, like the rest)
+		check(boss[0].hp <= 2, "Silverhand takes %d to put down" % boss[0].hp)
+	check(game.level["camps"]["company"]["count"] == 5 and game.level["camps"]["company"]["name"] == "the south road"
+		and "detective" in game.level["camps"]["company"]["kinds"],
+		"the company's men down the south road: %s" % game.level["camps"].get("company", {}))
 	for e in at_grave:
 		var to_grave: Vector2 = Iso.to_screen(C) - e.global_position
 		check(e.facing.dot(to_grave.normalized()) > 0.7, "%s looks away from the grave" % e.kind)
 	# all of them in mourning: no light shirt or trousers among the guests (the
-	# federales' blue coats and caps aside), so a guest's no mistaking for a digger
-	for e in game.enemies:
+	# federales' blue coats and caps aside, and Silverhand, who wears his ivory to
+	# anything), so a guest's no mistaking for a digger
+	for e in game.enemies.filter(func(e): return e.kind != "silverhand"):
 		var pal: Dictionary = e.tdata["palettes"][0]
 		for slot in ["shirt", "trousers", "dress", "vest"]:
 			if pal.has(slot):

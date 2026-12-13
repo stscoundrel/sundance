@@ -63,7 +63,7 @@ func _process(delta: float) -> bool:
 			if t < 2.0:
 				return false
 			step = "runner"
-			check(d != null and d.camps.size() == 4, "no roads home: %s" % [d.camps.keys() if d else "-"])
+			check(d != null and d.camps.size() == 5, "no roads home: %s" % [d.camps.keys() if d else "-"])
 			check(not "soldadera" in d.camps["revolutionaries"]["kinds"], "women among the revolutionaries' help: %s" % [d.camps["revolutionaries"]["kinds"]])
 			for e in game.enemies:
 				old[e] = true

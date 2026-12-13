@@ -1128,8 +1128,7 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   girls, peons for Paso Esperanza (its cargadores dress as the revolution's
   fighters: too easily taken for one), and four of Puente de Plata's miners (`miner`,
   the peon's body in dusty mine clothes, so the funeral loads nothing more for them;
-  the company men aren't among the guests yet: their bodies would take the funeral over
-  its sprite budget). They stand in a looser ring 7.6-8.4 tiles out,
+  the company men came as gunmen, among the factions). They stand in a looser ring 7.6-8.4 tiles out,
   well behind the gunmen at 3.6 (so those stay clear targets), in their own clothes (the black marks the armed guests),
   facing the grave, never wandering, snitching or flirting. They're solemn about it
   (`Civilian._solemn`): while he lies in the coffin their eyes stay on the grave,
@@ -1179,9 +1178,12 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   water, the grey sky pale in it, and rain rings spreading on it, a few in the
   steady rain and most of its surface in a downpour, which spreads them 14% too.
   Not yet: the noise of it covering shots.
-- **The guests.** Fifteen, in four factions, one from each town: San Miguel's
-  bandidos, the revolutionaries, the federales, and the northerners from Silencio
-  (its hunters and outlaws together; each faction a `"gang"` of its own). Seven stand
+- **The guests.** Fifteen, in five factions of three, one from each town: San Miguel's
+  bandidos, the revolutionaries, the federales, the northerners from Silencio (its
+  hunters and outlaws together), and Puente de Plata's silver company (each faction
+  a `"gang"` of its own). Silverhand himself stands at the grave (a placement's
+  `"hp"` of 2: one round from the Colts, like the rest, not the boss he is at home); a company guard is
+  at a dinner already, drunk, and the company's marksman is up the rocks. Seven stand
   round the grave looking in at it, a couple of steps back, outside the ring of
   paving stones, so the player can see what's going on; the other eight are well
   apart about the valley (the cantina's porch, both dinners, the mission wall, the
@@ -1189,7 +1191,9 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   are in mourning: their type's own colours taken down to black (`mourning_palette`
   in `make_funeral.py`: coat, shirt, trousers, hat and the rest, a trace of each
   colour left so the sorts still read apart), skin, hair, boots and the small accents
-  as they were; the federales keep their blue coats and caps. Easier to tell a guest
+  as they were; the federales keep their blue coats and caps, and Silverhand his
+  ivory, the one man at the grave not in black, and the trapper his furs (a pelt
+  dyed black read as nothing at all). Easier to tell a guest
   from a digger in his white shirt; the men who ride in from the roads come in their
   own colours. With them are
   the padre, the carpenter and a digger at the grave (see the burial), the
@@ -1201,7 +1205,9 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
 - **Runners and reinforcements** (the map's `"camps"`, `Director`; `tests/test_runners.gd`).
   Each faction has its own road home and five more of its own sorts waiting just past
   the edge of the map down it: the bandidos the west road, the revolutionaries the
-  mission track, the federales the east road, the northerners the town (the revolutionaries' are all men: no soldaderas ride in). Once one of
+  mission track, the federales the east road, the northerners the town (the revolutionaries' are all men: no soldaderas ride in),
+  and the company the south road, through the old graves (guards, strikebreakers, a
+  detective and a foreman). Once one of
   a faction falls, its nearest man drops everything and runs for its road, a banner
   saying so; within shouting distance of the map's edge (the level's `"shout"`, 3.5
   tiles) he's heard, and 30 s on (saddling up, riding over) its five come down that
