@@ -42,6 +42,7 @@ const DRAG_REACH := 20.0
 const DRAG_GRAB := 0.35     # s of holding E before he takes hold (a tap is the knife)
 const DRAG_SPEED := 0.4
 const DRAG_SMEAR := 9.0     # px between smears
+const DRAG_SOAK := 75.0     # s a drag's smear takes to soak into the dirt and be gone
 const CROUCH_WALK := 22.0
 # Silencio's strongbox (see Strongbox): in both arms, heavy. Slower than he walks,
 # quicker than he drags a man; crouched, slower again and quiet.
@@ -553,8 +554,8 @@ func _drag(delta: float, input: Vector2) -> void:
 		b.global_position = b.global_position.move_toward(behind, maxf(velocity.length(), 20.0) * delta * 1.5)
 	if b.global_position.distance_to(smear_at) > DRAG_SMEAR:
 		smear_at = b.global_position
-		game.decals.add(smear_at, randf_range(1.2, 2.2), Color(0.38, 0.06, 0.04, 0.5), true)
-		game.trails.append({"at": smear_at, "t": game.clock, "player": true})   # (the bandits read it like his own blood)
+		game.decals.add(smear_at, randf_range(1.2, 2.2), Color(0.38, 0.06, 0.04, 0.5), true, DRAG_SOAK)
+		game.trails.append({"at": smear_at, "t": game.clock, "player": true, "drag": true})   # (a lead, but a short one: see trail_lead)
 
 
 # ------------------------------------------------------------------ bandages

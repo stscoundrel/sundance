@@ -1385,7 +1385,13 @@ with his hands full. There are no special hiding places: round a corner, out of 
 bandits' sight, is hidden. But it leaves evidence. The pool stays where the man
 fell, and a bandit who sees a pool with nobody in it gets suspicious and goes to
 look (not the full alarm a body brings); the body leaves a smear the bandits read
-as the stranger's own trail and follow (the sweepers clean it up later). Townsfolk
+as the stranger's own trail and follow, but a thin one that soon soaks into the dirt:
+a lead for ten seconds (`game.DRAG_FRESH`, where his own blood's 45) and only to a man
+within 80 px looking that way (`DRAG_SEE`, where his blood's seen from 170), and gone
+from the ground in a minute and a quarter (`Player.DRAG_SOAK`, `Decals.add`'s `soak`;
+the sweepers take what's left). After dark no blood's seen at all, his drops, a drag's
+smear or a pool, unless it's in light: a lamp's, a fire's, or the lantern or torch
+the man looking carries (`game.blood_seen`). `tests/test_smears.gd`. Townsfolk
 who see him at it mostly (70%) cry murder ("¡Asesino!"), which bandits within ~340
 px of him hear and come to see; the rest, no friends of the gang, slip off indoors
 without a word. The undertaker won't claim a body the stranger has hold of.

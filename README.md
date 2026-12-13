@@ -197,6 +197,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_sharps.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_reinforcements.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_knife.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_drag.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_smears.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_peso.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_flirt.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_habits.gd

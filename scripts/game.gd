@@ -189,6 +189,8 @@ var scars: Array[Dictionary] = []   # damage for the mayor to tut over: {at, see
 const TRAIL_FRESH := 45.0   # s a drop stays a lead worth following
 const TRAIL_SEE := 170.0    # px: a bandit notices a drop this close (in view)
 const TRAIL_CLOSE := 70.0   # px: following a trail, he picks up the next drop this close anywhere round him
+const DRAG_FRESH := 10.0    # s a dragged body's smear stays a lead (it's thin, and soaks into the dirt)
+const DRAG_SEE := 80.0      # px: and a bandit has to be this near to notice it
 var trails: Array[Dictionary] = []   # {at, t, player}
 const CORNER_NEAR := 60.0   # px: how close to his spot the corner they shoot at must be
 var blood_pools: Array[Dictionary] = []   # where bandits fell: {at, body, known (who's seen it bare)}
@@ -4469,6 +4471,12 @@ func corner_near(from: Vector2, spot: Vector2) -> Vector2:
 	return Vector2.INF
 
 
+## Blood on the ground can be made out here: by day anywhere, by night only in light
+## (a lamp's, a fire's, the lantern or torch a man's carrying), never in the dark.
+func blood_seen(at: Vector2) -> bool:
+	return night == null or night.light_at(at) > Night.DIM
+
+
 func trail_lead(e: Enemy, newer: float) -> Dictionary:
 	var on_it := newer >= 0.0 and clock - newer < TRAIL_FRESH
 	for i in range(trails.size() - 1, -1, -1):
@@ -4477,8 +4485,13 @@ func trail_lead(e: Enemy, newer: float) -> Dictionary:
 			break
 		if not d["player"] or d.get("depth", 1.0) < Footprints.LEAD or d.get("wash", 0.0) > Snowfall.WASH_LEAD:
 			continue   # (a print the snow's half filled is no lead, nor a drop the rain's half washed out)
+		var drag: bool = d.get("drag", false)
+		if drag and clock - d["t"] > DRAG_FRESH:
+			continue
+		if not blood_seen(d["at"]):
+			continue
 		var dist: float = e.global_position.distance_to(d["at"])
-		if dist < TRAIL_SEE and e.visibility_of(d["at"], true, false) > 0.0:
+		if dist < (DRAG_SEE if drag else TRAIL_SEE) and e.visibility_of(d["at"], true, false) > 0.0:
 			return d
 		if on_it and dist < TRAIL_CLOSE and line_of_sight(e.global_position, d["at"], true):
 			return d
