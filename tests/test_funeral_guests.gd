@@ -1,6 +1,6 @@
 extends SceneTree
 ## The townsfolk at the stranger's funeral (Civilian, role "guest"):
-##   ring   - twenty of them from the four towns, in their own clothes, round the
+##   ring   - twenty of them from the five towns, in their own clothes, round the
 ##            grave in a looser ring behind the gunmen, every one further out than
 ##            any of them; they stand there, not wandering off, their eyes on the
 ##            grave the whole while (none glancing at the dead man and turning away).
@@ -60,7 +60,7 @@ func _process(delta: float) -> bool:
 				kinds[c.kind] = true
 				at0[c] = c.global_position
 				check(game.is_free(c.global_position), "%s stood on something solid at %s" % [c.kind, Iso.to_grid(c.global_position)])
-			check(kinds.has("snowbound") and kinds.has("peon") and kinds.has("townswoman"), "not from all over: %s" % [kinds.keys()])
+			check(kinds.has("snowbound") and kinds.has("peon") and kinds.has("townswoman") and kinds.has("miner"), "not from all over: %s" % [kinds.keys()])
 			var gunmen: Array = game.enemies.filter(func(e): return Iso.to_grid(e.global_position).distance_to(Iso.to_grid(grave)) < 4.5)
 			var mid := Iso.to_grid(grave)
 			var gun_far := 0.0
