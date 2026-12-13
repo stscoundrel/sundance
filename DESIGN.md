@@ -1825,8 +1825,11 @@ carried, which you collect by walking over them.
     across the yard, even, for 6.5 s, fading as the stars fall; from the sky, so no
     wall stops it in the game and no building keeps it off on the screen. Anyone
     standing in it is as good as in daylight. The party's fireworks are rockets too
-    (see "A party's band and the dance", *Fireworks*): up like a shot (0.7 s), bursting
-    as high as the signal, over the screen's top; a flash at the bang that lights all
+    (see "A party's band and the dance", *Fireworks*): up in 1.4 s on a real arc
+    (`Rocket._path`: off the stand like a shot, slowing as it climbs, its ground under it
+    going over to its place, a small light running along that ground, `FW_TRACK_R`),
+    bursting on the screen right over the ground they light (`Rocket.FW_HIGH`, 140 px; a wall
+    close by between a man and the burst keeps him in its shadow, `Night.FW_SHADE`); a flash at the bang that lights all
     round as hard as day (420 px, 0.35 s), then their coloured stars' light, tinted
     their colour, 260 px for 4 s.
   - Not yet: moon shadows and clouds (see the plan for Puente de Plata), and sound
@@ -2994,13 +2997,26 @@ palettes or `palettes_from` a bandit type, `speed`, `nerve`, `snitch`, `wander`,
   from the map's list (the yard 3; the forecourt and the bridge 2; behind the big
   house, the powder hut, the corral, the bunkhouse and below the bridge 1), on the
   show's own dice (`Fireworks.rng`). Each tears up off the stand with a crack and a rising
-  roar (`rocket`, the signal's too), bursts high over its place, as high as the signal
-  goes, with a bang heard all over town and a crackle of stars (`firework`), and the
+  roar (`rocket`, the signal's too) and flies 1.4 s (`Rocket.FW_RISE`: time to see
+  it's coming his way and get out from under it) on a real arc: up off the stand like a
+  shot and slowing as it climbs, while the ground under it goes over to its place
+  (slow at first, then quicker), so even one going south toward the eye (the yard, the
+  bunkhouse, the corral: in this view going south takes it down the screen as much as
+  climbing takes it up) climbs before it leans over; a small light (42 px, its colour)
+  runs along the ground under it, so its way can be read in the dark. It bursts over
+  its place on the screen, right above the ground it lights (`Rocket.FW_HIGH`, 140 px:
+  the view's about 390 tall; the signal's is far higher; user, 2026-12-13: as high as
+  it can be and still be seen over the stranger), with a bang heard all over town and a crackle of stars (`firework`), and the
   bang's flash lights everything round it as hard as day a moment (420 px, 0.35 s);
   then its coloured stars light the ground under them as the signal rocket lights the
-  yard (`Night.rocket` with a colour: `"sky"` lights, 260 px for 4 s, no wall in the
-  way): as good as day, to the gang's eyes and the stranger's. Nobody looks up;
-  the light's the thing to hide from.
+  yard (`Night.rocket` with a colour: `"sky"` lights, 260 px for 4 s): as good as day,
+  to the gang's eyes and the stranger's. Not so high that no wall stands in its way:
+  within 40 px of a wall on the far side of it from the burst (`Night.FW_SHADE`,
+  `"shade"`), a man's in its shadow and lit by it not at all; further out the light
+  falls over the wall onto him. (The game's shadow, not drawn: on the screen the pool
+  still lies over him, as a lantern's reaches round a corner.) Nobody looks up; the
+  light's the thing to hide from (user, 2026-12-13: a burst must be seen over what it
+  lights, so a rocket coming his way can be read and ducked).
   The bangs cover his shooting: from half a second before the first goes up till 2 s
   after the last bursts (`Fireworks.going`), a shot of his passes for one of them, men
   and guests alike, music or none: nobody goes to look, it raises no alarm and gives
