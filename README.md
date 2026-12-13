@@ -14,6 +14,7 @@ tools in `tools/`; nothing is drawn by hand.
 | Cruz Verde | His partner is held in a revolutionary fort, the morning after a victory party. |
 | Paso Esperanza | The revolution pays him to cover a wrecked train's unloading against the army. |
 | Silencio | Two gangs snowed in under a truce, and stolen gold to carry off. |
+| Puente de Plata | The miners pay him to blow the silver company's bridge while it's partying, and free their strike leader before dawn. |
 | A Good Man Never Dies | His own funeral: everyone he rode for or against has come to see him buried. |
 
 [DESIGN.md](DESIGN.md) says how the game works, system by system.
@@ -57,7 +58,7 @@ The Esc menu's THE KEYS shows the same list in the game, with what E does in tha
 
 On the loadout screen, 1/2/3 or a click go through a slot's guns (those you can afford), B
 and G buy a bandage and a stick of dynamite, and Enter rides in. Guns and kit cost points
-out of the town's budget: Silencio 8, San Miguel 12, Cruz Verde 14, Paso Esperanza 18. A
+out of the town's budget: Silencio 8, Puente de Plata 10, San Miguel 12, Cruz Verde 14, Paso Esperanza 18. A
 Good Man Never Dies skips it: he has his pair of Colts and nothing spare.
 
 The window can be any size. A bigger one shows more of the town, up to about 640x360 world
@@ -293,7 +294,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_perf.gd                 #
 godot --path . -s tests/profile.gd                        # where a big fight's frame goes (also --headless)
 ```
 
-Flags go after `--`: `--skip-title` (no title, briefing or loadout screen; rides in with Colt, coach gun and Winchester, or `--guns=navy,spencer`, one a slot), `--level=ID` (a level from `data/levels.json`, e.g. `san_miguel_35`, or `san_miguel_night` to try the night, `puente` for Puente de Plata as far as it's built), `--at=GX,GY` (start tile), `--bot` (autopilot that shoots
+Flags go after `--`: `--skip-title` (no title, briefing or loadout screen; rides in with Colt, coach gun and Winchester, or `--guns=navy,spencer`, one a slot), `--level=ID` (a level from `data/levels.json`, e.g. `san_miguel_35`, or `san_miguel_night` to try the night, `puente` for Puente de Plata), `--at=GX,GY` (start tile), `--bot` (autopilot that shoots
 and logs hits and bandit reactions; `--bot=miss` shoots just past them), `--alert` (trigger the close-up), `--rattle` (near-miss every bandit once), `--gasp` (every downed man tries his last gasp), `--throw-at=GX,GY` and `--toss-at=GX,GY` (where a stick or a peso lands, in place of the mouse), `--freeze` (no title, everyone stands still), `--night-see=SEEN,SHAPE` (after dark, how far in px the stranger sees a man, and makes out a shape: 150,280 unless the level says otherwise), `--nails=N` (nails in his coffin lid at the funeral before the sermon adds any; `--at` starts him out of it), `--record=good|middling|bad|worst` (a made-up record for the funeral's sermon, in place of the one his wins have kept), `--credits` (straight to the end credits over the burial ground, the breakout's last card; `--credits=buried` for FINE), `--shot=PATH --shot-time=SECONDS` (save a
 screenshot and quit). The window opens maximized; a screenshot at a set size needs a small
 script that calls `DisplayServer.window_set_mode(WINDOW_MODE_WINDOWED)` and
