@@ -480,14 +480,15 @@ func found(d: Enemy, body: Enemy) -> bool:
 
 
 ## Who the detective's taking the word to: the man who can turn them out. The foreman
-## (his whistle), or with him dead, Silverhand; else the nearest of the party's men on
-## his feet (or the party's heart, with none left).
+## (his whistle), or with him dead, Silverhand, if he's at the party; else the nearest
+## of the party's men on his feet (or the party's heart, with none left). (Not out
+## after the foreman on his round behind the bunkhouse: it's the party he's to tell.)
 func _hearer(d: Enemy) -> Vector2:
 	var fm := _foreman()
-	if fm and not fm.indoors:
+	if fm and not fm.indoors and in_party(fm.global_position):
 		return fm.global_position
 	for e: Enemy in game.enemies:
-		if e.alive and not e.downed and not e.indoors and e.tdata.get("coordinator", false):
+		if e.alive and not e.downed and not e.indoors and e.tdata.get("coordinator", false) and in_party(e.global_position):
 			return e.global_position
 	var best := Iso.to_screen(party_at)
 	var bd := INF

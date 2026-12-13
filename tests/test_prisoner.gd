@@ -4,6 +4,8 @@ extends SceneTree
 ##              shot alone starts no count.
 ##   turnout  - the party turning out (his cover blown) sets the guard counting, 25 s.
 ##   guard    - the guard dropped: the count stops, the man lives.
+##   boss     - and Silverhand's on his way down to the pole, and counts it out himself
+##              (SILVERHAND under the count); dropped too, and the man lives.
 ##   free     - E held by him: loose, and off on his own down the yard and away off the
 ##              bottom of the map, never near the river; gone there, and for good.
 ##   powder   - the powder shot where it lies by the hut: it burns, it goes up, and the
@@ -18,7 +20,7 @@ var t := 0.0
 var mark := 0.0
 var waded := false
 var bridged := false
-const HOME := Vector2(79.2, 78.8)   # (the bottom of the map, past the barracks and the pines)
+const HOME := Vector2(83.2, 82.8)   # (the bottom of the map, past the barracks and the pines)
 const SAFE := Vector2(-2000, 2000)
 
 
@@ -105,7 +107,30 @@ func _process(delta: float) -> bool:
 				step = "dropped"
 		"dropped":
 			if t - mark > 0.5:
-				check(cap.state == "tied" and cap.man.alive, "his guard down, and still: %s" % cap.state)
+				check(cap.state == "coming" and cap.general != null and cap.general.kind == "silverhand" and cap.man.alive,
+					"his guard down, and Silverhand's not coming: %s" % cap.state)
+				if cap.general == null:
+					return _finish()
+				cap.general.global_position = at(70.0, 49.0)   # (a short walk down from his forecourt)
+				cap.general.process_mode = Node.PROCESS_MODE_INHERIT
+				mark = t
+				step = "boss"
+		"boss":
+			if cap.state == "general":
+				check(cap.seconds_left() > 24.0, "Silverhand's count is %.1f s" % cap.seconds_left())
+				var says := false
+				for l in game.hud.status_lines():
+					says = says or str(l[0]).begins_with("SILVERHAND: ")
+				check(says, "the HUD doesn't say Silverhand's counting")
+				cap.general.take_hit(99, Vector2.RIGHT, game.player)
+				mark = t
+				step = "boss_down"
+			elif t - mark > 20.0:
+				check(false, "Silverhand never got to the pole: %s at %s" % [cap.state, Iso.to_grid(cap.general.global_position)])
+				return _finish()
+		"boss_down":
+			if t - mark > 0.5:
+				check(cap.state == "tied" and cap.man.alive, "Silverhand down, and still: %s" % cap.state)
 				game.player.in_coffin = false
 				game.player.global_position = cap.man.global_position + Vector2(-14, 6)
 				game.player.velocity = Vector2.ZERO

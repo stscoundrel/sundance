@@ -2730,6 +2730,64 @@ def headframe():
     return m
 
 
+def adit(seed=0):
+    """A mine mouth cut into the hill along the north edge: a face of broken rock, high
+    at the back and falling away at the front, and in it a square timbered portal, two
+    posts and a cap, the black of the drift going in. Rock to hide by, the dark of it."""
+    rng = np.random.default_rng(171 + seed)
+    W, D = 5 * T, 3 * T
+    c = W / 2
+    stone = lambda P, N: np.tile([150.0, 128, 104], (len(P), 1)) * (0.66 + 0.34 * hash01(np.floor(P[:, 0] * 4), np.floor(P[:, 1] * 4) + np.floor(P[:, 2] * 4), seed))[:, None]
+    m = Cloud()
+    for i in range(90):   # broken slabs and blocks, stacked up the hill
+        x, y = rng.uniform(0.15, W - 0.15), rng.uniform(0.1, D - 0.25)
+        back = 1.0 - y / D
+        if y > D * 0.3 and abs(x - c) < 1.15:
+            continue   # (the portal's)
+        top = 0.5 + 2.9 * back ** 0.8 + rng.uniform(-0.35, 0.35)
+        w, d = rng.uniform(0.5, 0.95), rng.uniform(0.45, 0.8)
+        m += box((x - w / 2, y - d / 2, 0.0), (x + w / 2, y + d / 2, top), stone, 0.03)   # (from the ground up: a face, not a heap)
+    for i in range(12):   # the brow over the portal, down over its roof
+        x = c + rng.uniform(-1.25, 1.25)
+        m += box((x - 0.4, rng.uniform(0.1, 0.4), 2.0), (x + 0.4, D - 0.45 - rng.uniform(0.0, 0.25), 2.75 + rng.uniform(0.0, 0.7)), stone, 0.03)
+    wood, dark = (104, 80, 56), (72, 54, 38)
+    y0, y1 = 0.25, D - 0.12
+    m += box((c - 0.78, y0, 0.0), (c + 0.78, y1 - 0.26, 2.06), solid((8, 7, 7)), BSP)   # the drift, black, going in
+    for sx in (-1, 1):
+        m += box((c + sx * 0.86 - 0.11, y1 - 0.22, 0.0), (c + sx * 0.86 + 0.11, y1, 2.2), solid(wood), 0.03)   # the posts
+        m += box((c + sx * 1.0 - 0.06, y0, 0.0), (c + sx * 1.0 + 0.06, y1 - 0.22, 2.45),
+                 planks(dark, board=0.2, vertical=True, mud=0, seed=seed + 3), BSP)   # the lagging along its sides
+    m += box((c - 1.08, y1 - 0.24, 2.2), (c + 1.08, y1, 2.45), solid(wood), 0.03)        # the cap
+    m += box((c - 1.06, y0, 2.06), (c + 1.06, y1 - 0.24, 2.45), planks(dark, board=0.2, mud=0, seed=seed + 5), BSP)   # its roof
+    return m
+
+
+def mine_track():
+    """The ore carts' track out of a mine mouth: ties across, two iron rails along y."""
+    L = 4 * T
+    m = Cloud()
+    for i in range(int(L / 0.55)):
+        y = 0.1 + i * 0.55
+        m += box((0.1, y, 0.0), (T - 0.1, y + 0.18, 0.07), planks((80, 62, 46), board=0.4, mud=0.2, seed=i), 0.03)
+    for x in (0.38, T - 0.38):
+        m += box((x - 0.025, 0.0, 0.07), (x + 0.025, L, 0.13), solid((74, 70, 66)), 0.02)
+    return m
+
+
+def ore_cart():
+    """An ore cart on its track, its iron tub heaped with the rock it brought out."""
+    m = Cloud()
+    iron, dark = (92, 84, 76), (52, 48, 46)
+    W, D = 1.0 * T, 1.4 * T
+    m += box((0.22, 0.25, 0.34), (W - 0.22, D - 0.25, 1.0), planks(iron, board=0.3, mud=0, seed=7), 0.03)
+    m += box((0.18, 0.21, 0.95), (W - 0.18, D - 0.21, 1.02), solid(dark), 0.03)   # its rim
+    m += ellipsoid((W / 2, D / 2, 1.0), (0.34, 0.6, 0.18), (128, 120, 112), zmin=1.0)   # the ore
+    for y in (0.5, D - 0.5):
+        for x in (0.3, W - 0.3):
+            m += ellipsoid((x, y, 0.2), (0.04, 0.19, 0.19), dark)
+    return m
+
+
 def lamp_post():
     """A lantern on a post with an arm, the company's along its yard and its roads:
     a pool of light on the ground under it at night, and a lantern to be shot out."""
@@ -2957,6 +3015,14 @@ BUILDINGS = {
     "mill": (lambda: frontier(5, 5, 4.0, 6.0, planks((132, 128, 118), seed=61), "STAMP MILL", (56, 52, 48), hang="ORE"),
              (5, 5), "wall", True, None),
     "lamp_post": (lamp_post, (0.5, 0.5), "post", False, None),
+    "company_store": (lambda: frontier(5, 4, 3.4, 5.0, planks((136, 108, 80), seed=71), "COMPANY STORE", (44, 58, 86)),
+                      (5, 4), "wall", True, None),
+    "assay_office": (lambda: frontier(4, 4, 3.2, 4.4, bricks((150, 132, 112), (196, 182, 160)), "ASSAY", (60, 70, 82),
+                                      hang="SILVER"), (4, 4), "wall", True, None),
+    "adit": (lambda: adit(0), (5, 3), "wall", True, None),
+    "adit_b": (lambda: adit(4), (5, 3), "wall", True, None),
+    "mine_track": (mine_track, (1, 4), "none", False, None),
+    "ore_cart": (ore_cart, (1.0, 1.4), "cover", False, None),
     "rocket_stand": (rocket_stand, (1.2, 0.8), "post", False, [[0.15, 0.25, 0.45, 0.55], [0.65, 0.15, 1.15, 0.6]]),
     "lanterns_x": (lambda: lantern_line(True, 0), (4, 0.24), "none", False, None),
     "lanterns_y": (lambda: lantern_line(False, 1), (0.24, 4), "none", False, None),

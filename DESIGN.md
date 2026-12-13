@@ -842,7 +842,8 @@ The plan is in phases (night, the map, the company's men, the party, the bridge 
 the prisoner, dawn and the rest); the night (see "After dark", under Stealth), the
 map and the company's men are built.
 
-- **The valley.** 80 tiles. A river runs down the map, north to south, and splits it:
+- **The valley.** 84 tiles (80, grown four east and south so there's a dark way round
+  behind the stable and the big house). A river runs down the map, north to south, and splits it:
   west the miners' bank, east the company's. The stranger comes in on the trail past
   the miners' camp in the south-west corner (tents in rows, their fire low), up through
   the scrub and the rocks on the west bank, where the plunger will go, to the toll at
@@ -852,7 +853,15 @@ map and the company's men are built.
   over the ford (the headframe, the stamp mill, the ore bin where a marksman covers the
   ford), and down the road Silverhand's big house with the forecourt before it, and
   across the road the yard, where the guards drink round the bonfire, card tables and
-  a pole; the bunkhouse behind it, the dark way back to the river. The corners have
+  a pole; the bunkhouse behind it, the dark way back to the river, and past that, down to
+  the south edge, the company's own little town: a street of the company store, the
+  assayer's (ASSAY, SILVER hung out), the barber's baths and the company cantina, a fire
+  in it and two of the company's men off duty at it with a bottle, talking, away from
+  the party and its light; below the street the men's houses, cabins and jacales, wash
+  on a line, woodpiles, and pines left standing among them all, the dark to go round in. In the hill behind the big house the mine's two mouths
+  (`adit`, `adit_b`: timbered portals in broken rock), a track out of the first down
+  toward the mill with an ore cart on it, and at the second a sober guard with a
+  lantern, the hill's only light. The corners have
   their own: on the miners' bank the burying ground of the strike's dead, an old ore
   shed and its given-up diggings, pines on the hill, a well by the road; on the
   company's, the mill's spoil heaps and pines, the corral by the stable, the
@@ -951,7 +960,10 @@ map and the company's men are built.
   over him (he isn't one of the party's men to turn out). A shot alone starts no count
   (`"starts": "turnout"`): the party turning out does (the stranger's cover blown), or
   the bridge going down. Then 25 s ("ONE MORE STEP AND HE'S DEAD" under the count, the
-  guard's own lines in English), as at Cruz Verde. Cut loose, he doesn't need taking anywhere:
+  guard's own lines in English), as at Cruz Verde. And as El General does there,
+  Silverhand comes for him once the guard's down (the captive's `"boss"`): down from his
+  forecourt to the pole, about nine seconds' walk, "The striker! Nobody takes him!", and
+  he counts it out himself, 25 s, SILVERHAND under the count. Cut loose, he doesn't need taking anywhere:
   he's off on his own down the yard, past the barracks, and away off the bottom of the
   map (`"refuge"`, by the pines), gone for good, in danger till he's out of sight. He
   never goes near the river; the stranger's way home and his part there. (A town can

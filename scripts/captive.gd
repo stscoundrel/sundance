@@ -23,7 +23,9 @@ extends Node
 ## below): at Puente de Plata the strike leader's tied in the company's yard, and the
 ## count's started not by the first shot but by the party turning out (the stranger's
 ## cover blown) or the bridge going up; cut loose, he's away by himself down the yard
-## and off the bottom of the map, gone for good.
+## and off the bottom of the map, gone for good. Its own boss goes for him as El General
+## does ("boss", "boss_name", "boss_lines", "boss_cry"): Silverhand, with the guard
+## dropped, comes down from his forecourt to the pole and counts it out himself.
 
 const COUNT := 10.0        # s the guard (or El General) gives the stranger
 const SAY_EVERY := 2.5     # s between threats
@@ -70,6 +72,10 @@ var dead_text := "They've killed him! Make the whole fort pay for it."
 var down_text := "His guard's down! Cut him loose!"
 var hint := "captive"      # hints.json's keys.e_also entry
 var via := PackedVector2Array()   # the way he goes once he's loose, before his refuge
+var boss := "general"      # the type who comes for him once the guard's down
+var boss_name := "EL GENERAL"   # (the HUD's, while he counts)
+var boss_lines: Array = GENERAL_LINES
+var boss_cry := "¡El prisionero! ¡Ahora!"   # (as he sets off for the pole)
 
 
 func setup(g: Node, data: Dictionary) -> void:
@@ -85,6 +91,10 @@ func setup(g: Node, data: Dictionary) -> void:
 	dead_text = data.get("dead", dead_text)
 	down_text = data.get("guard_down", down_text)
 	hint = data.get("hint", hint)
+	boss = data.get("boss", boss)
+	boss_name = data.get("boss_name", boss_name)
+	boss_lines = data.get("boss_lines", boss_lines)
+	boss_cry = data.get("boss_cry", boss_cry)
 	for q in data.get("via", []):
 		via.append(Iso.to_screen(Vector2(q[0], q[1])))
 	var corner := Vector2(data["pole"][0], data["pole"][1])
@@ -174,11 +184,11 @@ func _physics_process(delta: float) -> void:
 		"tied":
 			if general == null:
 				for e in game.enemies:
-					if e.kind == "general":
+					if e.kind == boss:
 						general = e
 			if roused and _up(general):
 				state = "coming"
-				general.say_line("spot", ["¡El prisionero! ¡Ahora!"])
+				general.say_line("spot", [boss_cry])
 		"coming":
 			if not _up(general):
 				state = "tied"
@@ -201,7 +211,7 @@ func _physics_process(delta: float) -> void:
 			say_t -= delta
 			if say_t <= 0.0:
 				say_t = SAY_EVERY
-				var lines: Array = guard_lines if by == guard else GENERAL_LINES
+				var lines: Array = guard_lines if by == guard else boss_lines
 				by._say(lines[said % lines.size()])
 				said += 1
 			if count_t <= 0.0:
