@@ -30,9 +30,12 @@ extends Node2D
 ## and its stars bursting high over the yard (higher than the eye follows), whose
 ## white light falls on everything under them for a few seconds, from the sky, so no
 ## wall stands in its way (a light of kind "sky": SKY_R, SKY_T).
-## Fireworks (Fireworks: the party's show, from the same stand) are rockets too, faster
-## up and in colour, a flash at the bang (FW_FLASH_R, FW_FLASH_T), their light after
-## smaller and shorter (FW_R, FW_T).
+## Fireworks (Fireworks: the party's show, from the same stand) are rockets too, in
+## colour, flying a real arc to their place (Rocket._path, a light running along the
+## ground under them, FW_TRACK_R) and bursting lower, on the screen right over what
+## they light (Rocket.FW_HIGH), a flash at the bang (FW_FLASH_R, FW_FLASH_T), their light after
+## smaller and shorter (FW_R, FW_T); and low enough that a wall close by between a man
+## and the burst keeps him in its shadow (FW_SHADE, "shade").
 ##
 ## What the stranger sees of them (sight_of): the dark hides the gang from him too,
 ## only less, for he looks harder than they do. Near him (SEE), or stood in any light
@@ -91,6 +94,8 @@ const FW_R := 260.0         # px a firework's stars light, round where they burs
 const FW_T := 4.0           # s they hang and fall
 const FW_FLASH_R := 420.0   # px the bang's flash lights, all round where it bursts
 const FW_FLASH_T := 0.35    # s, as hard as day, then gone
+const FW_SHADE := 40.0      # px: tight in behind a wall from a firework's burst, a man's in its shadow
+const FW_TRACK_R := 42.0    # px of ground a firework's lit under it as it flies, running toward where it'll burst
 const LIT := 0.5            # light this strong, and a man's seen as far as by day
 const DIM := 0.1            # and under this he's in the dark
 const DAZZLE := 0.6         # of his near band a man standing in light sees into the dark
@@ -177,7 +182,7 @@ func setup(g: Node, cfg: Dictionary) -> void:
 
 func _add(l: Dictionary) -> Dictionary:
 	var d := {"kind": "", "at": Vector2.ZERO, "r": 60.0, "k": 1.0, "tint": WARM, "out": false, "broken": false,
-		"until": INF, "relighter": null, "lamp": null, "torch": false}
+		"until": INF, "relighter": null, "lamp": null, "torch": false, "shade": false}
 	d.merge(l, true)
 	lights.append(d)
 	_pools_frame = -1   # (drawn_light's gathered again, this one with them)
@@ -240,10 +245,13 @@ func rocket(from: Vector2, over: Vector2, colour := Color(0, 0, 0, 0)) -> Dictio
 		r.rise = rise
 		r.life = FW_T
 		r.col = colour
-		_add({"kind": "sky", "at": over, "r": FW_FLASH_R, "k": 1.0, "tint": SKY_COL.lerp(colour, 0.2),
+		r.high = Rocket.FW_HIGH
+		_add({"kind": "flash", "at": from, "r": FW_TRACK_R, "k": 0.6, "tint": FLASH_COL.lerp(colour, 0.35),
+			"until": game.clock + rise, "track": [from, over, game.clock, rise]})   # (its light on the ground under it, on its way)
+		_add({"kind": "sky", "at": over, "r": FW_FLASH_R, "k": 1.0, "tint": SKY_COL.lerp(colour, 0.2), "shade": true,
 			"from": game.clock + rise, "until": game.clock + rise + FW_FLASH_T})   # (the bang's flash, over everything round)
 	game.world.add_child(r)
-	return _add({"kind": "sky", "at": over, "r": FW_R if fw else SKY_R, "k": 1.0,
+	return _add({"kind": "sky", "at": over, "r": FW_R if fw else SKY_R, "k": 1.0, "shade": fw,
 		"tint": SKY_COL.lerp(colour, 0.45) if fw else SKY_COL,
 		"from": game.clock + rise, "until": game.clock + rise + (FW_T if fw else SKY_T)})
 
@@ -311,6 +319,9 @@ func is_on(l: Dictionary) -> bool:
 
 
 func where(l: Dictionary) -> Vector2:
+	if l.has("track"):   # (a firework in flight: the ground under it)
+		var tr: Array = l["track"]
+		return Rocket.ground(tr[0], tr[1], clampf((game.clock - tr[2]) / tr[3], 0.0, 1.0))
 	if l["kind"] == "carried":
 		var e: Enemy = l["man"]
 		return e.global_position + e.facing * 8.0
@@ -340,10 +351,23 @@ func lamplight(pos: Vector2) -> float:
 		var k := minf(falloff(l["torch"], d / r), 1.0) * strength(l)
 		if k <= m:
 			continue   # (no brighter than one already found: no need to look for a wall)
-		if l["kind"] != "sky" and rel.length_squared() > 16.0 and not game.line_of_sight(p, pos, false):
-			continue   # (a wall between; the rocket's light comes down from over them)
+		if l["kind"] == "sky":
+			if l["shade"] and _shaded(pos, p):
+				continue   # (a firework's not so high: tight behind a wall from it, he's in its shadow)
+		elif rel.length_squared() > 16.0 and not game.line_of_sight(p, pos, false):
+			continue   # (a wall between; the signal rocket's light comes down from over them)
 		m = k
 	return m
+
+
+## Whether `pos` is in a wall's shadow from a firework bursting over `burst`: a wall
+## close by (FW_SHADE) between him and it. Further out from the wall the light falls
+## over it onto him.
+func _shaded(pos: Vector2, burst: Vector2) -> bool:
+	var to := burst - pos
+	if to.length() <= FW_SHADE:
+		return false
+	return not game.ray(pos, pos + to.normalized() * FW_SHADE, Iso.LAYER_WALL).is_empty()
 
 
 ## How strong a light is at `t` of the way out to the edge of its pool (the shader's
@@ -889,7 +913,8 @@ class Flame extends Node2D:
 class Rocket extends Node2D:
 	const RISE := 1.3          # s up, to the burst
 	const HIGH := 640.0        # px over the yard it bursts
-	const FW_RISE := 0.7       # s a firework takes: up like a shot
+	const FW_RISE := 1.4       # s a firework takes: off fast and slowing, time to see it's coming his way
+	const FW_HIGH := 140.0     # px over its place a firework bursts: still on the screen (it's ~350 tall), right over what it lights
 	const STARS := 28
 	var night: Night
 	var from := Vector2.ZERO
@@ -959,7 +984,17 @@ class Rocket extends Node2D:
 		draw_circle(core, 10.0, Color(0.9, 0.95, 1.0, 0.25 * kc))
 		draw_circle(core, 3.0, Color(1.0, 1.0, 1.0, kc))
 
-	## Where it is, `k` of the way up: off the stand and curving over the yard.
+	## Where a firework's over on the ground, `k` of the way through its flight: slow
+	## to leave the stand (it's going up first), then over toward its place.
+	static func ground(from_at: Vector2, to: Vector2, k: float) -> Vector2:
+		return from_at.lerp(to, k * k)
+
+	## Where it is, `k` of the way up: off the stand and curving over the yard. A
+	## firework flies as it would: up off the stand like a shot, slowing as it climbs
+	## (FW_HIGH at the top), its ground under it going over to its place; so even one
+	## going south toward the eye climbs on the screen before it leans over.
 	func _path(k: float, top: Vector2) -> Vector2:
+		if col.a > 0.0:
+			return ground(from, over, k) - Vector2(0.0, high * (1.0 - pow(1.0 - k, 3.0)))
 		var e := 1.0 - (1.0 - k) * (1.0 - k)
 		return Vector2(lerpf(from.x, top.x, k), lerpf(from.y, top.y, e))

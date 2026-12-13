@@ -7,6 +7,8 @@ extends SceneTree
 ##   seeded    - the places come off the show's own dice: the same seed, the same ones.
 ##   light     - where a rocket bursts is lit as by day, to the gang's eyes and the
 ##               stranger's, for a few seconds, and then dark again.
+##   shade     - tight in behind a wall from a burst, a man's in its shadow; further
+##               out, the light falls over the wall onto him.
 ##   uncovered - away from the band, between volleys, a shot is a shot: the fight.
 ##   covered   - while a volley's up, a man away from the band hears a shot and makes
 ##               nothing of it; a guest neither; and it raises no alarm, gives nothing away.
@@ -151,6 +153,9 @@ func _plan() -> void:
 			check(game.night.drawn_light(lit_at) >= Night.LIT, "not drawn lit where it burst")
 			var off := lit_at + Vector2(Night.FW_R + 30.0, 0.0)
 			check(game.night.lamplight(off) < game.night.lamplight(lit_at), "lit as much out of its reach")
+			step = "shade"
+			_shade_check()
+			step = "light"
 			step = "covered"
 			check(fw.going(), "the volley's cover over already")
 			var e := _a_man(used)
@@ -240,3 +245,33 @@ func _plan() -> void:
 		[0.2, func():
 			check(fw.show == "over" and game.stats.get("fireworks over", "") == "turned out", "the show goes on with the party out")],
 	]
+
+
+## Tight in behind a wall from where a firework bursts, a man's in its shadow; further
+## out from the wall, the light falls over it onto him. (Staged: a burst's light put
+## over whichever of the show's places has a building inside its pool.)
+func _shade_check() -> void:
+	var n: Night = game.night
+	for pl in fw.places:
+		var at: Vector2 = pl[1]
+		for i in 48:
+			var d := Vector2.from_angle(TAU * i / 48.0)
+			var reach := Night.FW_R / Vector2(d.x, d.y * 2.0).length()   # (the pool's an ellipse on the ground)
+			var hit: Dictionary = game.ray(at, at + d * reach, Iso.LAYER_WALL)
+			if hit.is_empty():
+				continue
+			var q: Vector2 = hit["position"]
+			while q.distance_to(at) < reach and not game.is_free(q):
+				q += d * 2.0
+			q += d * 6.0
+			var far := q + d * (Night.FW_SHADE + 12.0)
+			if far.distance_to(at) >= reach * 0.9 or not game.is_free(q) or not game.is_free(far) or not n._shaded(q, at):
+				continue
+			var q_was := n.lamplight(q)   # (the place's own lanterns)
+			var far_was := n.lamplight(far)
+			var l := n._add({"kind": "sky", "at": at, "r": Night.FW_R, "shade": true, "from": game.clock, "until": game.clock + 0.5})
+			check(is_equal_approx(n.lamplight(q), q_was), "the burst over %s lights a man tight behind a wall from it" % pl[0])
+			check(not n._shaded(far, at) and n.lamplight(far) > far_was, "in the shadow well out from the wall at %s" % pl[0])
+			n.lights.erase(l)
+			return
+	check(false, "staged: no wall inside any firework place's pool to stand behind")

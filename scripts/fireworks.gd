@@ -7,10 +7,13 @@ extends Node
 ## fuse hisses a few seconds (FUSE), and the volley goes up, a rocket after a rocket
 ## (VOLLEY apart), each to a different place, drawn from the map's list (the yard, the
 ## forecourt, behind the big house, the bridge...: "places", weighted). Each goes up
-## like a shot and bursts high over its place, as the signal rocket does, with a bang
+## fast (Night.Rocket.FW_RISE: time enough to see it's coming his way) and bursts over
+## its place, on the screen, right above the ground it lights (FW_HIGH), with a bang
 ## heard all over and a flash that lights everything round as hard as day for a moment;
 ## then its coloured stars light the ground under them a few seconds (Night.rocket: "sky"
-## lights, no wall in their way): as good as day to the gang's eyes and the stranger's.
+## lights): as good as day to the gang's eyes and the stranger's. Not so high that no
+## wall stands in its way: tight in behind a building from the burst (Night.FW_SHADE),
+## a man's in its shadow.
 ##
 ## The bangs cover his shooting: a shot fired while a volley's going up and bursting
 ## (from just before the first goes up till a moment after the last bursts: covers)
@@ -91,7 +94,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	for i in range(bursts.size() - 1, -1, -1):   # (the bangs come whether or not the show's over)
 		if game.clock >= bursts[i][0]:
-			game.sfx("firework", bursts[i][1] + Vector2(0.0, -Night.Rocket.HIGH * 0.25), 4.0, 0.08, rng)
+			game.sfx("firework", bursts[i][1] + Vector2(0.0, -Night.Rocket.FW_HIGH), 4.0, 0.08, rng)
 			bursts.remove_at(i)
 	while not launches.is_empty() and game.clock >= launches[0]:
 		launches.pop_front()
