@@ -673,6 +673,11 @@
         "palettes": [
           {"shirt": [226, 220, 204], "trousers": [220, 214, 196], "boots": [110, 80, 54], "hat": [196, 168, 110], "band": [120, 50, 34], "skin": [168, 110, 76], "hair": [30, 24, 20]},
           {"shirt": [214, 206, 186], "trousers": [200, 190, 170], "boots": [100, 72, 48], "hat": [176, 150, 98], "band": [60, 70, 110], "skin": [160, 104, 72], "hair": [36, 28, 22]}]},
+      "miner": {"name": "Miner", "template": "peon", "speed": 0.95, "snitch": 0.0,
+        "shouts": {"flee": ["¡Corran!", "¡Madre de Dios!", "Get down!"]},
+        "palettes": [
+          {"shirt": [128, 112, 94], "trousers": [70, 64, 58], "boots": [56, 42, 32], "hat": [100, 88, 72], "band": [60, 50, 40], "skin": [164, 108, 74], "hair": [30, 24, 20]},
+          {"shirt": [150, 138, 118], "trousers": [84, 74, 62], "boots": [60, 44, 34], "hat": [84, 76, 66], "band": [110, 46, 36], "skin": [150, 98, 68], "hair": [40, 30, 24]}]},
       "captive": {"name": "The condemned man", "template": "captive", "role": "condemned", "snitch": 0,
         "palettes": [
           {"shirt": [196, 186, 160], "trousers": [118, 100, 78], "boots": [84, 60, 42], "skin": [170, 112, 78], "hair": [30, 24, 20]}]},

@@ -7439,7 +7439,7 @@
    "palette": 1
   },
   {
-   "kind": "peon",
+   "kind": "miner",
    "x": 44.87,
    "y": 55.55,
    "facing": 328,
@@ -7487,7 +7487,7 @@
    "palette": 1
   },
   {
-   "kind": "snowbound_woman",
+   "kind": "miner",
    "x": 37.09,
    "y": 51.16,
    "facing": 11,
@@ -7535,7 +7535,7 @@
    "palette": 1
   },
   {
-   "kind": "townsman",
+   "kind": "miner",
    "x": 38.86,
    "y": 42.4,
    "facing": 95,
@@ -7583,7 +7583,7 @@
    "palette": 1
   },
   {
-   "kind": "townswoman",
+   "kind": "miner",
    "x": 48.8,
    "y": 42.11,
    "facing": 177,

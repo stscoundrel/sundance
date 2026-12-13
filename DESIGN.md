@@ -1093,10 +1093,13 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   fps of 89, within the noise; the count 8 µs a look, a wash about 0.35 ms every half
   second while it rains.
 - **The townsfolk round the grave** (Civilian role `"guest"`; `tests/test_funeral_guests.gd`).
-  Twenty of the four towns' folk, for whom he was something of a hero: San Miguel's
+  Twenty of the five towns' folk, for whom he was something of a hero: San Miguel's
   and Cruz Verde's townsmen, townswomen and peons, Silencio's snowbound and winter
-  girls, and peons for Paso Esperanza (its cargadores dress as the revolution's
-  fighters: too easily taken for one). They stand in a looser ring 7.6-8.4 tiles out,
+  girls, peons for Paso Esperanza (its cargadores dress as the revolution's
+  fighters: too easily taken for one), and four of Puente de Plata's miners (`miner`,
+  the peon's body in dusty mine clothes, so the funeral loads nothing more for them;
+  the company men aren't among the guests yet: their bodies would take the funeral over
+  its sprite budget). They stand in a looser ring 7.6-8.4 tiles out,
   well behind the gunmen at 3.6 (so those stay clear targets), in their own clothes (the black marks the armed guests),
   facing the grave, never wandering, snitching or flirting. They're solemn about it
   (`Civilian._solemn`): while he lies in the coffin their eyes stay on the grave,
@@ -1220,7 +1223,8 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   condemned man hanged 1, the captive dead 1, a nail for every four carriers dead
   up to 3, Silencio's two gangs wiped out 2, Puente de Plata's strike leader shot 1
   and its company wiped out 1, each innocent 1 up to 3, a priest dead 2; kept light, so
-  six towns don't nail him in for good); a good deed he lets lie. Lying in the box the stranger can only listen
+  five towns don't nail him in for good; the lock stayed at 8 when Puente de Plata
+  came in, a run's worst now 16 nails); a good deed he lets lie. Lying in the box the stranger can only listen
   (E hurries the padre on). At the Amen the coffin is let down into the grave, him
   in it, and the digger shovels the earth back in (14 s, a bar under the nails):
   that's his time to hammer his way out, and if he does he climbs up out of the
