@@ -1273,7 +1273,7 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   every one of them is down, or he's buried. A death in the fight is only a death,
   and Enter rides it again. Cards come up one at a time in the middle of the screen,
   over the burial ground gone nearly black, the way the films closed: the title; the
-  cast, "The Stranger ... YOU"; where it was filmed (the four towns and the burial
+  cast, "The Stranger ... YOU"; where it was filmed (the five towns and the burial
   ground); the crew, two credits to a card so it doesn't drag (story, screenplay,
   production and direction the user's, photography, production design, effects,
   music and editing Claude's; the armourer Dependabot, who keeps the outfit's tools
@@ -1292,9 +1292,11 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   the place before the card does. San Miguel's theme whistled over the clock and the
   jaw harp; Cruz Verde's battle tune on the trumpets in thirds, the band at a canter;
   Paso Esperanza's bugle and its answer, far off and then near; Silencio's tune sung
-  high over the piano; San Miguel's theme again, twanged low on the guitar over the
-  funeral's organ, and its bell tolling the last chord out. G minor, 12/8 at 76, 28
-  bars: about 85 s of music, rung out to 102, as long as the cards take.
+  high over the piano; Puente de Plata's on the company band's fiddle, at twice its
+  pace, the cornet under it and the band's guitar on the beats; San Miguel's theme
+  again, twanged low on the guitar over the funeral's organ, and its bell tolling the
+  last chord out. G minor, 12/8 at 76, 32 bars: about 101 s of music, rung out, a
+  little longer than the cards (the last one stays till he moves on).
 - **His record** (`scripts/record.gd`; `tests/test_record.gd`). What he did in each
   town, kept in `user://record.json` across sittings. Only a win counts: each town
   won writes over what it said before (a loss, or a town left halfway, leaves the
@@ -2585,11 +2587,13 @@ carried, which you collect by walking over them.
   - *rise*, the instant the lid flies off: one blow of the whole band, the choir's
     shout, the bell; into the
   - *fight*, a finale on the music of every town he crossed, since they're all at his
-    funeral (12/8 at 84, 48 bars, 137 s): San Miguel's theme made heroic (G major, the
+    funeral (12/8 at 84, 56 bars, 160 s): San Miguel's theme made heroic (G major, the
     flat seventh of the westerns: its B flats and E flats raised), its second half,
     Cruz Verde's battle tune in G minor, Paso Esperanza's bugles traded across the
     field over D, Silencio's tune sung high by the soprano with the band light under
-    her, and San Miguel's theme again with the twang. Cruz Verde's band throughout.
+    her, Puente de Plata's tune on the company band's fiddle with the cornet a third
+    under it (the band full again under them, its last chord the D that leads home),
+    and San Miguel's theme again with the twang. Cruz Verde's band throughout.
   - *won*, on the next bar: the trumpets close it on G major, the bell.
   - *buried*, the moment the earth's in: the march's last chord on the organ and the
     bell, three times. His death leaves this one playing; shot dead in the fight, the
