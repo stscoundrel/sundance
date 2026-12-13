@@ -33,19 +33,21 @@ const WEIGHTS := {
 	"captive": [1, 1, 1],         # (the captive dead at Cruz Verde)
 	"carriers_dead": [4, 1, 3],   # one nail for every four carriers dead at Paso Esperanza
 	"silencio_wiped": [1, 2, 2],  # every outlaw and every hunter dead, for the gold
+	"striker": [1, 1, 1],         # (the strike leader shot at Puente de Plata)
+	"company_wiped": [1, 1, 1],   # every company man dead for the miners' pay: kept light, a town's worth
 	"innocents": [1, 1, 3],
 	"priests_dead": [1, 2, 4],
 }
 # Made-up records, for trying the funeral out (--record=NAME) and for the tests.
 const RECORDS := {
 	"good": {"condemned": "saved", "captive": "saved", "carriers_dead": 2, "silencio_wiped": false,
-		"innocents": 0, "priests_dead": 0},
+		"striker": "saved", "company_wiped": false, "innocents": 0, "priests_dead": 0},
 	"middling": {"condemned": "hanged", "captive": "saved", "carriers_dead": 6, "silencio_wiped": false,
-		"innocents": 1, "priests_dead": 0},
+		"striker": "saved", "company_wiped": false, "innocents": 1, "priests_dead": 0},
 	"bad": {"condemned": "hanged", "captive": "dead", "carriers_dead": 9, "silencio_wiped": true,
-		"innocents": 2, "priests_dead": 0},
+		"striker": "dead", "company_wiped": false, "innocents": 2, "priests_dead": 0},
 	"worst": {"condemned": "hanged", "captive": "dead", "carriers_dead": 14, "silencio_wiped": true,
-		"innocents": 4, "priests_dead": 1},
+		"striker": "dead", "company_wiped": true, "innocents": 4, "priests_dead": 1},
 }
 
 var game: Node
@@ -128,6 +130,12 @@ static func sermon(rec: Dictionary) -> Array[Dictionary]:
 	if rec.has("silencio_wiped"):
 		say.call("At Silencio he left no man standing. For gold." if rec["silencio_wiped"]
 			else "At Silencio he let men live, gold or no gold.", "silencio_wiped")
+	if rec.has("striker"):
+		say.call("At Puente de Plata he brought the strike leader out of their yard." if rec["striker"] == "saved"
+			else "At Puente de Plata he let them shoot the strike leader.", "striker")
+	if rec.has("company_wiped"):
+		say.call("At Puente de Plata not one company man lived. For a miner's wages." if rec["company_wiped"]
+			else "At Puente de Plata he blew their bridge and left the rest be.", "company_wiped")
 	var inn := int(rec.get("innocents", 0))
 	if inn > 0:
 		say.call("He shot a man who never wore a gun." if inn == 1 else "He shot %d who never wore a gun." % inn, "innocents")

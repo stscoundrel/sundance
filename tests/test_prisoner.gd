@@ -8,6 +8,8 @@ extends SceneTree
 ##              (SILVERHAND under the count); dropped too, and the man lives.
 ##   free     - E held by him: loose, and off on his own down the yard and away off the
 ##              bottom of the map, never near the river; gone there, and for good.
+##   record   - saved, he's kept on the record for the funeral as the striker (not as
+##              Cruz Verde's captive), the company not wiped out.
 ##   powder   - the powder shot where it lies by the hut: it burns, it goes up, and the
 ##              job with it (the level's lost).
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_prisoner.gd
@@ -30,6 +32,8 @@ func _initialize() -> void:
 	Engine.set_meta("no_civilians", true)
 	Engine.set_meta("no_alarm", true)
 	Engine.set_meta("no_fireworks", true)
+	Engine.set_meta("record_file", "user://test_prisoner_record.json")
+	Record.forget()
 	seed(31)
 	game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
@@ -157,6 +161,14 @@ func _process(delta: float) -> bool:
 				check(m.kept_in and m.home.distance_to(m.refuge) < 1.0, "he'll come back out and walk to the pole when it's quiet")
 				check(Iso.to_grid(m.global_position).distance_to(HOME) < 3.0, "gone at %s, not off the bottom of the map" % Iso.to_grid(m.global_position))
 				check(m.alive and game.stats.get("captive", "") == "saved", "not saved")
+				step = "record"
+				game.level_entry["hidden"] = false   # (a hidden town keeps nothing)
+				game._keep_record()
+				game.level_entry["hidden"] = true
+				var rec: Dictionary = Record.towns().get("puente", {})
+				check(rec.get("striker") == "saved" and not rec.has("captive"), "kept wrong: %s" % rec)
+				check(rec.get("company_wiped") == false, "the company counted wiped out: %s" % rec)
+				Record.forget()
 				game.bridge.powder.shot(game.player)
 				mark = t
 				step = "powder"
