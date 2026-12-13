@@ -1875,14 +1875,17 @@ def credits():
 # into A major, 64 bars round (A B A B). Dry, as a band in a yard at night is.
 #
 # Away from it, the level's own score: twelve-eight at 70, D minor walking down
-# to A, 32 bars. The night is mostly silence, as in Cruz Verde's: a sound, then
-# nothing for a few seconds but the river, then another (PUENTE_QUIET): a low
-# string plucked and left to ring, crickets, an owl, the mine's bell far off, a
-# whistled scrap of the tune, a high harmonic, a lone note on the guitar, a drum
-# swelling into no blow. Unease: a low pulse and a slow heartbeat under it, a
-# high string trembling. The fight: Cruz Verde's band (galloping bass, flammed
-# snare and no backbeat, rasgueados, timpani, the bell, the shouts) with the
-# level's tune on two trumpets in thirds.
+# to A, 32 bars, in Silencio's way. The night is a nocturne: the piano rocking
+# slowly in dotted crotchets under high strings, a voice humming the tune from
+# across the river, the tune again on the piano's top like a music box, then
+# nearly nothing; over its first phrase a call whistled on this bank and
+# answered from the far one on the piano (PUENTE_CALL), each a step lower, and
+# at the end the call once more with no answer. Unease: the piano's bottom
+# tolling, a heartbeat off the beat, a high minor second struck, the call low on
+# the piano, a high note stuck and running down, a high string trembling. The
+# fight: Cruz Verde's band (galloping bass, flammed snare and no backbeat,
+# rasgueados, timpani, the bell, the shouts) with the level's tune on two
+# trumpets in thirds.
 
 class Clock3(Clock):
     """Three-four: positions count crotchets."""
@@ -1997,14 +2000,14 @@ PUENTE_TUNE = [   # (bar, eighth, eighths, midi): the A phrase, then the B
     (11, 0, 12, 73), (12, 0, 6, 74), (12, 6, 6, 79), (13, 0, 9, 77), (13, 9, 3, 74),
     (14, 0, 6, 76), (14, 6, 6, 73), (15, 0, 12, 74),
 ]
-# The night: a sound, then nothing but the river, then another. (bar, eighth, what, arg)
-PUENTE_QUIET = [
-    (0, 0, "twang", 38), (1, 6, "cricket", 0), (3, 0, "whistle", (0, 2)), (5, 0, "bell", 74),
-    (6, 6, "cricket", 1), (8, 0, "harmonic", 86), (10, 0, "roll", 50), (12, 0, "ping", 81),
-    (13, 3, "cricket", 0), (14, 0, "owl", 0), (16, 0, "twang", 38), (17, 0, "bell", 74),
-    (18, 0, "whistle", (8, 10)), (21, 0, "tremolo", 86), (23, 6, "cricket", 2), (24, 0, "twang", 45),
-    (26, 0, "owl", 0), (28, 0, "ping", 76), (29, 0, "cricket", 1), (30, 0, "whistle", (4, 6)),
-]
+# The call: two men whistling to each other over the water, on this bank and the far.
+# (bar, eighth, eighths, midi), over Dm; each call after it a step lower (CALL_STEPS).
+PUENTE_CALL = [(0, 0, 3, 69), (0, 3, 3, 74), (0, 6, 6, 77), (1, 0, 9, 76), (1, 9, 3, 74)]
+CALL_STEPS = [(0, 0), (2, -2), (4, -4), (6, -5)]   # (bar, how far down): Dm, C, Bb, A
+
+
+def call_at(bar, step):
+    return [(b + bar, e, d, m + step) for b, e, d, m in PUENTE_CALL]
 
 
 def cricket(n_chirps=3, vel=1.0):
@@ -2020,53 +2023,83 @@ def cricket(n_chirps=3, vel=1.0):
     return out * vel
 
 
+def soft_whistle(notes):
+    """The whistle with less breath on it: across water at night a hiss rasps."""
+    start, ph, f, a = line(notes, attack=0.05, release=0.09, glide=0.06, vib_rate=5.0,
+                           vib_depth=0.25, vib_delay=0.3, drift=0.04, scoop=0.3, scoop_time=0.05)
+    breath = noise(len(a), lambda fr: lp(fr, 100, 2))
+    s = np.sin(ph) * (1 + 0.03 * breath) + 0.01 * np.sin(2 * ph)
+    s += 0.03 * breath * np.sin(ph + 0.3)
+    return start, s * a
+
+
 def puente_night(c, mix):
-    for bar, e, what, arg in PUENTE_QUIET:
-        t = c.at(bar, e)
-        if what == "twang":
-            mix.put(pluck(arg, c.dur(10), 1.0, pickup=0.09, tau=3.0, bright=1.1, maxf=6000, vib=0.25),
-                    t, "guitar", -0.3, 0.3)
-        elif what == "cricket":
-            for j in range(2 + arg):
-                mix.put(cricket(3, 0.5), t + j * 1.1 + rng.uniform(0, 0.2), "far", rng.uniform(-0.8, 0.8), 0.05)
-        elif what == "whistle":
-            lo, hi = arg
-            part = [n for n in PUENTE_TUNE if lo <= n[0] < hi]
-            s0, sig = whistle(notes_of(c, shifted(part, bar - lo)))
-            mix.put(sig, s0, "far", 0.25, 0.2)
-        elif what == "bell":   # the mine's bell, up the hill
-            mix.put(bell(arg, 8.0, 0.5), t, "far", 0.5, 0.16)
-        elif what == "harmonic":
-            mix.put(strings(arg, c.dur(9), 0.6, attack=2.5, release=1.5, voices=2), t, "far", 0.4, 0.025)
-        elif what == "ping":
-            mix.put(pluck(arg, c.dur(6), 0.8, pickup=0.15, tau=2.5, bright=0.9), t, "mid", 0.35, 0.16)
-        elif what == "owl":
-            s0, sig = whistle([(t, 0.35, 67, 0.5), (t + 0.55, 0.9, 64, 0.4)])
-            mix.put(sig, s0, "far", -0.6, 0.12)
-        elif what == "roll":   # a drum swelling for a bar, into nothing
-            k = 48
-            for j in range(k):
-                mix.put(timp(arg - 12 if arg - 12 >= 36 else arg, 0.05 + 0.6 * (j / k) ** 2, 0.5),
-                        c.at(bar, e + j / 4), "close", -0.1, 0.42)
-        elif what == "tremolo":
-            n = strings(arg, c.dur(34), 0.7, attack=c.dur(20), release=0.05, voices=3)
-            tt = np.arange(len(n)) / SR
-            mix.put(n * (0.7 + 0.3 * np.sin(2 * np.pi * 11 * tt)), t, "far", 0.4, 0.03)
+    for bar, ch in enumerate(PUENTE_CHORDS):
+        phrase = bar // 8
+        low = low_root(ch)
+        if phrase < 3:
+            for m in tones(ch, 62, 76)[:2]:     # high strings only: the low ones sound off
+                mix.put(strings(m, c.dur(12), 0.8, attack=1.5, release=1.6), c.at(bar), "far", rng.uniform(-.4, .4), 0.035)
+        arp = [low, low + 7, low + 12] + tones(ch, low + 13, low + 26)[:2]
+        if phrase in (0, 2):                    # rocking up and back in dotted crotchets, then only on one and four
+            seq = [arp[0], arp[2], arp[3], arp[2]] if phrase == 0 else [arp[0], arp[3]]
+            pos = (0, 3, 6, 9) if phrase == 0 else (0, 6)
+            for j, (e, m) in enumerate(zip(pos, seq)):
+                mix.put(piano(m, c.dur(3.5), 0.42 + 0.08 * (j == 0) + rng.uniform(-.04, .04)),
+                        c.at(bar, e) + rng.normal(0, 0.008), "far", -0.2 + 0.1 * j, 0.32)
+        elif phrase == 1:                       # root and fifth, once a bar, under the voice
+            for m in (low, low + 7):
+                mix.put(piano(m, c.dur(10), 0.38), c.at(bar) + rng.normal(0, 0.006), "far", -0.2, 0.28)
+        elif bar % 2 == 0:                      # nearly nothing: a chord, and a high note late
+            for m in [low] + tones(ch, low + 7, low + 16)[:2]:
+                mix.put(piano(m, c.dur(10), 0.36), c.at(bar) + rng.normal(0, 0.01), "far", -0.2, 0.26)
+            top = tones(ch, 74, 86)[rng.integers(0, 2)]
+            mix.put(piano(top, c.dur(4), 0.3), c.at(bar, 9) + rng.normal(0, 0.01), "far", 0.3, 0.24)
+    # the voice humming the tune's B phrase from across the river
+    s, sig = sing(notes_of(c, [n for n in PUENTE_TUNE if n[0] >= 8], -12, 0.8), "u_sop", tilt=1.6,
+                  attack=0.3, release=0.45, glide=0.1, vib_rate=5.0, vib_depth=0.22, vib_delay=0.4, drift=0.05)
+    mix.put(sig, s, "far", 0.3, 0.22)
+    for b, e, d, m in shifted([n for n in PUENTE_TUNE if n[0] < 8], 16):   # the A phrase, a music box
+        mix.put(piano(m + 12, c.dur(d + 2), 0.38), c.at(b, e), "far", 0.25, 0.22)
+    for bar, step in CALL_STEPS:   # the call on this bank, the far bank answering on the piano's top
+        part = call_at(bar, step)
+        if bar == 6:
+            part = part[:3] + [(7, 0, 12, 73)]
+        s, sig = soft_whistle(notes_of(c, part, 0, 0.85))
+        mix.put(sig, s, "mid", -0.35, 0.13)
+        for b, e, d, m in part[:3]:
+            mix.put(piano(m + 12, c.dur(d + 2), 0.34), c.at(b + 1, e + 6) + rng.normal(0, 0.006), "far", 0.55, 0.2)
+    s, sig = soft_whistle(notes_of(c, call_at(26, 0), 0, 0.6))   # and once more, far off, and nobody answers
+    mix.put(sig, s, "far", 0.5, 0.1)
+    for bar in (5, 13, 27):
+        for j in range(3):
+            mix.put(cricket(3, 0.5), c.at(bar) + j * 1.1 + rng.uniform(0, 0.2), "far", rng.uniform(-.8, .8), 0.04)
 
 
 def puente_unease(c, mix):
     for bar, ch in enumerate(PUENTE_CHORDS):
-        r = bass_note(ch)
-        for e in (0, 6):   # a low pulse, damped
-            mix.put(pluck(r, c.dur(2), 0.8 if e == 0 else 0.55, pickup=0.22, tau=1.5, bright=0.35, maxf=2000,
-                          damp=0.05, click=0.05), c.at(bar, e), "close", 0.0, 0.4)
-        tm = r if r >= 36 else r + 12
-        mix.put(timp(tm, 0.35, 1.0), c.at(bar, 3), "close", -0.1, 0.35)   # the heartbeat, off the beat
-        mix.put(timp(tm, 0.25, 1.0), c.at(bar, 4), "close", -0.1, 0.3)
-        if bar % 8 == 4:
-            n = strings(86 if bar % 16 == 4 else 85, c.dur(22), 0.6, attack=c.dur(10), release=0.05, voices=3)
-            tt = np.arange(len(n)) / SR
-            mix.put(n * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * tt)), c.at(bar), "far", 0.4, 0.03)
+        r = bass_note(ch) - 12 + 12 * (bass_note(ch) - 12 < 26)
+        for e, v in ((0, 0.55), (6, 0.4)):       # the piano's bottom, tolling
+            mix.put(piano(r, c.dur(5), v), c.at(bar, e) + rng.normal(0, 0.004), "close", -0.15, 0.45)
+        tm = bass_note(ch) if bass_note(ch) >= 36 else bass_note(ch) + 12
+        mix.put(timp(tm, 0.32, 1.0), c.at(bar, 3), "close", -0.1, 0.33)   # the heartbeat, off the beat
+        mix.put(timp(tm, 0.22, 1.0), c.at(bar, 4), "close", -0.1, 0.28)
+        if bar % 4 == 2:                         # a high minor second, struck and left
+            top = tones(ch, 86, 98)[0]
+            for m in (top, top + 1):
+                mix.put(piano(m, c.dur(3), 0.3), c.at(bar, 9), "far", 0.4, 0.16)
+        if bar % 8 == 4:                         # a high string trembling
+            x = strings(86 if bar % 16 == 4 else 85, c.dur(22), 0.6, attack=c.dur(10), release=0.05, voices=3)
+            tt = np.arange(len(x)) / SR
+            mix.put(x * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * tt)), c.at(bar), "far", 0.4, 0.03)
+        if bar % 8 == 2:                         # the call, low on the piano
+            step = {"C": -2, "Bb": -4, "A": -5, "Gm": -7, "F": -9}.get(PUENTE_CHORDS[bar - 2], 0)
+            for b, e, d, m in call_at(bar, step - 24)[:3]:
+                mix.put(piano(m, c.dur(d + 2), 0.45), c.at(b, e), "mid", -0.3, 0.3)
+        if bar % 8 == 5:                         # the piano's top note stuck, running down
+            m = tones(ch, 86, 98)[0]
+            for j in range(9):
+                mix.put(piano(m, c.dur(1), 0.32 - 0.025 * j), c.at(bar, j * (1 + 0.15 * j)), "far", 0.4, 0.16)
 
 
 def puente_fight(c, mix):

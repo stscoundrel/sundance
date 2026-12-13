@@ -2478,13 +2478,21 @@ carried, which you collect by walking over them.
     thirds, the twang doubling them an octave down on the third phrase.
   Puente de Plata's (12/8 at 70, D minor walking down to A, 32 bars, 110 s round) is
   night, unease and fight, its own tune (`PUENTE_TUNE`) running through them:
-  - *night*, the calm: mostly silence and the river, a sound and then nothing for a
-    few seconds, as Cruz Verde's tension (`PUENTE_QUIET`): a low string plucked and
-    left to ring, crickets in the grass, an owl, the mine's bell up the hill, a
-    whistled scrap of the tune, a high harmonic, a lone note on the guitar, a drum
-    swelling into no blow.
-  - *unease*: a low string pulsing on one and four, a slow heartbeat on the timpani
-    off the beat, a high string trembling every eight bars.
+  - *night*, the calm, in Silencio's way: a nocturne. The piano rocks slowly in dotted
+    crotchets under high strings (never low ones); in the first phrase a man whistles a
+    call on this bank (`PUENTE_CALL`, soft, little breath on it) and the far bank
+    answers on the piano's top a bar later, each pair a step lower (D minor, C, B flat,
+    A); then the piano holds root and fifth while a voice hums the tune's B phrase from
+    across the river; then the tune's A phrase on the piano's top like a music box;
+    then nearly nothing, a chord and a high note late, the call once more far off with
+    nobody answering, and crickets.
+  - *unease*: the piano's bottom tolling on one and four, a slow heartbeat on the
+    timpani off the beat, a high minor second struck now and then, the call low on the
+    piano, a high note stuck and running down, a high string trembling every eight bars.
+    (Three directions were auditioned for the night and unease, 2026-12-13: this
+    nocturne, a lone guitar with a harmonica and the mine's little bells, and the call
+    whistled across over a music box. The call's whistle and music box came out
+    raspy, so the call joined the nocturne on a softer whistle and the piano.)
   - *fight*: Cruz Verde's band (the galloping bass, flammed snare and no backbeat,
     rasgueados, timpani, shouts), the mine's bell at each phrase, the tune on two
     trumpets in thirds.
