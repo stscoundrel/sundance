@@ -296,6 +296,7 @@ func _ready() -> void:
 		Turnout.rng.randomize()
 		Turnout.follow_rng.randomize()
 		Fireworks.rng.randomize()
+		Night.dawn_rng.randomize()
 		Enemy.feud_rng.randomize()
 		Enemy.gasp_rng.randomize()
 		wind_rng.randomize()
@@ -385,6 +386,7 @@ func _ready() -> void:
 		Bridge.rng.seed = 229
 		Turnout.follow_rng.seed = 223
 		Fireworks.rng.seed = 227
+		Night.dawn_rng.seed = 233
 	_parse_args()
 	_recall()
 	_setup_input()

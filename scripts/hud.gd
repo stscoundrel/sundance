@@ -526,6 +526,9 @@ func status_lines() -> Array:
 		var t := cap.seconds_left()
 		if t >= 0.0:
 			out.append(["%s: %s  %d" % ["THE GUARD" if cap.state == "guard" else cap.boss_name, cap.threat, ceili(t)], hot])
+		elif cap.dawn_left() >= 0.0:   # (told they'll shoot him at first light: how long he has)
+			var dl := ceili(cap.dawn_left())
+			out.append(["%s  %d:%02d" % [cap.dawn_where, dl / 60, dl % 60], Color(1, 0.8, 0.45) if dl > 30 else hot])
 		elif cap.state == "tied" and not cap.roused:
 			out.append([cap.where, Color(INK, 0.8)])
 	var br: Bridge = game.bridge
