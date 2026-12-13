@@ -1128,7 +1128,7 @@ func _look_at_pools() -> void:
 		if self in pl["known"] or b == self or not is_instance_valid(b) or b.has_meta("buried") \
 				or b.global_position.distance_to(pl["at"]) < 40.0:
 			continue
-		if visibility_of(pl["at"], true, false) > 0.0:
+		if game.blood_seen(pl["at"]) and visibility_of(pl["at"], true, false) > 0.0:
 			pl["known"].append(self)
 			if st != St.COMBAT and st != St.SEARCH:
 				wary = true
