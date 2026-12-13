@@ -36,7 +36,7 @@ def save(img, rel):
 # ---------------------------------------------------------------- sprites
 
 def gen_characters(meta):
-    """Bake every character's animations (in parallel) and pack each into one atlas."""
+    """Bake every character's animations (in parallel) and pack each body into parts (part_of)."""
     from multiprocessing import Pool
     # SUNDANCE_TEMPLATES=veteran,buckskin re-bakes only those and keeps the rest.
     only = [t for t in os.environ.get("SUNDANCE_TEMPLATES", "").split(",") if t]
@@ -53,20 +53,26 @@ def gen_characters(meta):
     for template, key, info, dirs in results:
         by_template.setdefault(template, []).append((key, info, dirs))
     for template, anims in by_template.items():
-        entries = []
-        for key, info, dirs in anims:
-            for d, frames in enumerate(dirs):
-                for i, (img, sl, ox, oy) in enumerate(frames):
-                    entries.append((key, d, i, img, sl, ox, oy))
-        atlas, slot_atlas, rects = chars.pack(entries)
-        path = save(atlas, f"sprites/chars/{template}.png")
-        slot_path = save(slot_atlas, f"sprites/chars/{template}_slots.png")
-        out = {}
-        for key, info, dirs in anims:
-            out[key] = dict(info, frames=rects[key])
-        meta["chars"][template] = {"atlas": path, "slots": slot_path, "h_ref": chars.H_REF,
+        # Each body's sheet in parts, in its own folder: the legs and deaths
+        # ("body.png"), then a part per gun or pose set (its slot map in its alpha:
+        # chars.slotted), so a town loads only what its men can hold there.
+        folder = os.path.join(ASSETS, "sprites", "chars", template)
+        for old in [f"{template}.png", f"{template}_slots.png"]:   # (the whole sheet, as it was baked before)
+            for f in (old, old + ".import"):
+                if os.path.exists(os.path.join(ASSETS, "sprites", "chars", f)):
+                    os.remove(os.path.join(ASSETS, "sprites", "chars", f))
+        if os.path.isdir(folder):
+            for f in os.listdir(folder):
+                os.remove(os.path.join(folder, f))
+        sheets, out = chars.pack_parts(anims)
+        parts, rows = {}, 0
+        for part, atlas in sheets.items():
+            parts[part] = {"atlas": save(atlas, f"sprites/chars/{template}/{part}.png")}
+            rows += atlas.shape[0] * atlas.shape[1] // 4096
+        frames = sum(len(fr) for _, _, dirs in anims for fr in dirs)
+        meta["chars"][template] = {"parts": parts, "h_ref": chars.H_REF,
                                    "guns": guns.get(template, ["colt"]), "anims": out}
-        print("  %s: %d frames, atlas %dx%d" % (template, len(entries), atlas.shape[1], atlas.shape[0]))
+        print("  %s: %d frames in %d parts, %d rows of 4096" % (template, frames, len(parts), rows))
     meta["neutral"] = chars.NEUTRAL[0]
     # Blood pools, apart from the bodies: by death and direction, for every body.
     meta["pools"] = {}

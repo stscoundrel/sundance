@@ -36,6 +36,7 @@ var char_key := ""
 var cdata: Dictionary
 var _anims: Dictionary    # cdata's animations, by key
 var _shown := [null, null]  # the frame each sprite (legs, upper) shows
+var _worn := ["", ""]       # the part of his sheet each sprite draws from (legs, upper: see _wear)
 var _move_t := 0.0    # distance-driven clock for walk cycles
 var _layers := {}     # layer -> [anim key, start time, last frame]
 var _clock := 0.0
@@ -138,33 +139,51 @@ func _sync_ghost() -> void:
 	for i in 2:
 		var g: Sprite2D = ghost.get_child(i)
 		g.visible = src[i].visible
+		g.texture = src[i].texture
 		g.region_rect = src[i].region_rect
 		g.offset = src[i].offset
 		g.position = src[i].position
 
 
-## Use a body template's atlas ("hero", "poncho", "suit", ...) painted with a palette
-## ({slot name: [r, g, b]}); slots it doesn't name stay neutral grey.
+## Use a body template's sheet ("hero", "poncho", "suit", ...) painted with a palette
+## ({slot name: [r, g, b]}); slots it doesn't name stay neutral grey. The sheet comes
+## in parts (his legs and deaths, then one for each gun: see game.town_parts), and
+## each sprite draws from whichever part its animation is on (_wear): the legs from
+## the body's, the upper body from his gun's. One paint does both: each part carries
+## its slot map in its alpha.
 func set_character(template: String, palette: Dictionary) -> void:
 	char_key = template
 	cdata = game.meta["chars"][template]
 	_anims = cdata.get("anims", {})
-	var tex: Texture2D = game.tex(cdata["atlas"])
-	var mat := painted(game, template, palette)
-	for s in [legs_spr, upper_spr]:
-		s.texture = tex
+	var mat := painted(game, palette)
+	_worn = ["", ""]
+	_shown = [null, null]
+	for i in 2:
+		var s: Sprite2D = [legs_spr, upper_spr][i]
 		s.scale = Vector2.ONE * game.tex_scale
 		s.material = mat
+		_wear(i, "body")
 	_sight_drawn = 2.0   # (a new paint is drawn whole: put him back as he's shown)
 	if dark_seen != 2.0:
 		_sight_drawn = -1.0
 		draw_sight()
 
 
-## A body template's paint: its slots coloured from `palette`, the rest neutral grey
-## (his own, and the briefing card's stills of who's who).
-static func painted(g: Node, template: String, palette: Dictionary) -> ShaderMaterial:
-	var cd: Dictionary = g.meta["chars"][template]
+## Sprite `i` (0 the legs, 1 the upper body) drawing from `part` of his sheet.
+func _wear(i: int, part: String) -> void:
+	_worn[i] = part
+	var s: Sprite2D = legs_spr if i == 0 else upper_spr
+	s.texture = game.tex(cdata["parts"][part]["atlas"])
+
+
+## A setting of his paint (the palette shader's: "snow", "fade", "clip_y"...).
+func shade(param: String, value: Variant) -> void:
+	(legs_spr.material as ShaderMaterial).set_shader_parameter(param, value)
+
+
+## A body's paint: its slots coloured from `palette`, the rest neutral grey (his own,
+## and the briefing card's stills of who's who).
+static func painted(g: Node, palette: Dictionary) -> ShaderMaterial:
 	var neutral: float = float(g.meta.get("neutral", 200)) / 255.0
 	var pal := PackedVector3Array()
 	pal.resize(16)
@@ -176,7 +195,6 @@ static func painted(g: Node, template: String, palette: Dictionary) -> ShaderMat
 			pal[i + 1] = Vector3(c[0], c[1], c[2]) / 255.0
 	var mat := ShaderMaterial.new()
 	mat.shader = PALETTE_SHADER
-	mat.set_shader_parameter("slots", g.tex(cd["slots"]))
 	mat.set_shader_parameter("pal", pal)
 	mat.set_shader_parameter("neutral", neutral)
 	return mat
@@ -187,14 +205,13 @@ func draw_sight() -> void:
 	if is_equal_approx(dark_seen, _sight_drawn) or legs_spr.material == null:
 		return
 	_sight_drawn = dark_seen
-	var mat := legs_spr.material as ShaderMaterial
-	mat.set_shader_parameter("fade", clampf(dark_seen, 0.0, 1.0))
-	mat.set_shader_parameter("shaded", clampf(2.0 - dark_seen, 0.0, 1.0))
+	shade("fade", clampf(dark_seen, 0.0, 1.0))
+	shade("shaded", clampf(2.0 - dark_seen, 0.0, 1.0))
 
 
 ## Draw nothing of him below world height `y` (1e9: all of him).
 func clip_below(y: float) -> void:
-	(legs_spr.material as ShaderMaterial).set_shader_parameter("clip_y", y)
+	shade("clip_y", y)
 
 
 func anim(key: String) -> Dictionary:
@@ -307,6 +324,9 @@ func _show(spr: Sprite2D, a: Dictionary, f: int, dir: int) -> void:
 	if is_same(fr, _shown[i]):
 		return   # still the same frame
 	_shown[i] = fr
+	var part: String = a.get("part", "body")
+	if part != _worn[i]:
+		_wear(i, part)
 	spr.region_rect = Rect2(fr[0], fr[1], fr[2], fr[3])
 	spr.offset = Vector2(fr[4], fr[5])
 

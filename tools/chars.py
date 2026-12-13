@@ -2571,13 +2571,26 @@ def jobs_for(template, guns):
     return jobs
 
 
-def pack(entries, width=4096):
+def part_of(key):
+    """Which part of a body's sheet an animation is baked on: the gun's (or the pose
+    set's: a lantern, the padre's prayer book) for its upper body, and for a last gasp
+    with that pistol; "body" for the legs and the deaths, which every gun shares. A town
+    loads only the parts its men can use there (game.town_parts)."""
+    bits = key.split("/")
+    if bits[0] == "upper" or (bits[0] == "full" and len(bits) == 3):
+        return bits[1]
+    return "body"
+
+
+def pack(entries):
     """Shelf-pack trimmed frames. entries: list of (key, dir, idx, img, slots, ox, oy).
-    Returns (atlas RGBA, slot atlas, {key: [[ [x, y, w, h, ox, oy] per frame ] per dir]}).
+    Returns (atlas RGBA, slot atlas, {(key, dir, idx): [x, y, w, h, ox, oy]}).
     A frame drawn exactly like one already on the sheet (pixels and slots both: a pose
     held, a loop's frame repeated, the same aim in two anims) points at that one rather
     than taking room of its own; that was a third of a big body's sheet, and every byte
-    of it sat in video memory. Its own offset still goes with it."""
+    of it sat in video memory. Its own offset still goes with it. The sheet's width is
+    whichever of a few (up to 4096) leaves the least of it empty: a small part packed
+    4096 wide ran a long empty way across its last shelf."""
     first = {}   # pixels and slots -> the entry that's drawn on the sheet
     same = {}    # entry -> the one it shares
     for i, e in enumerate(entries):
@@ -2586,20 +2599,32 @@ def pack(entries, width=4096):
             same[i] = first[k]
         else:
             first[k] = i
-    order = sorted(first.values(), key=lambda i: -entries[i][3].shape[0])
-    x = y = shelf = 0
-    placed = {}
-    for i in order:
-        img = entries[i][3]
-        h, w = img.shape[:2]
-        if x + w + 1 > width:
-            x, y, shelf = 0, y + shelf + 1, 0
-        placed[i] = (x, y)
-        x += w + 1
-        shelf = max(shelf, h)
+    order = sorted(first.values(), key=lambda i: (-entries[i][3].shape[0], -entries[i][3].shape[1]))
+
+    def shelves(width):
+        x = y = shelf = 0
+        placed = {}
+        for i in order:
+            h, w = entries[i][3].shape[:2]
+            if x + w + 1 > width:
+                x, y, shelf = 0, y + shelf + 1, 0
+            placed[i] = (x, y)
+            x += w + 1
+            shelf = max(shelf, h)
+        return placed, y + shelf + 1
+
+    area = sum((entries[i][3].shape[0] + 1) * (entries[i][3].shape[1] + 1) for i in order)
+    widest = max(entries[i][3].shape[1] + 1 for i in order)
+    side = math.sqrt(area)
+    tries = sorted({min(4096, max(widest, -(-int(side * f) // 16) * 16)) for f in
+                    (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.35, 1.5, 1.75, 2.0, 2.5, 3.0)} | {4096})
+    width, placed, H = None, None, None
+    for wd in tries:
+        pl, h = shelves(wd)
+        if h <= 16384 and (width is None or wd * h < width * H):
+            width, placed, H = wd, pl, h
     for i, j in same.items():
         placed[i] = placed[j]
-    H = y + shelf + 1
     atlas = np.zeros((H, width, 4), np.uint8)
     slot_atlas = np.zeros((H, width), np.uint8)
     rects = {}
@@ -2609,11 +2634,58 @@ def pack(entries, width=4096):
         if i not in same:
             atlas[py_:py_ + h, px_:px_ + w] = img
             slot_atlas[py_:py_ + h, px_:px_ + w] = sl
-        rects.setdefault(key, {}).setdefault(d, {})[idx] = [px_, py_, w, h, ox, oy]
+        rects[(key, d, idx)] = [px_, py_, w, h, ox, oy]
+    return atlas, slot_atlas, rects
+
+
+def slotted(atlas, slot_atlas):
+    """The slot map in the sheet's own alpha. A body's pixels come in three kinds: clear
+    (0), its shadow on the ground (96) and the figure, fully opaque, which is the only
+    kind with a slot. So a figure's pixel is 255 less its slot (241-255: 14 slots) and
+    the palette shader reads it back and draws it opaque. A same-size slot map beside
+    each sheet took as much video memory as the sheet itself (the card widens grey to
+    four bytes a pixel): half of every body, for one number a pixel."""
+    assert len(SLOTS) <= 15
+    painted = slot_atlas > 0
+    alpha = atlas[..., 3]
+    assert not (painted & (alpha != 255)).any(), "a slotted pixel that isn't opaque"
+    assert not ((alpha > 200) & (alpha < 255)).any(), "a body pixel nearly opaque: it would read as slotted"
+    out = atlas.copy()
+    out[..., 3] = np.where(painted, 255 - slot_atlas, alpha)
+    return out
+
+
+def pack_parts(anims):
+    """A body's sheet in parts (part_of): anims is [(key, info, dirs)], dirs[d][i] =
+    (img, slots, ox, oy). A drawing two parts would both hold (a pose where the gun's
+    put away, or out of the picture) goes on the body's part instead, which every town
+    loads, rather than once on each gun's: split naively, that was a third more sheet
+    on a body with many guns. Such a frame says so: a seventh item, the part it's on.
+    Returns ({part: sheet}, {key: info with "frames" and "part"}); each sheet carries
+    its slot map in its alpha (slotted)."""
+    homes = {}   # a drawing -> the parts whose anims show it
+    for key, info, dirs in anims:
+        for fr in dirs:
+            for img, sl, ox, oy in fr:
+                homes.setdefault((img.shape, img.tobytes(), sl.tobytes()), set()).add(part_of(key))
+    entries = {}
+    for key, info, dirs in anims:
+        own = part_of(key)
+        for d, fr in enumerate(dirs):
+            for i, (img, sl, ox, oy) in enumerate(fr):
+                where = homes[(img.shape, img.tobytes(), sl.tobytes())]
+                entries.setdefault(own if len(where) == 1 else "body", []).append((key, d, i, img, sl, ox, oy))
+    sheets, rects = {}, {}
+    for part in sorted(entries, key=lambda p: (p != "body", p)):
+        atlas, slot_atlas, r = pack(entries[part])
+        sheets[part] = slotted(atlas, slot_atlas)
+        for k, rect in r.items():
+            rects[k] = rect + ([part] if part != part_of(k[0]) else [])
     out = {}
-    for key, dd in rects.items():
-        out[key] = [[dd[d][i] for i in sorted(dd[d])] for d in sorted(dd)]
-    return atlas, slot_atlas, out
+    for key, info, dirs in anims:
+        out[key] = dict(info, part=part_of(key),
+                        frames=[[rects[(key, d, i)] for i in range(len(fr))] for d, fr in enumerate(dirs)])
+    return sheets, out
 
 
 # ---------------------------------------------------------------- props and UI

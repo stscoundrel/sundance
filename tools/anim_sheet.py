@@ -17,16 +17,28 @@ tpl = sys.argv[1]
 keys = sys.argv[2].split(",")
 dirs = [int(d) for d in sys.argv[3].split(",")]
 c = meta["chars"][tpl]
-atlas = Image.open(c["atlas"].replace("res://", ""))
+sheets = {}
+
+
+def sheet(a):
+    """The part of the body's sheet an animation is baked on (chars.part_of)."""
+    p = a.get("part", "body")
+    if p not in sheets:
+        im = Image.open(c["parts"][p]["atlas"].replace("res://", "")).convert("RGBA")
+        r, g, b, a = im.split()   # (the figure opaque again: its alpha is its slot, chars.slotted)
+        sheets[p] = Image.merge("RGBA", (r, g, b, a.point(lambda v: 255 if v > 200 else v)))
+    return sheets[p]
+
+
 cells = []
 for k in keys:
     a = c["anims"][k]
     for d in dirs:
         lx, ly, lw, lh, lox, loy = c["anims"]["legs/idle"]["frames"][d][0]
-        legs = (atlas.crop((lx, ly, lx + lw, ly + lh)), lox, loy)
+        legs = (sheet(c["anims"]["legs/idle"]).crop((lx, ly, lx + lw, ly + lh)), lox, loy)
         for f in a["frames"][d]:
             x, y, w, h, ox, oy = f
-            cells.append((legs, (atlas.crop((x, y, x + w, y + h)), ox, oy)))
+            cells.append((legs, (sheet(a).crop((x, y, x + w, y + h)), ox, oy)))
 W, H, cols = 110, 150, 10
 rows = (len(cells) + cols - 1) // cols
 out = Image.new("RGBA", (cols * W, rows * H), (200, 180, 150, 255))
