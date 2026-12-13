@@ -328,7 +328,9 @@ A level can keep its man otherwise (Puente de Plata's strike leader): `"starts":
 "turnout"` (the count from the party turning out or the bridge down, not the first
 shot), `"refuge"` and `"via"` (where he goes once he's loose, and by which way), and
 its own words (`"told"`, `"told_at"`, `"mark"`, `"where"`, `"threat"`, `"lines"`,
-`"dead"`, `"guard_down"`, `"hint"`).
+`"dead"`, `"guard_down"`, `"hint"`), and a deadline (`"dawn"`: `"at"`, how far
+through the night's dawn they shoot him whatever's happened, and its own `"told"`,
+`"where"`, `"threat"`, `"lines"`).
 
 **Cruz Verde** (the second level: the ending of *The Wild Bunch*, and Sollima's and
 Corbucci's revolutionary westerns). A garrison's walled town: thick crenellated adobe
@@ -969,6 +971,20 @@ map and the company's men are built.
   never goes near the river; the stranger's way home and his part there. (A town can
   give a man a set way, `"via"`, points to pass before his refuge.) Word of him comes nine seconds in. `tests/test_prisoner.gd` (and the shot
   crate losing the job).
+  And they mean to shoot him at first light whatever happens (the captive's `"dawn"`;
+  `Captive.first_light`, `tests/test_dawn.gd`): as the sky starts greying (the dawn
+  at five minutes) the stranger's told, "The sky's getting light. They'll shoot the
+  strike leader at first light.", and the line under the count counts down to it
+  (THEY SHOOT THE STRIKE LEADER AT FIRST LIGHT, 1:30). Halfway up the dawn (6:30), if
+  nothing's set anyone counting yet, the guard starts his 25 s, FIRST LIGHT. HE'S A
+  DEAD MAN under the count and his own lines for it ("First light, striker. Say your
+  prayers."); with the guard down, Silverhand comes down to do it, as on the turn-out.
+  That shot's the one they were all waiting for: nobody goes to see.
+- **The dawn** (the night's `"dawn"`: [300, 180]): from five minutes in the sky
+  greys and goes pink over three, and the gang's eyes come back to them all the way
+  through it (see "After dark", *The dawn*): nothing new arrives, no day shift, the
+  light itself is what's hard. Once it's as good as day (about 7:25), each man with
+  a lantern or a torch puts it out in his own time.
 
 **A Good Man Never Dies** (the fifth and last level, in the making; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
@@ -1782,8 +1798,26 @@ carried, which you collect by walking over them.
     the lights gathered once a frame (`Night.drawn_light`): 0.2 ms a frame at the
     party with its 53 men and folk; a man off the screen is left as he was.
   - *The dawn* (`"dawn"`: [when, how long], game seconds; without one the night
-    lasts): the blue goes grey and pink, then the sun's up, the lights count for
-    nothing and a man sees as far as by day, everywhere.
+    lasts; a test's `dawn` meta brings it on early; `tests/test_dawn.gd`): the blue
+    goes grey and pink, then the sun's up, the lights count for nothing and a man
+    sees as far as by day, everywhere. It comes on smoothly, never in a step: how far
+    a man sees into the dark (`Night.reach`) grows from his near band toward his
+    day's reach as the sky lightens, the whole way through (by `1 - dark_now()`, the
+    dark easing out on a smoothstep), and his cone's dark band is drawn the same
+    (`Night.dark_band`), widening out over the cone as it fades; a man dazzled by
+    the light he stands in gets his eyes back as it comes, not all at once
+    (`Night.dazzle`). The stranger's bands widen with it (`see_now`).
+    *Lights out at sunup*: once it's as good as day (`Night.SUN_UP`, the dark under
+    0.1: four-fifths of the way through), each man carrying a lantern or a torch gets
+    round to putting it out 5-60 s on (`DOUSE_AFTER`, his own dice, `Night.dawn_rng`;
+    not while he's in a fight), one by one about the place: a torch thrown down in
+    the dirt, out, a wisp of smoke going up off it a while and its pitch glowing, and
+    his long gun off his back again (`Enemy.put_torch_down`); a
+    lantern blown out and put by, his hand back on his gun. Now and then he says so
+    ("Sun's up.", "Hell of a party."). By day nobody goes to light a lamp again (a
+    doused one, or a torch; a man already on his way leaves it be) and a party turning out takes up no torches. The porch
+    lamps and the fires burn on into the morning: by day they light nothing anyone
+    needs.
   - *A signal rocket* (`Night.rocket`, Puente de Plata's turn-out: see "A party's
     alarm in two steps"): a spitting streak up from its stand, and high over the yard,
     higher than the screen shows, a burst of white stars that hang and fall burning

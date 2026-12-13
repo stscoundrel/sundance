@@ -26,6 +26,11 @@ extends Node
 ## and off the bottom of the map, gone for good. Its own boss goes for him as El General
 ## does ("boss", "boss_name", "boss_lines", "boss_cry"): Silverhand, with the guard
 ## dropped, comes down from his forecourt to the pole and counts it out himself.
+## And it has a deadline ("dawn": {"at", "told", "where", "threat", "lines"}): the
+## company means to shoot him at first light whatever happens, so as the sky starts
+## greying (the night's dawn beginning) the stranger's told, and the HUD counts down
+## to it; "at" of the way through the dawn ("at" 0.5: halfway) his guard starts the
+## count, if nothing has yet, and if the guard's down Silverhand comes to do it.
 
 const COUNT := 10.0        # s the guard (or El General) gives the stranger
 const SAY_EVERY := 2.5     # s between threats
@@ -76,6 +81,13 @@ var boss := "general"      # the type who comes for him once the guard's down
 var boss_name := "EL GENERAL"   # (the HUD's, while he counts)
 var boss_lines: Array = GENERAL_LINES
 var boss_cry := "¡El prisionero! ¡Ahora!"   # (as he sets off for the pole)
+var dawn_at := -1.0        # of the way through the night's dawn they shoot him anyway (-1: no such deadline)
+var dawn_told := ""        # (the banner as the sky starts greying)
+var dawn_where := ""       # (the HUD's, counting down to first light)
+var dawn_threat := ""      # (the HUD's under the count, then)
+var dawn_lines: Array = []
+var warned := false        # he's been told it's coming
+var dawned := false        # it's first light: the count was the dawn's
 
 
 func setup(g: Node, data: Dictionary) -> void:
@@ -95,6 +107,13 @@ func setup(g: Node, data: Dictionary) -> void:
 	boss_name = data.get("boss_name", boss_name)
 	boss_lines = data.get("boss_lines", boss_lines)
 	boss_cry = data.get("boss_cry", boss_cry)
+	var dawn: Dictionary = data.get("dawn", {})
+	if not dawn.is_empty():
+		dawn_at = float(dawn.get("at", 0.5))
+		dawn_told = dawn.get("told", "")
+		dawn_where = dawn.get("where", where)
+		dawn_threat = dawn.get("threat", threat)
+		dawn_lines = dawn.get("lines", guard_lines)
 	for q in data.get("via", []):
 		via.append(Iso.to_screen(Vector2(q[0], q[1])))
 	var corner := Vector2(data["pole"][0], data["pole"][1])
@@ -160,6 +179,20 @@ func cutting(delta: float) -> bool:
 	return false
 
 
+## The game s it's first light, when they shoot him whatever's happened; INF if never.
+func first_light() -> float:
+	if dawn_at < 0.0 or game.night == null or game.night.dawn == Vector2.INF:
+		return INF
+	return game.night.dawn.x + dawn_at * game.night.dawn.y
+
+
+## Seconds till first light, once he's been told and while nobody's counting yet; or -1.
+func dawn_left() -> float:
+	if not warned or roused or state != "tied" or not man.alive:
+		return -1.0
+	return maxf(0.0, first_light() - game.clock)
+
+
 ## Seconds left on whoever's counting, or -1.
 func seconds_left() -> float:
 	return count_t if state in ["guard", "general"] else -1.0
@@ -176,7 +209,16 @@ func _physics_process(delta: float) -> void:
 	if not told and game.clock >= told_at:
 		told = true
 		game.hud.banner(told_text)
-	if not roused and _rousing():
+	if not warned and dawn_at >= 0.0 and game.night and game.clock >= game.night.dawn.x and state == "tied" and not roused:
+		warned = true   # (the sky greying: they'll do it at first light)
+		if dawn_told != "":
+			game.hud.banner(dawn_told)
+	if not roused and game.clock >= first_light():
+		dawned = true   # (first light, and nothing's stirred them yet: it's an execution, not a threat)
+		threat = dawn_threat
+		guard_lines = dawn_lines
+		game.stats["captive dawn"] = true
+	if not roused and (dawned or _rousing()):
 		roused = true
 		if _up(guard):
 			_start("guard", guard)
@@ -246,7 +288,8 @@ func _execute(by: Enemy) -> void:
 	by.play_action("fire")
 	game.muzzle_flash(by, dir)
 	game.sfx(by.weapon.d["sfx"], by.global_position, 0.0, 0.1, rng)
-	game.make_noise(by.global_position, by.weapon.d["noise"], "enemy_shot", by)
+	if not dawned or game.turnout != null and game.turnout.out or game.last_gunfire > game.clock - 30.0:   # (at first light, all quiet, it's the shot they were all waiting for: nobody goes to see)
+		game.make_noise(by.global_position, by.weapon.d["noise"], "enemy_shot", by)
 	man.take_hit(5, dir, by)
 	game.stats["captive executed by"] = by.kind
 

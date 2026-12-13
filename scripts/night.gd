@@ -48,7 +48,14 @@ extends Node2D
 ##
 ## The dawn (the night's "dawn": [when, how long], game seconds): the moon's blue goes
 ## grey and pink and then the sun's up, and with it everything the night gave the
-## stranger is gone. Without one, the night lasts.
+## stranger is gone. A man's eyes come back to him slowly over the whole of it, the
+## light he sees by in the dark growing toward his day's reach as the sky does (reach),
+## and his cone drawn the same. Once it's as good as day (SUN_UP), every man with a
+## lantern or a torch puts it out when he gets round to it, each in his own time
+## (DOUSE_AFTER, on his own dice): a torch thrown down smoking in the dirt, a lantern
+## blown out and put by; nobody lights one again, or a doused lamp, by day. The
+## porch lamps and the fires are left to burn on into the morning: by day they light
+## nothing anyone needs. Without one, the night lasts.
 ##
 ## It draws itself: one rectangle over the view, multiplied into everything in the
 ## town beneath it (shaders/night_show.gdshader), its colour worked out once for each
@@ -62,6 +69,7 @@ extends Node2D
 ## in the game a lamp's light doesn't carry through a wall.
 
 static var rng := RandomNumberGenerator.new()   # (what a man says when he finds a light out)
+static var dawn_rng := RandomNumberGenerator.new()   # (when each man puts his light out, sun up, and what he says)
 const SHADER := preload("res://shaders/night.gdshader")
 const SHOW := preload("res://shaders/night_show.gdshader")
 const Z := 35               # over the town and everyone in it; under the ghosts (40) and the snow (60)
@@ -98,6 +106,9 @@ const SEE_SHAPE := 280.0    # and makes out a shape, no more (the view's 640 acr
 const SEE_EASE := 0.25      # s for a man to come all the way out of the dark, or go back into it
 const SEE_HOLD := 0.5       # s he stays seen after a light's fallen on him (a muzzle flash is 0.09)
 const SEE_EVERY := 3        # frames between working out each man's band (taken in turns)
+const SUN_UP := 0.1         # dark_now() under this and it's as good as day: the lights go out
+const DOUSE_AFTER := Vector2(5.0, 60.0)   # s after sun-up a man gets round to putting his out
+const SUN_LINES := ["Sun's up.", "Long night...", "¡Ya amaneció!", "About time.", "Hell of a party."]
 # How high each kind of light hangs, px up from its spot on the ground (a world px a
 # 1/15.7 m): the light reaches up that far too, so the post or the porch it hangs from,
 # and the lantern, are lit by it and don't stand black in their own pool (a look only).
@@ -122,11 +133,15 @@ var _pool_hangs := PackedFloat32Array()
 var _pool_torch: Array[bool] = []
 var _pools_frame := -1
 var _see_t := 0.0           # (the clock the easing runs on, and the light's hold)
+var sun_up_at := INF        # game s the sun came up (SUN_UP), once it has
 
 func setup(g: Node, cfg: Dictionary) -> void:
 	game = g
 	if cfg.has("dawn"):
 		dawn = Vector2(cfg["dawn"][0], cfg["dawn"][1])
+	if Engine.has_meta("dawn"):   # (a test's, to bring it on early)
+		var d: Array = Engine.get_meta("dawn")
+		dawn = Vector2(d[0], d[1])
 	configure(cfg)
 	z_index = Z
 	z_as_relative = false
@@ -203,14 +218,7 @@ func take_up_torch(e: Enemy) -> Dictionary:
 	if not e.lamp.is_empty():
 		if e.lamp["torch"]:
 			return e.lamp
-		var l: Dictionary = e.lamp
-		lights.erase(l)
-		if is_instance_valid(l["lamp"]):
-			l["lamp"].queue_free()
-		if e.anim_gun == "lantern":
-			e.anim_gun = ""
-			e._hands_empty = false
-		e.lamp = {}
+		_put_by(e)
 	flash(e.global_position + e.facing * 6.0, "match")
 	return carry_torch(e)
 
@@ -238,6 +246,42 @@ func rocket(from: Vector2, over: Vector2, colour := Color(0, 0, 0, 0)) -> Dictio
 	return _add({"kind": "sky", "at": over, "r": FW_R if fw else SKY_R, "k": 1.0,
 		"tint": SKY_COL.lerp(colour, 0.45) if fw else SKY_COL,
 		"from": game.clock + rise, "until": game.clock + rise + (FW_T if fw else SKY_T)})
+
+
+## His lantern out and put by: gone from his hand, his gun hand his own again.
+func _put_by(e: Enemy) -> void:
+	var l: Dictionary = e.lamp
+	lights.erase(l)
+	if is_instance_valid(l["lamp"]):
+		l["lamp"].queue_free()
+	if e.anim_gun == "lantern":
+		e.anim_gun = ""
+		e._hands_empty = false
+	e.lamp = {}
+
+
+## Sun's up, and he gets round to it: a torch thrown down in the dirt, out and
+## smoking; a lantern blown out and put by.
+func _put_out(l: Dictionary) -> void:
+	var e: Enemy = l["man"]
+	if l["torch"]:
+		_drop(l)
+		e.put_torch_down()   # (his long gun off his back again: it's day)
+		l["out"] = true
+		l["day"] = true   # (nobody's to light it again, or stamp it out)
+		var lamp = l["lamp"]
+		if is_instance_valid(lamp):
+			lamp.smoke_from = game.clock
+	else:
+		_put_by(e)
+	game.stats["lights out at sunup"] = game.stats.get("lights out at sunup", 0) + 1
+	if e.shout_t <= 0.0 and dawn_rng.randf() < 0.3:
+		e._say(SUN_LINES[dawn_rng.randi() % SUN_LINES.size()])
+
+
+## The sun's up: as good as day, the lights put out.
+func sun_up() -> bool:
+	return game.clock >= sun_up_at
 
 
 func _lamp_for(l: Dictionary, parent: Node) -> Lamp:
@@ -317,9 +361,19 @@ func light_at(pos: Vector2) -> float:
 	return maxf(1.0 - dark_now(), lamplight(pos))
 
 
-## A man standing in light this strong sees less into the dark.
+## A man standing in light this strong, by night, has his eyes on it (any dazzle at
+## all: from the dark easing under 0.7, less and less of it as the dawn comes up).
 func dazzled(pos: Vector2) -> bool:
-	return dark_now() > 0.5 and lamplight(pos) > DAZZLED
+	return dazzle(pos) < 1.0
+
+
+## How much of his near band a man standing here sees into the dark by: DAZZLE in
+## light this strong, by night; all of it as the dawn comes up, a little at a time.
+func dazzle(pos: Vector2) -> float:
+	var dk := dark_now()
+	if dk <= 0.3 or lamplight(pos) <= DAZZLED:
+		return 1.0
+	return lerpf(1.0, DAZZLE, smoothstep(0.3, 0.7, dk))
 
 
 ## How lit this spot is as the screen draws it (the shader's sum, without its steps):
@@ -358,11 +412,19 @@ func _gather_pools() -> void:
 
 
 ## How far this man sees someone at `pos`, by its light: `full` in a pool of light
-## or by day, out to his near band (less, dazzled) in the dark.
+## or by day, out to his near band (less, dazzled) in the dark; and as the dawn comes
+## up, further into the dark the lighter the sky, a little more every moment of it.
 func reach(near: float, pos: Vector2, full: float) -> float:
-	if dark_now() <= 0.0:
+	var dk := dark_now()
+	if dk <= 0.0:
 		return full
-	return lerpf(minf(near, full), full, smoothstep(DIM, LIT, light_at(pos)))
+	return lerpf(minf(near, full), full, maxf(1.0 - dk, smoothstep(DIM, LIT, lamplight(pos))))
+
+
+## How far into the dark a man sees now, lamps aside (his cone's dark band, as drawn):
+## his near band by night, and out toward `full` as the sky lightens.
+func dark_band(near: float, full: float) -> float:
+	return lerpf(minf(near, full), full, 1.0 - dark_now())
 
 
 ## The stranger's bands after dark: SEE and SEE_SHAPE, a level's "see" over them, and
@@ -493,6 +555,8 @@ func dousing(from: Vector2, delta: float) -> bool:
 ## A light gone out that this man can see from where he stands, and nobody's gone to
 ## see to yet; or none.
 func out_light_seen_by(e: Enemy) -> Dictionary:
+	if sun_up():
+		return {}   # (who lights a lamp by day)
 	for l in lights:
 		if not l["out"] or l["broken"] or l["relighter"] != null or l["torch"]:
 			continue
@@ -505,8 +569,12 @@ func out_light_seen_by(e: Enemy) -> Dictionary:
 	return {}
 
 
-## Lit again (a man's match, at the end of his errand).
+## Lit again (a man's match, at the end of his errand). Not by day: a man who set off
+## for it before the sun came up gets there and leaves it be.
 func relight(l: Dictionary) -> void:
+	if sun_up():
+		l["relighter"] = null
+		return
 	l["out"] = false
 	l["relighter"] = null
 	game.stats["lights relit"] = game.stats.get("lights relit", 0) + 1
@@ -515,6 +583,13 @@ func relight(l: Dictionary) -> void:
 # ------------------------------------------------------------------ the frame
 
 func _physics_process(_delta: float) -> void:
+	if sun_up_at == INF and dark_now() <= SUN_UP:
+		sun_up_at = game.clock
+	var up := sun_up()
+	var douse: Array = []   # (put out once the list's been gone through)
+	for l in lights:   # (each man's own time to get round to it, in the list's order: the same each run)
+		if up and l["kind"] == "carried" and not l.has("douse_at"):
+			l["douse_at"] = game.clock + dawn_rng.randf_range(DOUSE_AFTER.x, DOUSE_AFTER.y)
 	var i := lights.size() - 1
 	while i >= 0:
 		var l: Dictionary = lights[i]
@@ -524,10 +599,14 @@ func _physics_process(_delta: float) -> void:
 			var e: Enemy = l["man"]
 			if not e.alive or e.st == Enemy.St.COMBAT and e.anim_gun != "torch":
 				_drop(l)
+			elif up and game.clock >= l["douse_at"] and e.st != Enemy.St.COMBAT and not e.downed:
+				douse.append(l)
 		var by = l["relighter"]
 		if by != null and (not is_instance_valid(by) or not by.alive or by.st != Enemy.St.ERRAND or by.errand != "relight"):
 			l["relighter"] = null   # (he went down, or had something else to see to)
 		i -= 1
+	for l in douse:
+		_put_out(l)
 
 
 ## Down it goes, lit, where he stood (his gun wanted, or him gone).
@@ -695,8 +774,10 @@ func _rect_of(spr: Sprite2D) -> Rect2:
 ## A lantern: tin and glass, in a man's hand or lying in the dirt, its glass glowing
 ## while it burns.
 class Lamp extends Node2D:
+	const SMOKE_T := 12.0   # s a torch thrown down smokes
 	var light: Dictionary
 	var night: Night
+	var smoke_from := INF   # (game s it was put out: a wisp going up off it a while)
 
 	func _process(_delta: float) -> void:
 		if light["kind"] == "carried":
@@ -734,11 +815,25 @@ class Lamp extends Node2D:
 			draw_circle(Vector2(4.0, -1.2), 1.6, head)
 			if on:
 				Flame.flame(self, Vector2(4.2, -1.0), 9.0, t, position.x, 0.5)   # (licking along it, low)
+			elif night and smoke_from != INF and night.game.clock - smoke_from < SMOKE_T:   # (only one put out at sunup)
+				var k := clampf(1.0 - (night.game.clock - smoke_from) / SMOKE_T, 0.0, 1.0)
+				_draw_smoke(Vector2(4.0, -2.0), k, t)
+				draw_circle(Vector2(4.0, -1.2), 0.9, Color(0.9, 0.35, 0.1, 0.8 * k))   # (the pitch still glowing)
 			return
 		draw_line(Vector2(0, 3.0), Vector2(0, -6.0), wood, 1.6)
 		draw_circle(Vector2(0, -6.5), 1.6, head)
 		if on:
 			Flame.flame(self, Vector2(0, -7.0), Flame.SIZE, t, position.x)
+
+
+	## Grey puffs drifting up off a torch just put out, thinning as it goes cold
+	## (`k` 1 .. 0). A look, on the wall clock.
+	func _draw_smoke(at: Vector2, k: float, t: float) -> void:
+		for j in 5:
+			var p := fposmod(t * 0.45 + j * 0.2, 1.0)
+			var sway := sin(t * 1.7 + j * 2.1) * 2.5 * p + 3.0 * p
+			var c := Color(0.62, 0.6, 0.58, 0.55 * k * (1.0 - p))
+			draw_circle(at + Vector2(sway, -22.0 * p), 1.2 + 2.6 * p, c)
 
 
 ## A torch's flame, drawn live over the head of the torch baked in his hand (the

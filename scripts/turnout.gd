@@ -317,7 +317,7 @@ func _turn_out(e: Enemy) -> void:
 		e._go_back()
 	e.alarm_role = "turnout"
 	e.wary = true
-	if e.tdata.get("torches", false) and game.night and (e.lamp.is_empty() or not e.lamp["torch"]):
+	if e.tdata.get("torches", false) and game.night and not game.night.sun_up() and (e.lamp.is_empty() or not e.lamp["torch"]):   # (no torches by day)
 		game.night.take_up_torch(e)
 		game.sfx("match", e.global_position, -8.0, 0.06, rng)
 	if e.shout_t <= 0.0 and rng.randf() < 0.35:

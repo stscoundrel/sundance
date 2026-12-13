@@ -48,6 +48,7 @@ var flag_at := Vector2.INF   # the colours in the dirt, and him running to raise
 var tdata: Dictionary     # his type, merged with defaults and placement overrides
 var stats: Dictionary     # {"keep": preferred range, "cadence": pause between shots}
 var loadout: Array = []   # guns he carries; the first in hand, the rest sidearms
+var _before_torch := {}   # (take_torch's: his guns and style before, for putting it down by day)
 var walk := WALK
 var run := RUN
 var sidearm_rolled := false
@@ -731,10 +732,11 @@ func view_range() -> float:
 
 
 ## After dark, how far he sees into the dark: his near band, less if he's standing in
-## light himself (a lantern in his hand, by a fire), his eyes on it (see Night).
+## light himself (a lantern in his hand, by a fire), his eyes on it (see Night), and
+## less so as the dawn comes up.
 func dark_reach() -> float:
-	if game.night and game.night.dazzled(global_position) and not tdata.get("undazzled", false):   # (not the detective)
-		return NEAR * Night.DAZZLE
+	if game.night and not tdata.get("undazzled", false):   # (not the detective)
+		return NEAR * game.night.dazzle(global_position)
 	return NEAR
 
 
@@ -4419,6 +4421,7 @@ func take_torch() -> bool:
 	var pistols := loadout.filter(func(gun): return gun in PISTOLS)
 	if pistols.is_empty() or not has_anim("upper/torch/aim"):
 		return false
+	_before_torch = {"loadout": loadout.duplicate(), "keep": stats["keep"], "fires_on_move": tdata["fires_on_move"]}
 	loadout = [pistols[0]]
 	if weapon.kind != pistols[0]:
 		weapon = Weapon.new(pistols[0], self)
@@ -4428,6 +4431,20 @@ func take_torch() -> bool:
 	anim_gun = "torch"
 	_hands_empty = false
 	return true
+
+
+## The torch put out by day (Night's sunup): his guns and his way of fighting back as
+## they were before he took it up, his long gun in his hands again.
+func put_torch_down() -> void:
+	if _before_torch.is_empty():
+		return
+	loadout = _before_torch["loadout"]
+	stats["keep"] = _before_torch["keep"]
+	tdata["fires_on_move"] = _before_torch["fires_on_move"]
+	_before_torch = {}
+	if weapon.kind != loadout[0]:
+		weapon = Weapon.new(loadout[0], self)
+		weapon.reserve = 999
 
 
 # ------------------------------------------------------------------ a party turned out (Turnout)
