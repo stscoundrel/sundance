@@ -3,7 +3,7 @@
   "cards": [
     {"title": true, "for": 4.0},
     {"lines": [["cast", "The Stranger"], ["name", "YOU"]], "for": 4.0},
-    {"lines": [["role", "Filmed on location in"], ["line", "San Miguel  ·  Cruz Verde  ·  Paso Esperanza  ·  Silencio"], ["line", "and the burial ground"]], "for": 4.0},
+    {"lines": [["role", "Filmed on location in"], ["line", "San Miguel  ·  Cruz Verde  ·  Paso Esperanza"], ["line", "Silencio  ·  Puente de Plata"], ["line", "and the burial ground"]], "for": 4.0},
     {"lines": [["role", "Story by"], ["name", "Sampo Silvennoinen"], ["gap", ""], ["role", "Screenplay by"], ["name", "Sampo Silvennoinen"]], "for": 3.5},
     {"lines": [["role", "Photography"], ["name", "Claude"], ["gap", ""], ["role", "Production design"], ["name", "Claude"]], "for": 3.5},
     {"lines": [["role", "Special effects"], ["name", "Claude"], ["gap", ""], ["role", "Music"], ["name", "Claude"]], "for": 3.5},

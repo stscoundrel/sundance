@@ -1453,7 +1453,8 @@ def san_miguel():
 # crossed, since they're all here. San Miguel's theme made heroic (G, with the
 # flat seventh of the westerns), its second half, Cruz Verde's battle tune in G
 # minor, Paso Esperanza's bugles traded across the field, Silencio's tune sung
-# high, and San Miguel's theme again. Won, the trumpets close it on G major.
+# high, Puente de Plata's on the company band's fiddle with the cornet a third
+# under it, and San Miguel's theme again. Won, the trumpets close it on G major.
 # Buried, the organ's last chord and the bell, three times.
 
 FUNERAL_MARCH_BPM = 52
@@ -1479,8 +1480,10 @@ HERO_CHORDS = (["G", "G", "F", "F", "Em", "D", "G", "D"]          # San Miguel's
                + ["Gm", "F", "Eb", "D", "Gm", "F", "Eb", "D"]     # Cruz Verde's tune, in G minor
                + ["D", "D", "D", "D", "G", "G", "D", "D"]         # Paso Esperanza's bugles
                + ["Bb", "Gm", "A", "Dm", "Bb", "Gm", "A", "D"]    # Silencio's tune
+               + ["Dm", "Dm", "C", "C", "Bb", "Bb", "A", "D"]     # Puente de Plata's, its last chord the way home
                + ["G", "G", "F", "F", "Em", "D", "G", "D"])       # and San Miguel's again
-HERO_SECTIONS = "ABCDSA"
+HERO_SECTIONS = "ABCDSNA"
+HOME = 8 * HERO_SECTIONS.index("A", 1)   # the bar San Miguel's theme comes round again
 G_MAJOR = (7, 9, 11, 0, 2, 4, 6)
 
 
@@ -1641,16 +1644,16 @@ def funeral_fight(c, mix):
                 cs, csig = choir([(c.at(bar), c.dur(11.5), m, 0.8)], "a_male", voices=3, attack=0.15,
                                  release=0.3, glide=0, vib_depth=0.15, drift=0.05)
                 mix.put(csig, cs, "far", rng.uniform(-.6, .6), 0.05)
-    for bar, e in ((7, 3), (7, 6), (15, 6), (23, 3), (23, 6), (31, 6), (47, 0), (47, 6)):
+    for bar, e in ((7, 3), (7, 6), (15, 6), (23, 3), (23, 6), (31, 6), (47, 6), (HOME + 7, 0), (HOME + 7, 6)):
         mix.put(shout(55 + rng.integers(0, 3)), c.at(bar, e) - 0.03, "mid", rng.uniform(-.3, .3), 0.38)
     cruz = [(b, e, d, m - 2) for b, e, d, m in CRUZ_TUNE]
     lines = (shifted(heroic(SM_THEME_A), 0) + shifted(heroic(SM_THEME_B), 8) + shifted(cruz, 16)
-             + shifted(heroic(SM_THEME_A), 40))
+             + shifted(heroic(SM_THEME_A), HOME))
     second = [(b, e, d, third_below(m, HERO_CHORDS[b], hero_scale(HERO_CHORDS[b]))) for b, e, d, m in lines]
     for part, pan, gain in ((lines, -0.25, 0.22), (second, 0.25, 0.16)):
         s0, sig = trumpet(notes_of(c, part, 0, 0.95))
         mix.put(sig, s0, "mid", pan, gain)
-    for b, e, d, m in shifted(heroic(SM_THEME_A), 40):   # the last time, the twang under the trumpets
+    for b, e, d, m in shifted(heroic(SM_THEME_A), HOME):   # the last time, the twang under the trumpets
         mix.put(pluck(m - 12, c.dur(d) * 0.95, 1.0, pickup=0.09, tau=2.4 if d >= 6 else 1.4, bright=1.3,
                       maxf=7000, damp=0.04, vib=0.3 if d >= 6 else 0.0), c.at(b, e), "guitar", -0.4, 0.3)
     calls = [[(b * 2, d * 2, m + 3) for b, d, m in BUGLE], [(b * 2, d * 2, m + 3) for b, d, m in BUGLE_ANSWER]]
@@ -1662,6 +1665,14 @@ def funeral_fight(c, mix):
     s0, sig = sing(notes_of(c, song, 0, 0.95), "a_sop", tilt=1.2, attack=0.08, release=0.14, glide=0.07,
                    vib_rate=5.8, vib_depth=0.35, vib_delay=0.15, drift=0.04, scoop=0.25)
     mix.put(sig, s0, "far", 0.1, 0.45)
+    # Puente de Plata: the company band's fiddle on the tune, the cornet a third under it
+    bridge = [(b + 40, e, d, m) for b, e, d, m in PUENTE_TUNE if b < 8]
+    under = [(b, e, d, third_below(m, HERO_CHORDS[b], D_MINOR + ((1,) if HERO_CHORDS[b] in ("A", "D") else ())))
+             for b, e, d, m in bridge]
+    s0, sig = fiddle(notes_of(c, bridge, 0, 0.95))
+    mix.put(sig, s0, "mid", 0.2, 0.26)
+    s0, sig = cornet(notes_of(c, under, 0, 0.85))
+    mix.put(sig, s0, "mid", -0.25, 0.14)
 
 
 def funeral_won(c, mix):
@@ -1707,7 +1718,7 @@ def funeral():
             ("suspense", lambda mx: funeral_suspense(mx, 16.0), 16.0, 16, 60, False, 52),
             ("brink", lambda mx: funeral_suspense(mx, brink.end(2), True), brink.end(2), 8, 120, True, 53),
             ("rise", lambda mx: funeral_rise(fight, mx), fight.end(1), 4, FUNERAL_FIGHT_BEAT, False, 54),
-            ("fight", lambda mx: funeral_fight(fight, mx), fight.end(48), 192, FUNERAL_FIGHT_BEAT, True, 55),
+            ("fight", lambda mx: funeral_fight(fight, mx), fight.end(len(HERO_CHORDS)), 4 * len(HERO_CHORDS), FUNERAL_FIGHT_BEAT, True, 55),
             ("won", lambda mx: funeral_won(fight, mx), None, None, FUNERAL_FIGHT_BEAT, False, 56),
             ("buried", funeral_buried, None, None, 60, False, 57))
     out = []
@@ -1739,9 +1750,10 @@ def funeral():
 # the first town began; Cruz Verde's battle tune on the trumpets in thirds, the
 # band at a canter rather than a charge; Paso Esperanza's bugles calling across
 # the field, far off and then near; Silencio's tune sung high over the piano in
-# the snow; and San Miguel's theme once more, twanged low on the guitar, with the
+# the snow; Puente de Plata's on the company band's fiddle and cornet over its
+# guitar, the way the vals was played in the yard; and San Miguel's theme once more, twanged low on the guitar, with the
 # funeral's organ under it and its bell tolling the last chord out. One key (G
-# minor, the bugles' D the way home), one twelve-eight pulse, 28 bars: about as
+# minor, the bugles' D the way home), one twelve-eight pulse, 32 bars: about as
 # long as the cards take.
 
 CREDITS_BEAT = 76
@@ -1749,8 +1761,10 @@ CREDITS_CHORDS = (SM_A                                     # San Miguel
                   + ["Gm", "F", "Eb", "D"]                 # Cruz Verde, down a tone
                   + ["D", "D", "G", "D"]                   # Paso Esperanza
                   + ["Bb", "Gm", "A", "Dm"]                # Silencio
+                  + ["Dm", "C", "Bb", "D"]                 # Puente de Plata
                   + ["Gm", "Gm", "F", "F", "Eb", "D", "Gm", "Gm"])   # San Miguel again, home
-CREDITS_SECTIONS = "S" * 8 + "C" * 4 + "P" * 4 + "Q" * 4 + "T" * 8
+CREDITS_SECTIONS = "S" * 8 + "C" * 4 + "P" * 4 + "Q" * 4 + "N" * 4 + "T" * 8
+CREDITS_HOME = CREDITS_SECTIONS.index("T")
 
 
 def credits_score(c, mix):
@@ -1802,13 +1816,23 @@ def credits_score(c, mix):
             for j in range(12):
                 mix.put(piano(arp[[0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 3][j]], c.dur(2.4), 0.42 + 0.12 * (j % 3 == 0)),
                         c.at(bar, j) + rng.normal(0, 0.006), "far", -0.2 + 0.03 * j, 0.2)
+        elif sec == "N":   # the company's yard: the band's guitar on the beats, no drum
+            for beat in range(4):
+                mix.put(pluck(r + 12 if beat % 2 == 0 else r + 19, c.dur(2.7), 0.9, pickup=0.2, tau=1.2, bright=0.5,
+                              maxf=3000, damp=0.05, click=0.12), c.at(bar, beat * 3) + rng.normal(0, 0.004),
+                        "close", -0.15, 0.32)
+                for j, m in enumerate(tones(ch, 55, 66)):
+                    mix.put(pluck(m, c.dur(1.3), 0.5, pickup=0.22, tau=0.8, bright=0.7, maxf=6000, damp=0.03,
+                                  click=0.2), c.at(bar, beat * 3 + 1.5) + j * 0.007, "close", -0.25, 0.12)
+            for m in voicing(ch):
+                mix.put(strings(m, c.dur(12), 0.7, attack=1.0, release=1.2), c.at(bar), "far", rng.uniform(-.4, .4), 0.035)
         elif sec == "T":   # home: the funeral's organ under the twang
             for m in tones(ch, 43, 58)[:3]:
                 mix.put(organ(m, c.dur(11.6), 0.7), c.at(bar), "far", -0.15, 0.035)
-            if bar == 20:
+            if bar == CREDITS_HOME:
                 mix.put(bell(67, 7.0, 0.6), c.at(bar), "far", -0.4, 0.15)
     # The guitars under the towns that had them: San Miguel's both times, Cruz Verde's.
-    for lo, hi, lvl in ((0, 8, 0.42), (8, 12, 0.5), (20, 27, 0.35)):
+    for lo, hi, lvl in ((0, 8, 0.42), (8, 12, 0.5), (CREDITS_HOME, CREDITS_HOME + 7, 0.35)):
         chords = CREDITS_CHORDS[lo:hi]
         sub = Clock8(c.at(lo), CREDITS_BEAT)
         pedal(mix, sub, chords, lvl)
@@ -1836,14 +1860,25 @@ def credits_score(c, mix):
     n = secs(c.dur(48) + 2.0)
     w = wind(n) * np.clip(np.sin(np.pi * np.arange(n) / n) * 1.5, 0, 1)
     mix.put(w, c.at(16) - 1.0, "air", 0.0, 0.05)
+    # Puente de Plata: the band's fiddle on the tune's first half, sliding into its
+    # notes, at twice its pace (the ride's going faster now), the cornet under it
+    n0 = CREDITS_SECTIONS.index("N")
+    tune = [(n0 + b // 2, e / 2 + 6 * (b % 2), d / 2, m) for b, e, d, m in PUENTE_TUNE if b < 8]
+    s0, sig = fiddle(notes_of(c, tune, 0, 0.95))
+    mix.put(sig, s0, "close", 0.2, 0.26)
+    under = [(b, e, d, third_below(m, CREDITS_CHORDS[b], D_MINOR + ((1,) if CREDITS_CHORDS[b] == "D" else ())))
+             for b, e, d, m in tune]
+    s0, sig = cornet(notes_of(c, under, 0, 0.8))
+    mix.put(sig, s0, "close", -0.3, 0.13)
     # Home: San Miguel's theme twanged low, its last note the tonic, rung out.
-    home = [(b + 20, e, d, m - 12) for b, e, d, m in SM_THEME_A[:-1]] + [(27, 0, 12, 67)]
+    last = CREDITS_HOME + 7
+    home = [(b + CREDITS_HOME, e, d, m - 12) for b, e, d, m in SM_THEME_A[:-1]] + [(last, 0, 12, 67)]
     for b, e, d, m in home:
         long = d >= 6
-        mix.put(pluck(m, c.dur(d) * 0.95 if b < 27 else 9.0, 1.0, pickup=0.09, tau=2.8 if long else 1.6, bright=1.3,
+        mix.put(pluck(m, c.dur(d) * 0.95 if b < last else 9.0, 1.0, pickup=0.09, tau=2.8 if long else 1.6, bright=1.3,
                       maxf=7000, damp=0.04, vib=0.3 if long else 0.0), c.at(b, e), "guitar", -0.15, 0.34)
     # The last chord: the organ held, the low string, and the funeral's bell three times.
-    end = c.at(27)
+    end = c.at(last)
     for m in (43, 50, 55, 58, 62):
         mix.put(organ(m, 7.0, 0.7, attack=0.3, release=2.0), end, "far", -0.1, 0.045)
     mix.put(pluck(31, 9.0, 1.0, pickup=0.09, tau=3.0, bright=1.2, maxf=7000, vib=0.2), end, "guitar", -0.3, 0.3)
