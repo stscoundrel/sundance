@@ -2100,6 +2100,9 @@ func _maybe_screenshot(now: int) -> void:
 		return
 	if _args.has("alert") and state == "play" and not alerted_once and now - start_time > 800:
 		on_enemy_alert(enemies[0], true)
+	if _args.has("blow") and bridge != null and bridge.state != "down" and state == "play" \
+			and now - start_time > float(_args["blow"]) * 1000.0:
+		bridge._blow(player)   # (the back cover's bridge going up, as if he'd pushed the plunger)
 	if _args.has("rattle") and state == "play" and now - start_time > 600 and not _rattled:
 		_rattled = true
 		for e in enemies:

@@ -119,7 +119,8 @@ its shadow (alpha 96) or the figure, fully opaque, and only the figure has a slo
 figure's alpha now carries it, 255 less the slot (`chars.slotted`; the palette shader
 reads it back and draws him opaque). Lossless, and the same picture to the pixel. Every
 town came to about half: San Miguel 890 MB, Cruz Verde 752, Paso Esperanza 548, Silencio
-532, Puente de Plata 611, the funeral 1027.
+532, Puente de Plata 611, the funeral 1027 (1113 once the silver company came to it, a
+fifth faction among the guests).
 
 So it can't creep back: test_ride fails any town whose sprites come to more than
 `BUDGET_MB` (2000, by its count, a shade over what a window measures; room on a 4 GB card),
@@ -437,10 +438,10 @@ start, the ways through every gate and breach, a way in from every road), the am
 starts the waves) and has the autopilot hold out a few minutes against the waves;
 `tests/test_ambush.gd` does it with the knife, and the quiet brings them out.
 
-**Paso Esperanza** (the third level, in the making: a freight the revolution has
+**Paso Esperanza** (the third level: a freight the revolution has
 stopped out in the scrub, after *A Bullet for the General* and *Compañeros*; its
 name after Esperanza, the town the train's bound for in Corbucci's *Navajo Joe*).
-No army there yet, only the revolution carrying off the train's arms: walk it to see how it lies
+When he rides in there's no army yet, only the revolution carrying off the train's arms
 (`tools/make_train.py`, `data/train.json`). The line runs down the middle (x 30,
 top right to bottom left on screen: the ground bake draws its dark cinder ballast,
 ties and rails from the map's `"rails"`), torn up south of the engine, where she
@@ -629,7 +630,7 @@ stranger, gun and breastwork untouched, the army's cover not, the rout reaching 
 off his screen, their getting down after it and coming on again (not before the
 run and the wait are out), and that it's spent.
 
-**Silencio** (the fourth level, in the making: an homage to Corbucci's *The Great
+**Silencio** (the fourth level: an homage to Corbucci's *The Great
 Silence*, an original place in its spirit). A mountain town snowed in for the
 winter, the pass shut on everyone in it. Bounty hunters came up for the outlaws'
 heads, and the snow caught both: they keep an uneasy truce till the thaw, the
@@ -869,12 +870,22 @@ Silencio a body dragged off the street and left through a squall is gone. On gam
 time; no dice.
 
 **Puente de Plata** (the fifth town, between Silencio and the funeral, the last built;
-level id `puente`; `tools/make_puente.py`,
-`data/puente.json`; `tests/test_river.gd`). A silver-mining company celebrates breaking
-a strike, and the miners pay the stranger to blow the company's bridge in the night.
-The plan is in phases (night, the map, the company's men, the party, the bridge and
-the prisoner, dawn and the rest); the night (see "After dark", under Stealth), the
-map and the company's men are built.
+level id `puente`; `tools/make_puente.py`, `data/puente.json`). A silver-mining company
+celebrates breaking a strike, and the miners pay the stranger to blow the company's
+bridge in the night, and maybe free the strike leader they've tied up at the party,
+before the sun comes up and takes the dark away. The name is the old saying's, *a
+enemigo que huye, puente de plata* (build a silver bridge for a fleeing enemy: let him
+go easily); the stranger blows it instead. Its films, as situations rather than
+characters: the bridge two sides want whole, blown to end it (*The Good, the Bad and
+the Ugly*), a bridge blown with the pursuers on it (*Duck, You Sucker*), a trestle
+dynamited at night (*Two Mules for Sister Sara*), the fight over a silver mine (*The
+Mercenary*), the man with the money as the villain (*Once Upon a Time in the West*),
+sneaking at night into a gang drunk on a victory to free a prisoner (*A Fistful of
+Dollars*), walking into a drunken celebration (*The Wild Bunch*). Night is its own system (see "After dark", under Stealth); the company is
+under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
+`test_river`, `test_company`, `test_party`, `test_waiters`, `test_band`,
+`test_band_cover`, `test_torches`, `test_turnout`, `test_detective`, `test_crowd`,
+`test_night_sight`, `test_fireworks`, `test_bridge`, `test_prisoner`, `test_dawn`.
 
 - **What he's told.** The miners scraped their pay together for one man ("It isn't
   much, but it's all they have"); the job: blow the bridge with the company's powder,
@@ -897,7 +908,7 @@ map and the company's men are built.
   behind the stable and the big house). A river runs down the map, north to south, and splits it:
   west the miners' bank, east the company's. The stranger comes in on the trail past
   the miners' camp in the south-west corner (tents in rows, their fire low), up through
-  the scrub and the rocks on the west bank, where the plunger will go, to the toll at
+  the scrub and the rocks on the west bank, where the miners dug in their plunger, to the toll at
   the west end of the bridge. The road crosses the river on the bridge; just upstream,
   beside it, is the ford. On the company's bank: the bridge-keeper's powder hut at the
   bridgehead, the ore wagons waiting on the road for sunrise, the mine head up the hill
@@ -1035,14 +1046,12 @@ map and the company's men are built.
   light itself is what's hard. Once it's as good as day (about 7:25), each man with
   a lantern or a torch puts it out in his own time.
 
-**A Good Man Never Dies** (the last level, after the five towns, in the making; level id
+**A Good Man Never Dies** (the last level, after the five towns; level id
 `funeral`, `tools/make_funeral.py`, `data/funeral.json`; `tests/test_funeral.gd`).
 The stranger's own funeral. Everyone he crossed in the five towns has come to
-see him buried, and the padre reads his life over the coffin. When it's done, the
-sermon will be his record from those towns: a nail in the lid for every sin named,
-and a good enough man breaks out on them. A bad one is buried (he lived by the gun,
-he died by the gun). Built in phases. Phase 1, the place, phase 2, out of the
-coffin, phase 3, the burial, and phase 4, his record, are done.
+see him buried, and the padre reads his life over the coffin. The sermon is his
+record from those towns: a nail in the lid for every sin named, and a good enough man
+breaks out on them. A bad one is buried (he lived by the gun, he died by the gun).
 
 - **The burial ground.** A wide valley under a grey sky, in the rain (Sad Hill's
   great round cemetery, Django's mud). Eight rings of graves, crosses mostly,
@@ -1228,8 +1237,8 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   as ever (a dark box with only a crack to see through was tried, and only lost the
   player his bearings); the nails still holding and "E" are shown at the foot of the
   screen (`Hud._draw_coffin`). Each press of E is a blow on the lid: an unnailed lid
-  gives on the first, a nailed one takes two blows a nail (`"nails"` on the map, 1 for
-  now, or `--nails=N`; phase 3 drives them in from his record). A guest by the grave
+  gives on the first, a nailed one takes two blows a nail (the sermon drives them in
+  from his record, see the burial; `"nails"` on the map or `--nails=N` start some there). A guest by the grave
   may hear a blow (about one in three, each: they've the padre to listen to); the
   first he hears, he turns to the coffin with a "?" and maybe a mutter ("¿Qué fue
   eso?", "Santa María..."), and after that he lets it be. Nobody draws on a dead man
@@ -1302,7 +1311,8 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   won writes over what it said before (a loss, or a town left halfway, leaves the
   last win standing). A town keeps what it asked of him (San Miguel the condemned
   man saved or hanged, Cruz Verde the captive, Paso Esperanza the carriers dead,
-  Silencio whether both its gangs died to the last man) and what any town does: the
+  Silencio whether both its gangs died to the last man, Puente de Plata the strike
+  leader and whether the company died to the last man) and what any town does: the
   innocents he shot and the priests who died, however they died. The towns add up
   for the padre; one never won he says nothing of. Shooting a townsman flashes on
   screen as it happens ("AN INNOCENT"). Finishing a wounded man, or shooting one as
@@ -1314,7 +1324,8 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   kept under `fixed_seed`, unless a test names its own file, `record_file`).
 - **The wake** (the map's `"wake"`). Everyone came to see him buried and to eat and
   drink after, so nobody's on his guard. Every guest's reflex is twice as slow. The
-  seven at the grave listen to the padre while the stranger's in the box: eyes on
+  seven at the grave (Silverhand among them, as easily put down as the rest: a
+  placement's `"hp"`) listen to the padre while the stranger's in the box: eyes on
   the grave, no looking about and no wandering off (`Enemy.listening`), their view
   cones put away and their hands empty (the "unarmed" look, baked for their bodies
   by `template_guns`) till he's out; each goes for his gun when he comes to. The
@@ -1332,7 +1343,7 @@ coffin, phase 3, the burial, and phase 4, his record, are done.
   Nobody wears a rifle to a burial: every guest has only his pistol on him
   (`"pistols_only"`; a type with none has a Navy, baked for it by `template_guns`),
   and his own long gun is where he left it: in the scabbard on every saddle, in
-  every wagon along the road, and in the rack inside the cantina's door (36
+  every wagon along the road, and in the rack inside the cantina's door (41
   places, written by `make_funeral.py`). A guest runs for his ("arm": "¡Mi rifle!",
   "Get the rifles!") when two of his own go down within 5 s in front of him (a
   chance, the more frightened the likelier), or once three of them are dead and
@@ -1894,7 +1905,8 @@ carried, which you collect by walking over them.
     close by between a man and the burst keeps him in its shadow, `Night.FW_SHADE`); a flash at the bang that lights all
     round as hard as day (420 px, 0.35 s), then their coloured stars' light, tinted
     their colour, 260 px for 4 s.
-  - Not yet: moon shadows and clouds (see the plan for Puente de Plata), and sound
+  - Not yet: moon shadows and clouds over the moon (short spells of deeper dark, on a
+    timer like Silencio's squalls; `Night.moon` is there for them), and sound
     marks (a splash in the ford, steps on the boards showing an unseen man a moment). A dropped
     lantern is still drawn (a tin box on its side), not baked.
 - Being seen fills a suspicion meter (faster when closer). A **?** means

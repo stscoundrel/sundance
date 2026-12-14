@@ -4,7 +4,7 @@ Takes a screenshot in each town (tools/cover_shot.gd, the game in a 960x540 wind
 staged with its own debug flags), the stare-down's eyes, and lays them out under the
 title on a dark, sun-warmed board: the big one straight, the rest as photos tacked
 on askew, a few lines of blurb. Saved as a JPEG small enough for a phone on a slow
-line (the weight is printed; keep it under ~400 KB: quality 78 does it).
+line (the weight is printed; keep it under ~400 KB: quality 74 does it, with six shots).
 
 The moments come out different each run (the shots are taken on the wall clock, the
 fights go how they go): look at the result before keeping it, and run again, or
@@ -36,19 +36,20 @@ SHOTS = [
     ("cruz_verde", "Cruz Verde", ["--level=cruz_verde", "--at=31,31.5", "--bot", "--shot-time=22"]),
     ("train", "Paso Esperanza", ["--level=train", "--bot", "--shot-time=30"]),
     ("silencio", "Silencio", ["--level=silencio", "--at=34,40", "--shot-time=3.5"]),
+    ("puente", "Puente de Plata", ["--level=puente", "--at=31,44", "--blow=3", "--shot-time=3.12"]),   # (the bridge going up)
     ("funeral", "A Good Man Never Dies", ["--level=funeral", "--shot-time=12"]),
     ("eyes", "", ["--level=cruz_verde", "--alert", "--shot-time=1.8"]),
 ]
 
 BLURB = [
     "A hanging at noon, a fort asleep, a train full of rifles, a snowbound truce, "
-    "and your own funeral.",
+    "a bridge to blow while the company dances, and your own funeral.",
     "Go quiet with the knife, or go loud and live with it.",
     "Colts and coach guns, a Winchester, a Sharps: each one loads the way it did.",
     "Every sprite, every sound and every note of the score is made by code.",
 ]
 
-W, H = 1600, 1430
+W, H = 1600, 1590
 BOARD = (30, 21, 16)
 CREAM = (238, 222, 190)
 SAND = (214, 168, 96)
@@ -185,21 +186,24 @@ def compose(shots):
         p = photo(im[n], cap[n], 440, angle)
         out.alpha_composite(p, (px + (14 if i else 0), y - 22 + i * 312))
 
-    # along the foot: two more, and the blurb beside them
+    # along the foot: three more, and the blurb under them in two columns
     y2 = y + main.height + 56
-    for i, (n, angle) in enumerate([("silencio", -2.0), ("funeral", 2.5)]):
+    tallest = 0
+    for i, (n, angle) in enumerate([("silencio", -2.0), ("puente", 1.5), ("funeral", 2.5)]):
         p = photo(im[n], cap[n], 440, angle)
-        out.alpha_composite(p, (mx - 8 + i * 490, y2))
-    bx = px + 10
-    bw = W - bx - 48
-    by = y2 + 66
+        out.alpha_composite(p, (mx - 8 + i * 510, y2 + (10 if i == 1 else 0)))
+        tallest = max(tallest, p.height + (10 if i == 1 else 0))
     fb = font(22, bold=False)
-    for line in BLURB:
-        d.text((bx, by), "•", font=fb, fill=GOLD)
-        for row in wrap(d, line, fb, bw - 24):
-            d.text((bx + 24, by), row, font=fb, fill=CREAM)
-            by += 28
-        by += 14
+    bw = (W - 2 * mx - 40) // 2
+    top = y2 + tallest + 26
+    for k in range(0, len(BLURB), 2):   # (a row as deep as its longer item)
+        pair = [wrap(d, line, fb, bw - 24) for line in BLURB[k:k + 2]]
+        for j, rows in enumerate(pair):
+            bx = mx + j * (bw + 40)
+            d.text((bx, top), "•", font=fb, fill=GOLD)
+            for i, row in enumerate(rows):
+                d.text((bx + 24, top + i * 28), row, font=fb, fill=CREAM)
+        top += max(len(rows) for rows in pair) * 28 + 16
 
     foot = "AN ISOMETRIC SPAGHETTI-WESTERN STEALTH SHOOTER  •  WINDOWS  •  MACOS  •  LINUX"
     d.text((W // 2, H - 36), foot, font=font(20), fill=SAND, anchor="mm")
@@ -224,7 +228,7 @@ def main():
             shoot(name, flags, shots)
     img = compose(shots)
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    img.save(args.out, "JPEG", quality=78, optimize=True, progressive=True, subsampling="4:2:0")
+    img.save(args.out, "JPEG", quality=74, optimize=True, progressive=True, subsampling="4:2:0")
     print("%s: %dx%d, %d KB" % (os.path.relpath(args.out, ROOT), img.width, img.height,
                                 os.path.getsize(args.out) // 1024))
 
