@@ -250,6 +250,7 @@ func _blow(who: Actor) -> void:
 		for s in stubs:
 			game.night._add({"kind": "flash", "at": s, "r": STUB_R, "k": 0.85, "until": game.clock + BURN, "tint": Night.FIRE})
 	_reroute()
+	_to_the_wreck()
 	if game.turnout:
 		game.turnout.trouble(pier, "bridge")
 	if game.state == "play" and game.player.alive:
@@ -274,6 +275,22 @@ func _splinters(from: Vector2, who: Actor) -> void:
 		b.any_side = true   # (whoever set it off, they find his own men as soon as anyone)
 		game.world.add_child(b)
 	game.stats["splinters"] = SPLINTERS
+
+
+## A man posted to watch another way over (a placement's "wreck": the south ford's)
+## walks up to look at what's left of the bridge, and keeps his watch there after:
+## his ford's left open.
+func _to_the_wreck() -> void:
+	for e: Enemy in game.enemies:
+		if not e.alive or not e.tdata.has("wreck"):
+			continue
+		var w: Array = e.tdata["wreck"]   # (the south ford's man: up the bank to see it, and he stays)
+		e.home = Iso.to_screen(Vector2(w[0], w[1]))
+		e.home_facing = Vector2.from_angle(deg_to_rad(float(w[2])))
+		if e.st in [Enemy.St.GUARD, Enemy.St.PATROL, Enemy.St.RETURN]:
+			e.st = Enemy.St.RETURN
+			e.path_to(e.home)
+		game.stats["to the wreck"] = game.stats.get("to the wreck", 0) + 1
 
 
 ## Rounds that took a man over the span now stop at his side of the river, and the

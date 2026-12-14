@@ -496,6 +496,8 @@ def gen_ground(meta, level, key="ground"):
             edge = np.minimum(gx - xw, xe - gx)
             f0, f1 = rv["ford"]
             ford = wet & (gy > f0 + (n_small - 0.5) * 0.6) & (gy < f1 + (n_small - 0.5) * 0.6)
+            for s0, s1 in rv.get("shallows", []):   # (and the other ways across, further down)
+                ford |= wet & (gy > s0 + (n_small - 0.5) * 0.6) & (gy < s1 + (n_small - 0.5) * 0.6)
             deep = wet & ~ford
             water = np.array([[44, 66, 82], [52, 76, 92], [62, 88, 104]], np.float32)
             shallow = np.array([[96, 112, 112], [110, 126, 124], [124, 138, 132]], np.float32)

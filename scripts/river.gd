@@ -6,6 +6,7 @@ extends Node
 ## upstream, the ford, the bed come up near the top. Wading the ford is slow, and loud:
 ## every step a slosh that carries, even crouched, so the darkest way across the river
 ## is also the one a man hears. The banks are [y, west x, east x] down the map, tiles.
+## Further down, other shallows (the river's "shallows", rows of y) wade the same.
 
 const WADE := 0.6         # of his pace, in the ford: knee-deep
 const SPLASH := 90.0      # px a wading step's heard (a walking step on dry ground, 55)
@@ -18,6 +19,7 @@ var game: Node
 var banks: Array
 var ford: Vector2      # rows of y the ford covers, top and bottom (it runs up to the deck)
 var bridge: Vector2    # rows of y the deck covers
+var shallows: Array[Vector2] = []   # other rows of y shallow enough to wade (Puente de Plata's south ford)
 var fallen := Vector2(INF, -INF)   # the deck's span gone into the river, x from and to (see Bridge), once it's blown
 var _splashed := {}    # man -> game time of his last splash
 
@@ -27,6 +29,8 @@ func setup(g: Node, cfg: Dictionary) -> void:
 	banks = cfg["banks"]
 	ford = Vector2(cfg["ford"][0], cfg["ford"][1])
 	bridge = Vector2(cfg["bridge"][0], cfg["bridge"][1])
+	for s in cfg.get("shallows", []):
+		shallows.append(Vector2(s[0], s[1]))
 	_block()
 
 
@@ -49,7 +53,15 @@ func _wet(g: Vector2) -> bool:
 func _deep_g(g: Vector2) -> bool:
 	if _wet(g) and g.x > fallen.x and g.x < fallen.y and g.y > bridge.x and g.y <= bridge.y:
 		return true   # (where the deck was)
-	return _wet(g) and not (g.y >= ford.x and g.y <= bridge.y)
+	return _wet(g) and not (g.y >= ford.x and g.y <= bridge.y) and not _shallow(g.y)
+
+
+## In one of the other shallows' rows.
+func _shallow(y: float) -> bool:
+	for s in shallows:
+		if y >= s.x and y < s.y:
+			return true
+	return false
 
 
 ## In the deep water (nobody can be: the banks stop him; for placing things).
@@ -60,7 +72,7 @@ func deep(pos: Vector2) -> bool:
 ## In the ford, wading.
 func wading(pos: Vector2) -> bool:
 	var g := Iso.to_grid(pos)
-	return _wet(g) and g.y >= ford.x and g.y < ford.y
+	return _wet(g) and ((g.y >= ford.x and g.y < ford.y) or _shallow(g.y))
 
 
 ## On the bridge's deck, over the water (what's left of it, once it's blown).
@@ -111,7 +123,16 @@ func _block() -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = Iso.LAYER_POST
 	body.collision_mask = 0
-	for span in [Vector2(-4.0, ford.x), Vector2(bridge.y, game.size + 4.0)]:
+	var spans: Array[Vector2] = []   # (the deep water's stretches, between the ways across)
+	var from := -4.0
+	var gaps: Array[Vector2] = [Vector2(ford.x, bridge.y)]
+	gaps.append_array(shallows)
+	gaps.sort_custom(func(a, b): return a.x < b.x)
+	for gp in gaps:
+		spans.append(Vector2(from, gp.x))
+		from = gp.y
+	spans.append(Vector2(from, game.size + 4.0))
+	for span in spans:
 		var ys: Array[float] = [span.x]
 		for b in banks:
 			if float(b[0]) > span.x and float(b[0]) < span.y:

@@ -38,10 +38,10 @@ if rv:   # the deep water, the ford paler, the bridge's deck brown
                 k = (y - ya) / (yb - ya) if yb > ya else 0
                 return wa + (wb - wa) * k, ea + (eb - ea) * k
         return bk[0][1], bk[0][2]
-    f0, f1 = rv["ford"]
-    (w0, e0), (w1, e1) = across(f0), across(f1)
-    dr.polygon([((w0 - x0) * S, (f0 - y0) * S), ((e0 - x0) * S, (f0 - y0) * S), ((e1 - x0) * S, (f1 - y0) * S),
-                ((w1 - x0) * S, (f1 - y0) * S)], fill=(150, 180, 200))
+    for f0, f1 in [rv["ford"]] + rv.get("shallows", []):
+        (w0, e0), (w1, e1) = across(f0), across(f1)
+        dr.polygon([((w0 - x0) * S, (f0 - y0) * S), ((e0 - x0) * S, (f0 - y0) * S), ((e1 - x0) * S, (f1 - y0) * S),
+                    ((w1 - x0) * S, (f1 - y0) * S)], fill=(150, 180, 200))
     b0, b1 = rv["bridge"]
     w, e = across((b0 + b1) / 2)
     dr.rectangle([((w - 1.6 - x0) * S, (b0 - y0) * S), ((e + 1.6 - x0) * S, (b1 - y0) * S)], fill=(140, 100, 64))

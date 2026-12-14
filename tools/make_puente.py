@@ -31,6 +31,9 @@ RIVER = {
     "banks": [[-8, 33.5, 43.0], [0, 33.5, 43.0], [18, 33.2, 43.8], [30, 34.0, 43.0], [46, 33.2, 44.0],
               [62, 35.0, 45.0], [80, 34.2, 44.2], [84, 34.4, 44.4], [92, 34.4, 44.4]],
     "ford": [30.5, 37.0],
+    # and far down, below the company's row, the other way over: no bridge, the bed up
+    # near the top, the miners' side to the company town's (the river's "shallows")
+    "shallows": [[73.6, 76.6]],
     "bridge": [37.0, 40.0],
     "piers": [36.0, 38.6, 41.2],
     "fall": [36.3, 40.9],
@@ -116,7 +119,8 @@ PROPS = [
     ("table", 70.0, 47.8), ("chair", 69.4, 47.4), ("chair", 70.8, 48.6),
     ("barrel", 56.0, 45.0), ("barrel", 56.7, 45.2), ("barrel", 72.0, 57.6), ("barrel", 72.7, 57.4),
     ("crate_stack", 61.0, 44.6), ("crate", 66.0, 58.2), ("wagon", 64.0, 60.6),
-    # (the pole the strike leader's tied to, at 68.4, 55.4, is the captive's: levels.json)
+    # (the pole the strike leader's tied to, at 70.8, 63.0, is the captive's: levels.json;
+    # out past the yard's lanterns on the bunkhouse side, in the dark)
     # and dressed for it: lines of lanterns strung round the yard with the fiesta's
     # pennants, the long tables from the wake set out with benches, a goat on the spit
     ("lanterns_x", 55.5, 43.4), ("lanterns_x", 60.5, 43.4), ("lanterns_x", 65.5, 43.4),
@@ -232,7 +236,13 @@ ENEMIES = [
     {"kind": "drunkard", "x": 71.0, "y": 49.2, "facing": SW},
     {"kind": "strikebreaker", "x": 61.6, "y": 52.6, "facing": E, "drunk": True},
     {"kind": "strikebreaker", "x": 57.6, "y": 51.0, "facing": E, "drunk": True},
-    {"kind": "strikebreaker", "x": 69.4, "y": 51.6, "facing": W, "drunk": True},
+    # the south ford, down past the company's row: a sober guard with a lantern stood
+    # square in its mouth on the company's bank, watching the water (a wader's heard
+    # from the middle of it, and there's no getting out past him), taken
+    # from the yard's strikebreakers, in his place in the list. The bridge blown, he
+    # walks up the bank to look at the wreck and stays there (a placement's "wreck":
+    # where, and which way he looks), and the ford's open.
+    {"kind": "guard", "x": 44.9, "y": 75.1, "facing": W, "sober": True, "lantern": True, "wreck": [46.4, 42.8, NW]},
     {"kind": "strikebreaker", "x": 67.6, "y": 46.6, "facing": SW, "drunk": True},
     {"kind": "strikebreaker", "x": 62.8, "y": 56.2, "facing": NORTH, "drunk": True},
     {"kind": "guard", "x": 63.4, "y": 47.4, "facing": S, "drunk": True},
@@ -248,7 +258,7 @@ ENEMIES = [
     {"kind": "guard", "x": 17.0, "y": 13.4, "facing": S, "sober": True, "lantern": True,
      "visits": {"posts": [[12.6, 27.0], [31.4, 35.6]], "every": [50.0, 110.0], "talk": [10.0, 18.0]}},
     {"kind": "guard", "x": 59.4, "y": 78.8, "facing": W, "drunk": True},            # (and his mate across it)
-    {"kind": "guard", "x": 67.4, "y": 56.6, "facing": E},                          # by the pole, sober, watching the prisoner
+    {"kind": "guard", "x": 69.8, "y": 64.2, "facing": E},                          # by the pole, sober, watching the prisoner
     # round the yard with a lantern, and out round the back of the bunkhouse, in the
     # dark, every time: the one place he's alone
     {"kind": "foreman", "x": 54.2, "y": 42.6, "patrol": [[54.2, 42.6], [72.6, 42.6], [72.6, 60.2], [66.2, 62.6], [63.4, 70.4],
@@ -343,7 +353,8 @@ def wet(x, y, pad=0.0):
             xw, xe = w0 + (w1 - w0) * k, e0 + (e1 - e0) * k
             if not (xw - pad < x < xe + pad):
                 return False
-            return not (RIVER["ford"][0] <= y <= RIVER["bridge"][1])
+            return not (RIVER["ford"][0] <= y <= RIVER["bridge"][1]) \
+                and not any(s0 <= y < s1 for s0, s1 in RIVER.get("shallows", []))
     return False
 
 

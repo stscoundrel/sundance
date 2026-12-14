@@ -219,6 +219,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_turnout.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fireworks.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_detective.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_graves.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_south_ford.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_crowd.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_bridge.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_prisoner.gd
