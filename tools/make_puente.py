@@ -238,7 +238,15 @@ ENEMIES = [
     {"kind": "guard", "x": 63.4, "y": 47.4, "facing": S, "drunk": True},
     {"kind": "guard", "x": 57.4, "y": 78.6, "facing": E, "drunk": True},            # at the company row's fire, off duty, a bottle between them, talking
 
-    {"kind": "guard", "x": 71.8, "y": 46.0, "facing": SW, "drunk": True},
+    # the miners' burying ground up the bank, the strike's dead: a man sober with a
+    # lantern keeps watch on it (the company would sooner the miners didn't gather at
+    # their dead), and now and then walks over to pass the time with the man at the ore
+    # shed or the one by the ford, and back (a placement's "visits"): so a body left at
+    # either is found, and a man gone is missed. Taken from the yard's drinkers; in
+    # their place in the list, so the rest are as they were. Behind him, west, the
+    # pines and the dark to leave him in.
+    {"kind": "guard", "x": 17.0, "y": 13.4, "facing": S, "sober": True, "lantern": True,
+     "visits": {"posts": [[12.6, 27.0], [31.4, 35.6]], "every": [50.0, 110.0], "talk": [10.0, 18.0]}},
     {"kind": "guard", "x": 59.4, "y": 78.8, "facing": W, "drunk": True},            # (and his mate across it)
     {"kind": "guard", "x": 67.4, "y": 56.6, "facing": E},                          # by the pole, sober, watching the prisoner
     # round the yard with a lantern, and out round the back of the bunkhouse, in the

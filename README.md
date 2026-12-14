@@ -58,7 +58,7 @@ The Esc menu's THE KEYS shows the same list in the game, with what E does in tha
 
 On the loadout screen, 1/2/3 or a click go through a slot's guns (those you can afford), B
 and G buy a bandage and a stick of dynamite, and Enter rides in. Guns and kit cost points
-out of the town's budget: Silencio 8, Puente de Plata 10, San Miguel 12, Cruz Verde 14, Paso Esperanza 18. A
+out of the town's budget: Puente de Plata 4 (one good revolver, or a cheaper gun and a bandage or a stick), Silencio 8, San Miguel 12, Cruz Verde 14, Paso Esperanza 18. A
 Good Man Never Dies skips it: he has his pair of Colts and nothing spare.
 
 The window can be any size. A bigger one shows more of the town, up to about 640x360 world
@@ -218,6 +218,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_torches.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_turnout.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fireworks.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_detective.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_graves.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_crowd.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_bridge.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_prisoner.gd

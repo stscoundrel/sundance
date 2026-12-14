@@ -389,6 +389,7 @@ func _ready() -> void:
 		Turnout.follow_rng.seed = 223
 		Fireworks.rng.seed = 227
 		Night.dawn_rng.seed = 233
+		Enemy.visit_rng.seed = 239
 	_parse_args()
 	_recall()
 	_setup_input()

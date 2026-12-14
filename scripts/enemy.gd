@@ -513,6 +513,25 @@ var follow_hop := 0.0           # s to his next few steps, looking about where a
 var gauge_until := -INF        # (a whistle from the yard: he stops and looks toward it till then, to be sure of it: see Turnout)
 var gauge_at := Vector2.ZERO
 var dance_with: Civilian = null # a saloon girl who's taken him out on the floor (errand "dance": see Band)
+# A watchman who keeps company (a placement's "visits": Puente de Plata's man at the
+# miners' graves). Now and then, at his ease, he leaves his post and walks over to one
+# of the men posted near enough to pass the time with (the posts, picked on his own
+# dice), finds him where he stands or walks, and the two stand and talk a while, as at
+# a party ("talk" pose); then he walks back. The man he went to see dead: he walks to
+# where he stood, and a body lying there he finds as anyone would, on the way; none,
+# and he asks after him and looks about the place. So nothing left at those posts lies
+# there long unknown. Their own dice, on game time.
+static var visit_rng := RandomNumberGenerator.new()
+var visit_posts := PackedVector2Array()   # the posts he goes to (screen)
+var visit_every := Vector2(50.0, 110.0)   # s between his visits
+var visit_talk := Vector2(10.0, 18.0)     # s they talk
+var visit_at := INF
+var visit_mate: Enemy = null              # the man he's gone to see
+var visit_way := PackedVector2Array()     # (that man dead and on his rounds: the round, walked from the near end)
+const VISIT_NEAR := 30.0                  # px: near enough the man to talk
+const VISIT_LOOK := 3.0                   # s he looks about where a man should be, before he's missed
+const VISIT_LINES := ["Quiet night.", "Got a light?", "Cold up there with the dead.", "Anything moving?"]
+const VISIT_MISS_LINES := ["Jim? Where'd you get to?", "Hey! Where are you?", "Bill? Quit fooling.", "Now where's he gone..."]
 
 
 ## Everything that makes this bandit who he is comes from his type in
@@ -528,6 +547,12 @@ func setup(g: Node, k: String, pos: Vector2, route: PackedVector2Array, facing_d
 			detour.append(Iso.to_screen(Vector2(q[0], q[1])))
 		detour_after = int(c.get("after", 0))
 		detour_every = maxi(1, int(c.get("every", 3)))
+	if tdata.has("visits"):   # (the watchman at the graves, off to see the men near him now and then)
+		var v: Dictionary = tdata["visits"]
+		for q in v["posts"]:
+			visit_posts.append(Iso.to_screen(Vector2(q[0], q[1])))
+		visit_every = _v2(v.get("every", [visit_every.x, visit_every.y]))
+		visit_talk = _v2(v.get("talk", [visit_talk.x, visit_talk.y]))
 	if g.level.has("arms") and not tdata.get("armed", false):   # (the funeral: his long gun's left with his horse; see Arms)
 		var all: Array = tdata["loadout"].duplicate()
 		for o in tdata.get("loadouts", []):
@@ -756,7 +781,7 @@ func eyes() -> Vector2:
 		return Vector2(0.35, 0.5)
 	if drink_t >= 0.0 and st == St.GUARD:
 		return Vector2(0.4, 0.5)   # (the bottle up, his head back)
-	if talk_with and st == St.GUARD:
+	if talk_with and (st == St.GUARD or st == St.PATROL or (st == St.ERRAND and errand == "visit")):
 		return Vector2(0.65, 0.7)   # (half his mind on what's said)
 	if game.clock < puff_until and st == St.GUARD and reaction == "" and suspicion < 0.2 and game.quiet_for() > 1.0:
 		return PUFF_EYES   # (the cigar going, his eyes his own, nearly: till something's up)
@@ -1997,6 +2022,8 @@ func _tether() -> void:
 
 
 func _patrol(delta: float) -> void:
+	if talk_with and _talking_on_round():
+		return
 	if wait > 0.0:
 		wait -= delta
 		velocity = Vector2.ZERO
@@ -2134,6 +2161,8 @@ func _errand(delta: float) -> void:
 			_follow_errand(delta)
 		"tell":
 			_tell_errand()
+		"visit":
+			_visit_errand(delta)
 		_:
 			_go_back()
 
@@ -2178,6 +2207,8 @@ func roll_habits() -> void:
 		sky_at = game.clock + party_rng.randf_range(SKY_EVERY.x * 0.3, SKY_EVERY.y)
 	if game.level.has("party"):
 		talk_at = game.clock + party_rng.randf_range(TALK_EVERY.x * 0.2, TALK_EVERY.y)
+	if not visit_posts.is_empty():
+		visit_at = game.clock + visit_rng.randf_range(visit_every.x * 0.3, visit_every.y)
 
 
 ## His post's at the party (the map's "party": within its reach of its spot), and
@@ -2265,7 +2296,7 @@ func _habits(delta: float) -> bool:
 		return true
 	if talk_with:
 		if not is_instance_valid(talk_with) or not talk_with.alive or talk_with.talk_with != self \
-				or game.clock >= talk_until or not _at_ease():
+				or game.clock >= talk_until or not _at_ease() or talk_with._called_off_visit():
 			_break_off()
 			talk_at = game.clock + party_rng.randf_range(TALK_EVERY.x, TALK_EVERY.y)
 			return false
@@ -2285,6 +2316,8 @@ func _habits(delta: float) -> bool:
 		game.stats["drinks"] = game.stats.get("drinks", 0) + 1
 		return true
 	if game.clock >= talk_at and _fall_to_talking():
+		return true
+	if game.clock >= visit_at and _go_visiting():
 		return true
 	if game.clock >= nature_at and game.flirting_ok() and has_anim(_upper_key("relieve")):
 		nature_at = game.clock + habit_rng.randf_range(NATURE_EVERY.x, NATURE_EVERY.y) * _ease()
@@ -2385,6 +2418,141 @@ func _fall_to_talking() -> bool:
 			game.stats["talks"] = game.stats.get("talks", 0) + 1
 			return true
 	return false
+
+
+## Time for a visit (a placement's "visits"): off to one of the men posted near, picked
+## on his own dice. True if he's gone.
+func _go_visiting() -> bool:
+	visit_at = game.clock + visit_rng.randf_range(visit_every.x, visit_every.y)
+	var post := visit_posts[visit_rng.randi() % visit_posts.size()]
+	var mate: Enemy = null
+	var best := 40.0   # (px: the man whose post it is, alive or not)
+	for e in game.enemies:
+		if e != self and e.gang == gang and e.home.distance_to(post) < best:
+			best = e.home.distance_to(post)
+			mate = e
+	if mate == null:
+		return false
+	visit_mate = mate
+	st = St.ERRAND
+	errand = "visit"
+	errand_t = 0.0
+	visit_way = PackedVector2Array([mate.home])
+	if not mate.alive and mate.patrol.size() > 1:   # (he'll be somewhere on his round: walk it)
+		var k := 0
+		for i in mate.patrol.size():
+			if mate.patrol[i].distance_to(global_position) < mate.patrol[k].distance_to(global_position):
+				k = i
+		visit_way = PackedVector2Array()
+		var back := k == mate.patrol.size() - 1
+		for i in mate.patrol.size():
+			visit_way.append(mate.patrol[(k - i + mate.patrol.size()) % mate.patrol.size()] if back
+				else mate.patrol[(k + i) % mate.patrol.size()])
+	path_to(mate.global_position if mate.alive else visit_way[0])
+	game.stats["visits"] = game.stats.get("visits", 0) + 1
+	_log("goes over to see a mate")
+	return true
+
+
+## Off to see a mate, then talking with him; the mate dead, to where he stood, and if
+## there's no body there he's missed (a body seen on the way is found as any is, and
+## that takes him off this).
+func _visit_errand(delta: float) -> void:
+	var m := visit_mate
+	if m == null or not is_instance_valid(m):
+		_end_visit()
+		return
+	if not m.alive:
+		if errand_t <= 0.0 and not follow_path(walk):
+			return   # (right up to where he stood: not to be fooled by a corner)
+		if errand_t <= 0.0 and visit_way.size() > 1:   # (on along his round)
+			visit_way.remove_at(0)
+			path_to(visit_way[0])
+			return
+		errand_t += delta   # (there, and no man: he looks about him a moment, his lantern round)
+		velocity = Vector2.ZERO
+		desired = Vector2.from_angle(errand_t * 1.4)
+		if errand_t < VISIT_LOOK:
+			return
+		_end_visit()
+		if not known_corpses.has(m):   # (not lying where he stood: gone)
+			start_investigate(m.home, false)
+			wary = true
+			_say(_line("missing", VISIT_MISS_LINES, visit_rng))
+			game.stats["missed"] = game.stats.get("missed", 0) + 1
+			_log("misses a mate he came to see")
+		return
+	if errand_t <= 0.0:   # (on his way over: the man may be on his rounds, so after him)
+		if not m.st in [St.GUARD, St.PATROL]:
+			_end_visit()   # (busy with something: another time)
+			return
+		if global_position.distance_to(m.global_position) > VISIT_NEAR:
+			repath_t -= delta
+			if path.is_empty() or path_i >= path.size() or repath_t <= 0.0 \
+					or path[path.size() - 1].distance_to(m.global_position) > 16.0:
+				path_to(m.global_position)
+			follow_path(walk)
+			return
+		if m.talk_with != null:
+			return   # (a word with someone else: he waits his turn)
+		errand_t = delta
+		talk_with = m
+		m.talk_with = self
+		m.smoke_t = -1.0
+		m.drink_t = -1.0
+		talk_until = game.clock + visit_rng.randf_range(visit_talk.x, visit_talk.y)
+		m.talk_until = talk_until
+		if visit_rng.randf() < 0.5:
+			_say(_line("visit", VISIT_LINES, visit_rng))
+		game.stats["talks"] = game.stats.get("talks", 0) + 1
+		game.stats["visit talks"] = game.stats.get("visit talks", 0) + 1
+		_log("talks with a mate at his post")
+		return
+	errand_t += delta
+	if not m.alive or m.talk_with != self or game.clock >= talk_until or not m.st in [St.GUARD, St.PATROL]:
+		_end_visit()
+		return
+	velocity = Vector2.ZERO
+	desired = (m.global_position - global_position).normalized()
+	if has_anim(_upper_key("talk")) and fposmod(talk_until - game.clock, 5.0) < 2.0:
+		pose = "talk"
+	if marker_t <= 0.0:
+		_mark("...")
+
+
+## Done visiting (or called off it): back to his post.
+func _end_visit() -> void:
+	if talk_with:
+		if is_instance_valid(talk_with) and talk_with.talk_with == self:
+			talk_with.talk_with = null
+		talk_with = null
+	visit_mate = null
+	errand = ""
+	errand_t = 0.0
+	_go_back()
+
+
+## A visitor who's been called away from talking with a man (st no longer his errand):
+## the man he was talking to stops too.
+func _called_off_visit() -> bool:
+	return not visit_posts.is_empty() and st != St.ERRAND
+
+
+## A man on his rounds stopped to talk with a visitor: he stands and talks till it's
+## done or something's up, then goes on. True while he's at it.
+func _talking_on_round() -> bool:
+	if not is_instance_valid(talk_with) or not talk_with.alive or talk_with.talk_with != self \
+			or game.clock >= talk_until or talk_with._called_off_visit() \
+			or reaction != "" or suspicion >= 0.2 or sees_player or alarm_role != "":
+		_break_off()
+		return false
+	velocity = Vector2.ZERO
+	desired = (talk_with.global_position - global_position).normalized()
+	if has_anim(_upper_key("talk")) and fposmod(talk_until - game.clock, 5.0) < 2.0:
+		pose = "talk"
+	if marker_t <= 0.0:
+		_mark("...")
+	return true
 
 
 ## A drunk with a pistol in his hand and rounds in it: one at the sky, and a whoop.
