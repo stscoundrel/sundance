@@ -884,7 +884,7 @@ sneaking at night into a gang drunk on a victory to free a prisoner (*A Fistful 
 Dollars*), walking into a drunken celebration (*The Wild Bunch*). Night is its own system (see "After dark", under Stealth); the company is
 under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
 `test_river`, `test_company`, `test_party`, `test_waiters`, `test_band`,
-`test_band_cover`, `test_torches`, `test_turnout`, `test_detective`, `test_crowd`,
+`test_band_cover`, `test_torches`, `test_turnout`, `test_detective`, `test_graves`, `test_crowd`,
 `test_night_sight`, `test_fireworks`, `test_bridge`, `test_prisoner`, `test_dawn`.
 
 - **What he's told.** The miners scraped their pay together for one man ("It isn't
@@ -959,7 +959,20 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   down before the powder hut's door with a lantern and one down the bank below the bridge in the
   dark, watching the rocks across the water. Up the miners' bank, a man with a torch
   stands at the corner of the old ore shed where the strikers met, on his own: the
-  first light the stranger sees, and nobody misses him there but the detective. The marksman lies on the ore bin over the ford, a guard
+  first light the stranger sees. Above him, at the miners' burying ground, a sober guard
+  with a lantern keeps watch over the strike's dead (taken from the yard's drinkers, so
+  the count's the same), and every minute or two (50-110 s, on his own dice,
+  `Enemy.visit_rng`) walks over to the man at the shed or the man by the ford, finds
+  him at his post or on his round, and the two stand and talk 10-18 s ("talk" pose, a
+  "..." over them, each half watching), then he walks back (a placement's `"visits"`:
+  the posts, how often, how long). The man he goes to see dead: he walks right up to
+  where he stood (and a man on his rounds, the round, from its near end), and a body
+  lying there he finds, a local stir; none, and he looks about him with his lantern 3 s,
+  asks after him ("Bill? Quit fooling.") and looks about the place, wary. So the shed
+  and the ford can each be taken quietly, but a body left lying there is found within a
+  visit or two: kill him first (he's alone with the dead, the pines and the dark behind
+  him to the west), or haul the others off, or time it to his walking back. The
+  detective, crossing, sees the shed from the toll too. `tests/test_graves.gd`. The marksman lies on the ore bin over the ford, a guard
   at the mine head's fire. Silverhand is out on the forecourt among his guests, a guard
   either side of his door and the rurales and their teniente with him. The yard is the
   party: the gunslinger by the bonfire, the guest of honour; gamblers at the card
@@ -1511,7 +1524,9 @@ guns up.
 `data/levels.json` (12 where none is named: a good gun in each slot, the Colt, the coach
 gun and the Spencer carbine; or the Walker for the Colt, and a bandage. The Winchester
 there means a cheap gun in another slot). Each
-town gives what it asks of him: Silencio 8 (two gangs to be played off against each
+town gives what it asks of him: Puente de Plata 4 (a night's sneaking, the company's
+own powder for the job: one good six-gun, or a Walker and a bandage, a Navy and a
+stick, a sawn-off and a Champion; the knife and the dark do the rest), Silencio 8 (two gangs to be played off against each
 other, not outgunned: tricks before firepower), San Miguel 12, Cruz Verde 14 (the
 waves), Paso Esperanza 18 (an open fight to hold the train: nearly everything but a
 stick). A gun's
@@ -2303,6 +2318,9 @@ carried, which you collect by walking over them.
   his side at ease within 80 px falls to talking with him 8-16 s, the two turned to
   each other, a "..." over them and now and then a wave of the free hand ("talk"
   pose), each seeing 0.65 of his reach, until it's done or one of them's called away.
+  A watchman posted on his own can be given mates to walk over to and talk with (a
+  placement's `"visits"`; Puente de Plata's man at the graves): a man on his rounds
+  stops for it.
   *A waiter's glass* counts as a swig (see Townsfolk, "A party's guests and waiters").
   *A round at the sky*: a drunk with a pistol (placed drunk, got drunk, or a drunkard;
   three rounds in it at least), every
@@ -2971,8 +2989,8 @@ shots a fifth further apart, he calls for cover less than half as often, and his
 nerve's a little the better for it. The strikebreakers and the off-duty guards in the
 yard are drunk; the bridge, the foreman, the detective and the marksman are sober.
 **Lanterns** are per man too (the placement's `"lantern"`; by default every man on
-his rounds carries one): the bridge's rounds and the foreman's carry one, the
-detective and the west bank's guard don't.
+his rounds carries one): the bridge's rounds and the foreman's carry one, and the
+watchman at the miners' graves; the detective and the west bank's guard don't.
 
 `tests/test_company.gd` checks the company's types (English, baked with every gun,
 Silverhand the one leader), the valley held by them and not the stand-ins, drunk men
