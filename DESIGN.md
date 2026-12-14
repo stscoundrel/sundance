@@ -1046,17 +1046,17 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   crate losing the job).
   And they mean to shoot him at first light whatever happens (the captive's `"dawn"`;
   `Captive.first_light`, `tests/test_dawn.gd`): as the sky starts greying (the dawn
-  at five minutes) the stranger's told, "The sky's getting light. They'll shoot the
+  at eight minutes) the stranger's told, "The sky's getting light. They'll shoot the
   strike leader at first light.", and the line under the count counts down to it
-  (THEY SHOOT THE STRIKE LEADER AT FIRST LIGHT, 1:30). Halfway up the dawn (6:30), if
+  (THEY SHOOT THE STRIKE LEADER AT FIRST LIGHT, 1:30). Halfway up the dawn (9:30), if
   nothing's set anyone counting yet, the guard starts his 25 s, FIRST LIGHT. HE'S A
   DEAD MAN under the count and his own lines for it ("First light, striker. Say your
   prayers."); with the guard down, Silverhand comes down to do it, as on the turn-out.
   That shot's the one they were all waiting for: nobody goes to see.
-- **The dawn** (the night's `"dawn"`: [300, 180]): from five minutes in the sky
+- **The dawn** (the night's `"dawn"`: [480, 180]): from eight minutes in the sky
   greys and goes pink over three, and the gang's eyes come back to them all the way
   through it (see "After dark", *The dawn*): nothing new arrives, no day shift, the
-  light itself is what's hard. Once it's as good as day (about 7:25), each man with
+  light itself is what's hard. Once it's as good as day (about 10:25), each man with
   a lantern or a torch puts it out in his own time.
 
 **A Good Man Never Dies** (the last level, after the five towns; level id
