@@ -1,6 +1,6 @@
 # Sundance
 
-![Sundance: a back cover in the style of a 90s game box, with screenshots from each of the five towns](docs/back-cover.jpg)
+![Sundance: a back cover in the style of a 90s game box, with screenshots from each of the five towns and the funeral](docs/back-cover.jpg)
 
 An isometric, pixel-art spaghetti western in Godot 4.7, drawing on Leone, Corbucci and
 Sollima, and on Commandos, Desperados, Outlaws, Hidden & Dangerous and Assault Trooper
@@ -145,7 +145,7 @@ repo on a phone. The fights go differently each run, so look at it before keepin
 retake a shot that didn't come out (it needs a window: not headless).
 
 ```bash
-tools/.venv/bin/python tools/back_cover.py --shots build/cover            # shoot all five towns and compose
+tools/.venv/bin/python tools/back_cover.py --shots build/cover            # shoot every town and the funeral, and compose
 tools/.venv/bin/python tools/back_cover.py --shots build/cover --retake silencio   # retake one, keep the rest
 tools/.venv/bin/python tools/back_cover.py --shots build/cover --reuse    # compose again from the shots kept
 ```
@@ -300,7 +300,7 @@ godot --path . -s tests/profile.gd                        # where a big fight's 
 ```
 
 Flags go after `--`: `--skip-title` (no title, briefing or loadout screen; rides in with Colt, coach gun and Winchester, or `--guns=navy,spencer`, one a slot), `--level=ID` (a level from `data/levels.json`, e.g. `san_miguel_35`, or `san_miguel_night` to try the night, `puente` for Puente de Plata), `--at=GX,GY` (start tile), `--bot` (autopilot that shoots
-and logs hits and bandit reactions; `--bot=miss` shoots just past them), `--alert` (trigger the close-up), `--rattle` (near-miss every bandit once), `--gasp` (every downed man tries his last gasp), `--throw-at=GX,GY` and `--toss-at=GX,GY` (where a stick or a peso lands, in place of the mouse), `--freeze` (no title, everyone stands still), `--night-see=SEEN,SHAPE` (after dark, how far in px the stranger sees a man, and makes out a shape: 150,280 unless the level says otherwise), `--nails=N` (nails in his coffin lid at the funeral before the sermon adds any; `--at` starts him out of it), `--record=good|middling|bad|worst` (a made-up record for the funeral's sermon, in place of the one his wins have kept), `--credits` (straight to the end credits over the burial ground, the breakout's last card; `--credits=buried` for FINE), `--shot=PATH --shot-time=SECONDS` (save a
+and logs hits and bandit reactions; `--bot=miss` shoots just past them), `--alert` (trigger the close-up), `--rattle` (near-miss every bandit once), `--gasp` (every downed man tries his last gasp), `--throw-at=GX,GY` and `--toss-at=GX,GY` (where a stick or a peso lands, in place of the mouse), `--freeze` (no title, everyone stands still), `--night-see=SEEN,SHAPE` (after dark, how far in px the stranger sees a man, and makes out a shape: 150,280 unless the level says otherwise), `--nails=N` (nails in his coffin lid at the funeral before the sermon adds any; `--at` starts him out of it), `--record=good|middling|bad|worst` (a made-up record for the funeral's sermon, in place of the one his wins have kept), `--blow=SECONDS` (at Puente de Plata, the bridge goes up that long after the start, as if he'd pushed the plunger: the back cover's shot), `--credits` (straight to the end credits over the burial ground, the breakout's last card; `--credits=buried` for FINE), `--shot=PATH --shot-time=SECONDS` (save a
 screenshot and quit). The window opens maximized; a screenshot at a set size needs a small
 script that calls `DisplayServer.window_set_mode(WINDOW_MODE_WINDOWED)` and
 `window_set_size` before loading the scene (headless runs always play at 1280x720).
