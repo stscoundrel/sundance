@@ -76,7 +76,7 @@ func _process(delta: float) -> bool:
 			if cap == null:
 				return _finish()
 			check(cap.state == "tied" and cap.starts == "turnout", "not tied, or counting from the first shot")
-			check(cap.guard != null and cap.guard.captor and Iso.to_grid(cap.guard.global_position).distance_to(Vector2(68.0, 56.2)) < 2.0,
+			check(cap.guard != null and cap.guard.captor and Iso.to_grid(cap.guard.global_position).distance_to(Vector2(70.2, 63.8)) < 2.0,
 				"his guard isn't by the pole: %s" % (Iso.to_grid(cap.guard.global_position) if cap.guard else "none"))
 			check(not cap.guard in game.turnout.men, "his guard would turn out with the party")
 			check(cap.marks().size() == 1 and cap.marks()[0][1] == "THE STRIKE LEADER", "the HUD's not pointing at him")

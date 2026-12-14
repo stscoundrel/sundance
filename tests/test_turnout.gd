@@ -120,7 +120,7 @@ func _with_foreman() -> Array:
 			if turnout == null or night == null:
 				queue.clear()
 				return
-			check(turnout.men.size() >= 12, "only %d men at the party" % turnout.men.size())
+			check(turnout.men.size() >= 10, "only %d men at the party" % turnout.men.size())
 			check(turnout.men.any(func(e): return e.kind == "foreman"), "the foreman isn't the party's")
 			check(not turnout.men.any(func(e): return e.kind in ["silverhand", "rural", "teniente", "detective"]),
 				"the forecourt or the detective among the party's men")
@@ -174,7 +174,7 @@ func _with_foreman() -> Array:
 			check(_torches().size() <= 2, "%d torches lit before anyone's sure of the whistle" % _torches().size())   # (the shed's, and the man caught short)
 			check(game.civilians.any(func(c: Civilian) -> bool: return c.alive and c.kept_in and c.wonder_until > game.clock \
 				and c.velocity.length() < 1.0), "no guest stopped to look before running in")],
-		[0.0, func(): return _torches().size() >= 9, Turnout.GAUGE_DRUNK.y + 1.0],
+		[0.0, func(): return _torches().size() >= 7, Turnout.GAUGE_DRUNK.y + 1.0],
 		[0.0, func():
 			check(game.clock - t_out < Turnout.GAUGE_DRUNK.y + 0.5, "torches slow with the whistle: %.1f s" % (game.clock - t_out))],
 		[0.0, func(): return game.clock - t_out >= Turnout.GAUGE_DRUNK.y + 0.3, Turnout.GAUGE_DRUNK.y + 1.0],
@@ -184,13 +184,13 @@ func _with_foreman() -> Array:
 			check(not game.civilians.any(func(c): return c.kept_in and c.st in [Civilian.St.IDLE, Civilian.St.WALK]),
 				"a guest standing about")
 			var out: Array = turnout.men.filter(func(e): return e.alive and e.alarm_role == "turnout")
-			check(out.size() >= 11, "only %d turned out" % out.size())
+			check(out.size() >= 9, "only %d turned out" % out.size())
 			check(out.any(func(e): return e.is_drunk()), "nobody drunk among them")
 			check(out.all(func(e): return not e.tdata.get("torches", false) or (not e.lamp.is_empty() and e.lamp["torch"])),
 				"a torch-bearer without his torch")
 			check(not game.enemies.any(func(e): return e.alive and e.alarm_role == "turnout" and not e in turnout.men),
 				"a man not of the party turned out")
-			check(turnout.parties.size() >= 4, "only %d parties" % turnout.parties.size())
+			check(turnout.parties.size() >= 3, "only %d parties" % turnout.parties.size())
 			for p in turnout.parties:
 				check(p["men"].size() >= 1 and p["men"].size() <= 3, "a party of %d" % p["men"].size())
 				check(p["men"][0].tdata.get("torches", false), "a party with no torch")
@@ -249,7 +249,7 @@ func _without_foreman() -> Array:
 			check(turnout.rocket == "stopped", "the rocket's %s with its man cut down" % turnout.rocket)],
 		[0.0, func(): return game.stats.has("silverhand shout"), 32.0],
 		[0.0, func():   # (lit, in a hand or dropped in the fight his runner's death started)
-			return turnout.due.is_empty() and night.lights.filter(func(l): return l["torch"] and night.is_on(l)).size() >= 8, 6.0],
+			return turnout.due.is_empty() and night.lights.filter(func(l): return l["torch"] and night.is_on(l)).size() >= 6, 6.0],
 		[0.0, func():
 			check(turnout.due.is_empty(), "%d still not turned out after Silverhand's shout" % turnout.due.size())],
 		[1.0, func():

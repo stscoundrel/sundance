@@ -75,7 +75,7 @@ func _who() -> void:
 		for e in _of(k):
 			check(not e.at_party(), "the %s drinks" % k)
 	var yard: Array = _of("guard").filter(func(e): return e.at_party())
-	check(yard.size() >= 3, "%d guards drinking at the party" % yard.size())
+	check(yard.size() >= 2, "%d guards drinking at the party" % yard.size())
 	check(not _of("strikebreaker").filter(func(e): return e.at_party()).is_empty(), "no strikebreaker drinking")
 
 

@@ -884,7 +884,7 @@ sneaking at night into a gang drunk on a victory to free a prisoner (*A Fistful 
 Dollars*), walking into a drunken celebration (*The Wild Bunch*). Night is its own system (see "After dark", under Stealth); the company is
 under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
 `test_river`, `test_company`, `test_party`, `test_waiters`, `test_band`,
-`test_band_cover`, `test_torches`, `test_turnout`, `test_detective`, `test_graves`, `test_crowd`,
+`test_band_cover`, `test_torches`, `test_turnout`, `test_detective`, `test_graves`, `test_south_ford`, `test_crowd`,
 `test_night_sight`, `test_fireworks`, `test_bridge`, `test_prisoner`, `test_dawn`.
 
 - **What he's told.** The miners scraped their pay together for one man ("It isn't
@@ -914,8 +914,8 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   bridgehead, the ore wagons waiting on the road for sunrise, the mine head up the hill
   over the ford (the headframe, the stamp mill, the ore bin where a marksman covers the
   ford), and down the road Silverhand's big house with the forecourt before it, and
-  across the road the yard, where the guards drink round the bonfire, card tables and
-  a pole; the bunkhouse behind it, the dark way back to the river, and past that, down to
+  across the road the yard, where the guards drink round the bonfire, card tables, and
+  out past its lanterns on the bunkhouse side, in the dark, a pole; the bunkhouse behind it, the dark way back to the river, and past that, down to
   the south edge, the company's own little town: a street of the company store, the
   assayer's (ASSAY, SILVER hung out), the barber's baths and the company cantina, a fire
   in it and two of the company's men off duty at it with a bottle, talking, away from
@@ -940,7 +940,10 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   So the party is a bright island and the rest of the valley dark, and the stranger can
   shoot the island smaller.
 - **The river** (the map's `"river"`; `scripts/river.gd`, `game.river`). Its banks are
-  `[y, west x, east x]` rows down the map; `"ford"` and `"bridge"` are rows of y. The
+  `[y, west x, east x]` rows down the map; `"ford"` and `"bridge"` are rows of y, and
+  `"shallows"` more rows of y that wade like the ford: Puente de Plata's south ford,
+  below the company's row, from the miners' side to the company's town (no bridge,
+  the bed up near the top). The
   deep water no man walks or wades: its cells are shut to paths and its banks stop a
   body (the post layer), but a look and a round go over it as over open ground. The
   bridge's deck is road. The ford is open, but knee-deep: anyone in it goes at 0.6 of
@@ -949,7 +952,7 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   The company's men and the townsfolk splash too, heard on their own dice
   (`River.rng`). A tumbleweed that rolls into the deep water is taken, and blows in
   again from the west edge. The ground bake paints it (`gen_assets.gen_ground`): dark
-  water streaked with the current, a mud rim, the ford paler with stones showing, and
+  water streaked with the current, a mud rim, the fords paler with stones showing, and
   the deck's planks across it, its piers' feet, a rail on the downstream side.
 - **The company's men** (see Bandit types, "The company"; about thirty at night).
   The bridge is held sober, its men spread out so that each can be taken alone, with a
@@ -972,7 +975,15 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   and the ford can each be taken quietly, but a body left lying there is found within a
   visit or two: kill him first (he's alone with the dead, the pines and the dark behind
   him to the west), or haul the others off, or time it to his walking back. The
-  detective, crossing, sees the shed from the toll too. `tests/test_graves.gd`. The marksman lies on the ore bin over the ford, a guard
+  detective, crossing, sees the shed from the toll too. `tests/test_graves.gd`. Far down
+  the company's bank, a sober guard with a lantern stands square in the south ford's
+  mouth, watching the water (taken from the yard's strikebreakers, the count the same):
+  a man wading its far half he hears, and there's no getting out of it past him, so
+  the way over there that's quiet is to come down the company's bank in the dark
+  from the north ford and take him first. Once the bridge goes he walks up the bank to
+  look at the wreck and keeps his watch there (a placement's `"wreck"`: where, and
+  which way he looks; `Bridge._to_the_wreck`), and the south ford's open: the way home
+  from the pole with the whole company out. `tests/test_south_ford.gd`. The marksman lies on the ore bin over the ford, a guard
   at the mine head's fire. Silverhand is out on the forecourt among his guests, a guard
   either side of his door and the rurales and their teniente with him. The yard is the
   party: the gunslinger by the bonfire, the guest of honour; gamblers at the card
@@ -1017,7 +1028,7 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   it without the span (`ground_puente_fallen`, a patch laid over the ground: the river
   where the planks were, splintered and charred ends on the outer piers, a heap of
   blackened stones for the middle one, planks gone downstream). The stubs burn 70 s,
-  each lighting the night 95 px. The ford's the only way over now: rounds that took a
+  each lighting the night 95 px. The fords are the only ways over now: rounds that took a
   man over the deck stop at his side of it (one left a single post stands it), the detective's crossings end, and the
   party turns out at the bang (`Turnout.trouble`, "bridge"). He's done once he's back
   among the miners' tents (the map's `"camp"`, a rect of tiles): "THE BRIDGE IS DOWN".
@@ -1031,13 +1042,15 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   time (THE POWDER, THE MIDDLE PIER, THE PLUNGER, THE MINERS' CAMP) and says it in a
   line under the count; the level opens with word of where the powder is. `tests/test_bridge.gd`.
 - **The strike leader** (the level's `"captive"`, Cruz Verde's prisoner kept another
-  way: see The prisoner). Tied to the pole in the yard, the sober guard by it standing
+  way: see The prisoner). Tied to the pole out past the yard's south lanterns, in the
+  dark between them and the bunkhouse (it stood in the yard, among the party's men, and
+  couldn't be got at quietly), the sober guard by it standing
   over him (he isn't one of the party's men to turn out). A shot alone starts no count
   (`"starts": "turnout"`): the party turning out does (the stranger's cover blown), or
   the bridge going down. Then 25 s ("ONE MORE STEP AND HE'S DEAD" under the count, the
   guard's own lines in English), as at Cruz Verde. And as El General does there,
   Silverhand comes for him once the guard's down (the captive's `"boss"`): down from his
-  forecourt to the pole, about nine seconds' walk, "The striker! Nobody takes him!", and
+  forecourt to the pole, the length of the yard, "The striker! Nobody takes him!", and
   he counts it out himself, 25 s, SILVERHAND under the count. Cut loose, he doesn't need taking anywhere:
   he's off on his own down the yard, past the barracks, and away off the bottom of the
   map (`"refuge"`, by the pines), gone for good, in danger till he's out of sight. He
