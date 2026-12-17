@@ -211,7 +211,7 @@ ENEMIES = [
     # has a man of its own with a torch (the night's torches are the roused men's: see
     # Night; he's the one that was lit from the start), off on his own.
     {"kind": "guard", "x": 12.6, "y": 27.0, "facing": S, "torch": True},            # at the ore shed's corner, over the miners' road
-    {"kind": "guard", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]]},   # walking the deck, a lantern
+    {"kind": "guard", "x": 33.0, "y": 38.5, "patrol": [[33.0, 38.5], [44.6, 38.5]], "linger": [4.0, 7.0]},   # walking the deck, a lantern, and a while at each end looking out (user, 2026-12-17)
     {"kind": "guard", "x": 45.6, "y": 46.0, "facing": W},                          # below the bridge, over the water
     {"kind": "guard", "x": 46.4, "y": 36.9, "patrol": [[46.4, 36.9], [51.4, 36.9]]},   # the powder hut's door, up and down in front of it
     {"kind": "guard", "x": 31.4, "y": 35.6, "patrol": [[31.4, 35.6], [31.4, 30.0], [30.8, 24.8]], "lantern": False},   # the ford's west bank and up into the rocks, in the dark

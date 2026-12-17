@@ -67,6 +67,7 @@ var detour_i := -1          # the detour's point he's making for; -1: his usual 
 var path := PackedVector2Array()
 var path_i := 0
 var wait := 0.0
+var linger := Vector2(1.0, 2.5)   # s he stands at each point of his round, looking about (a placement's "linger")
 var suspicion := 0.0
 var last_known := Vector2.ZERO
 var lost_t := 0.0
@@ -541,6 +542,8 @@ func setup(g: Node, k: String, pos: Vector2, route: PackedVector2Array, facing_d
 	kind = k
 	tdata = g.enemy_type(k, overrides)
 	gang = tdata.get("gang", "")
+	if tdata.has("linger"):   # (the man on the bridge, a while at each end of it)
+		linger = _v2(tdata["linger"])
 	if tdata.has("crossing"):   # (the detective, over the bridge and back now and then)
 		var c: Dictionary = tdata["crossing"]
 		for q in c["points"]:
@@ -2038,7 +2041,7 @@ func _patrol(delta: float) -> void:
 	if path.is_empty() or path_i >= path.size():
 		if global_position.distance_to(round_point()) < 6.0:
 			_next_on_round()
-			wait = randf_range(1.0, 2.5)
+			wait = randf_range(linger.x, linger.y)
 			return
 		path_to(round_point())
 	follow_path(walk)

@@ -957,7 +957,9 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
 - **The company's men** (see Bandit types, "The company"; about thirty at night).
   The bridge is held sober, its men spread out so that each can be taken alone, with a
   dark corner to leave him in and nobody else looking (placed with intent): one walking
-  the deck with a lantern; on the miners' bank a man walking from the ford's west bank
+  the deck with a lantern, who stands a while at each end looking out (4-7 s, a
+  placement's `"linger"`, where a man on a round stops 1-2.5 s; user, 2026-12-17;
+  `tests/test_bridge_watch.gd`); on the miners' bank a man walking from the ford's west bank
   up into the rocks in the dark, the toll itself left empty; on the company's, one up and
   down before the powder hut's door with a lantern and one down the bank below the bridge in the
   dark, watching the rocks across the water. Up the miners' bank, a man with a torch
