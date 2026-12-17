@@ -137,6 +137,8 @@ var _pools: Array[Vector4] = []   # (drawn_light's: the lights on this frame)
 var _pool_hangs := PackedFloat32Array()
 var _pool_torch: Array[bool] = []
 var _pools_frame := -1
+var _skies: Array[Dictionary] = []   # (skies': the rockets' lights on this frame)
+var _skies_frame := -1
 var _see_t := 0.0           # (the clock the easing runs on, and the light's hold)
 var sun_up_at := INF        # game s the sun came up (SUN_UP), once it has
 
@@ -433,6 +435,32 @@ func _gather_pools() -> void:
 		_pools.append(Vector4(p.x, p.y, l["r"], strength(l)))
 		_pool_hangs.append(HANGS.get("torch" if l["torch"] and l["kind"] == "carried" else l["kind"], 0.0))
 		_pool_torch.append(l["torch"])
+
+
+## The rockets' lights up now (a signal rocket's, the fireworks'), gathered once a
+## frame: every cone on the screen asks, to draw where one lets its man see as by day.
+func skies() -> Array[Dictionary]:
+	if _skies_frame != Engine.get_process_frames():
+		_skies_frame = Engine.get_process_frames()
+		_skies.clear()
+		for l in lights:
+			if l["kind"] == "sky" and is_on(l):
+				_skies.append(l)
+	return _skies
+
+
+## How strongly the rockets light this spot (0 .. 1), as lamplight counts them, but
+## for a firework's wall shadow: a look only (the cones', VisionCone._sky_band), asked
+## too often to cast a ray for it, and the cone stops at the walls anyway.
+func skylight(pos: Vector2) -> float:
+	var m := 0.0
+	for l in skies():
+		var r: float = l["r"]
+		var at: Vector2 = l["at"]
+		var d := ((pos - at) * Vector2(1.0, 2.0)).length()
+		if d < r:
+			m = maxf(m, minf(falloff(false, d / r), 1.0) * strength(l))
+	return m
 
 
 ## How far this man sees someone at `pos`, by its light: `full` in a pool of light

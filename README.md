@@ -208,6 +208,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_flirt.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_habits.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_night.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_night_sight.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_rocket_cone.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_river.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_company.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_party.gd
