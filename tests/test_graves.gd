@@ -118,8 +118,8 @@ func _visits() -> Array:
 			home[0] = w.home
 			posts.append_array(w.visit_posts)],
 	]
-	# a visit at a time, alternating which post he's given, till he's talked at both
-	for i in 4:
+	# a visit at a time, one to each post
+	for i in 2:
 		s += [
 			[0.0, func():
 				w.visit_posts = PackedVector2Array(posts)

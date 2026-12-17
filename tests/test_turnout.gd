@@ -137,7 +137,9 @@ func _with_foreman() -> Array:
 			check(dead_mate != null, "nobody on the watch with a mate")
 			if dead_mate:
 				_kill_away(dead_mate)],
-		[0.0, func(): return game.stats.get("missed", 0) >= 1, 40.0],
+		[0.0, func(): return turnout.missed.has(dead_mate), 3.0],   # (his mate's noticed him gone...)
+		[0.0, func(): turnout.missed[dead_mate] = game.clock],   # (...and it's been a while: not his 20-30 s)
+		[0.0, func(): return game.stats.get("missed", 0) >= 1, 15.0],
 		[0.0, func():
 			var lookers: Array = turnout.mates[dead_mate].filter(func(e): return e.alive and e.st == Enemy.St.INVESTIGATE)
 			check(not lookers.is_empty(), "nobody went to look for the missing man")

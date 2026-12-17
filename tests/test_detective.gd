@@ -219,7 +219,9 @@ func _lamp() -> Array:
 
 func _nothing_found() -> Array:
 	return _start() + _missing() + [
-		[0.0, func(): return det.errand != "follow", 40.0],   # (the walk over from his round, and 14-20 s about the post)
+		[0.0, func(): return det.errand_t > 0.0, 30.0],   # (the walk over from his round)
+		[0.0, func(): det.errand_len = det.errand_t + 2.0],   # (and a moment about the post, not his 14-20 s)
+		[0.0, func(): return det.errand != "follow", 10.0],
 		[0.0, func():
 			step = "nothing"
 			check(det.wary, "he's not wary after")
@@ -269,7 +271,9 @@ func _crossing() -> Array:
 			step = "crossing"
 			check(det.detour.size() >= 2 and det.detour_every == 3, "no crossing on his round")
 			check(det.detour_i < 0, "he starts out on his crossing")
-			det.detour_n = det.detour_every - 1],   # (the next time by the bridge's the third)
+			det.detour_n = det.detour_every - 1   # (the next time by the bridge's the third)
+			det.patrol_i = det.detour_after   # (and he's nearly there)
+			det.global_position = game.free_point_near(det.patrol[det.detour_after], 24.0)],
 		[0.0, func(): return game.stats.get("crossings", 0) == 1, 40.0],
 		[0.0, func(): return det.global_position.distance_to(toll) < 24.0, 60.0],
 		[0.0, func(): return det.detour_i < 0, 60.0],
