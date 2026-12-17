@@ -9,6 +9,9 @@ const SHELL := Color(0.72, 0.16, 0.12)
 const INK := Color(0.93, 0.86, 0.7)
 const PANEL := Color(0.08, 0.05, 0.04, 0.78)
 
+const BANNER_SIZE := 10
+const BANNER_PAD := 12.0      # px of the band's red either side of its words
+const BANNER_MARGIN := 40.0   # px of the page kept clear either side of the band
 const PAGE := Vector2(640, 360)   # the page it was laid out on; a bigger screen's spare room goes round it
 
 var game: Node
@@ -109,6 +112,17 @@ func _process(delta: float) -> void:
 	if game.state == "credits":
 		game.credits.step(real)
 	queue_redraw()
+
+
+## The red band the banner's told on: 340 across as it always was, wider for a longer
+## line, and past the page's width less a margin either side, the line broken over two
+## (or more) and the band as deep as they are, so no word ever runs off its ends.
+func _banner_box() -> Rect2:
+	var most := page.x - 2.0 * BANNER_MARGIN
+	var w := clampf(font.get_string_size(banner_text, HORIZONTAL_ALIGNMENT_LEFT, -1, BANNER_SIZE).x + 2.0 * BANNER_PAD, 340.0, most)
+	var lines := font.get_multiline_string_size(banner_text, HORIZONTAL_ALIGNMENT_CENTER, w - 2.0 * BANNER_PAD, BANNER_SIZE)
+	var extra := maxf(0.0, lines.y - font.get_height(BANNER_SIZE))   # (each line past the first)
+	return Rect2(page.x / 2 - w / 2, 24, w, 18 + extra)
 
 
 func _text(pos: Vector2, s: String, sz: int, c: Color, f: Font = null, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
@@ -284,7 +298,7 @@ func _draw_status(p: Player) -> void:
 		label = "     ".join(game.level["gangs"].map(func(g): return "%s  %d" % [g.to_upper(), game.alive_in(g)]))
 	_text(Vector2(0, 16), label, 12, INK, font, HORIZONTAL_ALIGNMENT_CENTER, page.x)
 	var lines := status_lines()
-	var y0 := 50.0 if banner_t > 0.0 else 30.0
+	var y0 := _banner_box().end.y + 8.0 if banner_t > 0.0 else 30.0
 	for i in lines.size():
 		_text(Vector2(0, y0 + i * 14), lines[i][0], 8, lines[i][1], null, HORIZONTAL_ALIGNMENT_CENTER, page.x)
 	if game.director:
@@ -303,8 +317,13 @@ func _draw_status(p: Player) -> void:
 	_draw_plunger(p)
 	if banner_t > 0.0:
 		var a := clampf(banner_t, 0.0, 1.0)
-		draw_rect(Rect2(page.x / 2 - 170, 24, 340, 18), Color(0.3, 0.05, 0.03, 0.7 * a))
-		_text(Vector2(0, 37), banner_text, 10, Color(1, 0.8, 0.45, a), font, HORIZONTAL_ALIGNMENT_CENTER, page.x)
+		var box := _banner_box()
+		draw_rect(box, Color(0.3, 0.05, 0.03, 0.7 * a))
+		var c := Color(1, 0.8, 0.45, a)
+		var at := Vector2(box.position.x + BANNER_PAD, 37)
+		var w := box.size.x - 2.0 * BANNER_PAD
+		draw_multiline_string(font, at + Vector2(1, 1), banner_text, HORIZONTAL_ALIGNMENT_CENTER, w, BANNER_SIZE, -1, Color(0, 0, 0, a * 0.8))
+		draw_multiline_string(font, at, banner_text, HORIZONTAL_ALIGNMENT_CENTER, w, BANNER_SIZE, -1, c)
 
 
 ## The next wave's countdown under the bandit count, and, once word has come of

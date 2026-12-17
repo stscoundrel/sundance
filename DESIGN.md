@@ -193,6 +193,12 @@ in user://hints.json across sittings (under `fixed_seed` nothing is, but a test'
 `hints_file`), until the picker's FORGET THE HINTS, asked twice like his record. The
 picker's last row is three wide now: forget what he did, forget the hints, leave.
 
+**The banner** (`hud.banner`): a line told once, 4 s, in gold on a red band under the
+count. The band is 340 px across for a short line and wider for a long one, up to the
+page less 40 px either side (`Hud._banner_box`); a line longer than that is broken
+over two or more and the band deepens to hold them, the status lines going down
+under it, so no word runs off its ends (`tests/test_banner.gd`).
+
 **Under the count** (`hud.status_lines`; `tests/test_goals.gd`). Where the town's
 goal stands, a line each, stacked under the count (and the banner, when one's up):
 the hour of the hanging; at Cruz Verde, "YOUR PARTNER IS AT THE WELL" till the first
