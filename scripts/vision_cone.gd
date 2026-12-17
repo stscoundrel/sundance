@@ -11,8 +11,14 @@ extends Node2D
 ## he's standing in light) is drawn the stronger, so it still reads through the
 ## night (and still goes under the buildings, as a cone always has). As the dawn comes
 ## up that band widens out toward the whole cone, fading as it goes (Night.dark_band).
+## While a rocket's light is up (a signal rocket, the fireworks), the band is drawn on
+## out across the far band as strong wherever it lets him see the stranger standing
+## as far as by day (_sky_band), so a player sees at a glance how much further the
+## gang's eyes reach under it, and the strong band falls back as the stars burn down.
 
 const RAYS := 18
+const SKY_STEPS := 8      # points along each ray the rocket's light is asked at
+const SKY_FADE := 10.0    # px the lit band softens over at its edge
 
 var enemy: Enemy
 var far := PackedVector2Array()
@@ -21,6 +27,7 @@ var _frame := 0
 var _cast := Vector4.INF   # x, y, facing angle and range of the last cast
 var _drawn := -1           # the state whose colour it was drawn in
 var _dr := 0.0             # after dark, how far the band he sees into it by reaches (Night.dark_band)
+var _lit := false          # last drawn with a rocket's light across it
 
 
 func _ready() -> void:
@@ -39,7 +46,7 @@ func refresh() -> void:
 	var r := enemy.view_range()
 	var base := enemy.facing.angle()
 	var dr := night.dark_band(enemy.dark_reach(), r) if night else 0.0
-	var moved := absf(dr - _dr) > 0.25
+	var moved := absf(dr - _dr) > 0.25 or _lit or (night != null and not night.skies().is_empty())   # (a rocket's light changes every moment)
 	var now := Vector4(position.x, position.y, base, r * half)
 	if far.size() > 0 and absf(now.x - _cast.x) < 1.0 and absf(now.y - _cast.y) < 1.0 \
 			and absf(angle_difference(now.z, _cast.z)) < 0.02 and now.w == _cast.w:
@@ -93,11 +100,52 @@ func _draw() -> void:
 		rim.append_array(dark_rim)
 		rim.append(Vector2.ZERO)
 		draw_polyline(rim, Color(base, (0.5 if combat else 1.0) * dk), 1.0)
+	_lit = false
+	if dk > 0.02 and not night.skies().is_empty():
+		_lit = _sky_band(night, Color(base, (0.3 if combat else 0.55) * dk))
 	var edge := Color(base, 0.15 if combat else 0.35)
 	var line := PackedVector2Array([Vector2.ZERO])
 	line.append_array(far)
 	line.append(Vector2.ZERO)
 	draw_polyline(line, edge, 1.0)
+
+
+## A rocket's light across his cone: the band he sees into the dark by, drawn on out
+## over the far band wherever the light lets him see the stranger standing (how far,
+## as Night.reach works it out for the spot), as strong, softening at its edge. Asked
+## at points along each ray and filled between them; true if any of it showed.
+func _sky_band(night: Night, c: Color) -> bool:
+	var full := enemy.view_range()
+	var near := minf(enemy.dark_reach(), full)
+	var day := 1.0 - night.dark_now()
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var any := false
+	for v in far:
+		var len := v.length()
+		var dir := v / len
+		var from := minf(_dr, len)
+		for j in SKY_STEPS + 1:
+			var d := lerpf(from, len, float(j) / SKY_STEPS)
+			var p := dir * d
+			var lit := smoothstep(Night.DIM, Night.LIT, night.skylight(position + p))
+			var k := clampf((lerpf(near, full, maxf(day, lit)) - d) / SKY_FADE, 0.0, 1.0)
+			any = any or k > 0.0
+			pts.append(p)
+			cols.append(Color(c, c.a * k))
+	if not any:
+		return false
+	var idx := PackedInt32Array()
+	var row := SKY_STEPS + 1
+	for i in far.size() - 1:
+		for j in SKY_STEPS:
+			var a := i * row + j
+			var b := a + row
+			if cols[a].a + cols[a + 1].a + cols[b].a + cols[b + 1].a <= 0.0:
+				continue   # (dark all round: nothing to fill)
+			idx.append_array([a, a + 1, b + 1, a, b + 1, b])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+	return true
 
 
 func _colour() -> Color:

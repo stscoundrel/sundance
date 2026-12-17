@@ -1848,6 +1848,15 @@ carried, which you collect by walking over them.
     with the town, so a far band only shows where a light falls across it (where
     he'd be seen that far); the band a man sees into the dark by (his near band, or
     the shorter dazzled one) is drawn the stronger, to read through the night.
+    While a rocket's light is up (the signal rocket, the fireworks: `Night.skies`),
+    that strong band is drawn on out across the far band wherever the light lets him
+    see the stranger standing as far as by day (`VisionCone._sky_band`: `Night.reach`'s
+    sum, asked of `Night.skylight` at nine points along each of the cone's rays and
+    filled between, softening over 10 px at its edge), so a player sees at a glance how
+    far the gang's eyes reach under it, and the band falls back as the stars burn
+    down (`tests/test_rocket_cone.gd`). Only for the rockets: a lantern's pool in a
+    cone shows only through the night as it always has, and a firework's wall shadow
+    isn't drawn (a ray a point would be too many; the cone stops at walls anyway).
     Townsfolk the same for a killing (`Civilian._saw_it`): by day anyone within 200 px
     with nothing between sees one, whichever way he faces; after dark only if it's lit
     (a lantern, a torch, a muzzle flash, the fireworks) or within his near band. So
