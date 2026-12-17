@@ -1792,9 +1792,15 @@ carried, which you collect by walking over them.
   `san_miguel_night` to try it on a known town, `--level=san_miguel_night`). What a man sees by is
   the light the stranger stands in: in a lantern's pool he's seen as far as by day,
   out in the dark only as near as the man's near band, crouched or standing (townsfolk
-  the same). A man standing in light himself (a lantern in his hand, by a fire) has his
-  eyes on it, and sees into the dark only 0.6 of that, so a carrier is a light the
-  stranger sees coming from far off while the carrier sees nothing past his own pool.
+  the same). A man standing in someone else's light (the yard's lanterns, by a fire,
+  beside a carrier) has his eyes on it, and sees into the dark only 0.6 of his near
+  band. His own light in his hand doesn't dazzle him: he holds it up and looks past it,
+  and out in the dark it carries his eyes further than a man's without one
+  (`Night.see_by`: 120 px with a lantern, `CARRY_SEE`, and 135 with a torch,
+  `TORCH_SEE`, against the near band's 95; user, 2026-12-17: carrying a light should be
+  an edge). Into someone else's light he's dazzled like anyone, his own or not. So a
+  carrier is a light the stranger sees coming from far off, and gives a wider berth;
+  his cone's strong band is drawn the longer for it.
   - *The lights*: the lanterns out front of the porches (`game.fragile`'s: shot, out
     for good), the campfires (by their fuel), and the lanterns the men on their rounds
     carry (every patrol's by default; a placement's `"lantern"` says otherwise). It's

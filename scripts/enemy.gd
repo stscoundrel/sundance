@@ -756,13 +756,19 @@ func view_range() -> float:
 	return VIEW * (1.2 if wary or st == St.COMBAT else 1.0) * game.sight * eyes().x   # (snow falling, a squall: see Snowfall)
 
 
-## After dark, how far he sees into the dark: his near band, less if he's standing in
-## light himself (a lantern in his hand, by a fire), his eyes on it (see Night), and
-## less so as the dawn comes up.
+## After dark, how far he sees into the dark: his near band, or further with a lantern
+## or a torch in his hand (out in the dark it's an edge to carry one: Night.see_by);
+## but stood in someone else's light (the yard's lanterns, by a fire, beside a
+## carrier) his eyes are on it and he sees less (see Night), his own light or not,
+## and less so as the dawn comes up.
 func dark_reach() -> float:
-	if game.night and not tdata.get("undazzled", false):   # (not the detective)
-		return NEAR * game.night.dazzle(global_position)
-	return NEAR
+	if not game.night:
+		return NEAR
+	var see := maxf(NEAR, game.night.see_by(lamp))
+	if tdata.get("undazzled", false):   # (the detective)
+		return see
+	var dz: float = game.night.dazzle(global_position, lamp)
+	return lerpf(see, NEAR * Night.DAZZLE, (1.0 - dz) / (1.0 - Night.DAZZLE))   # (NEAR * dz, his light or not, once dazzled)
 
 
 func half_fov() -> float:
