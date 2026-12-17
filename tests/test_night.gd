@@ -8,6 +8,9 @@ extends SceneTree
 ##              him a moment, and is gone; a lamp's light doesn't carry through a
 ##              building (and the look has the buildings' map to keep it off them).
 ##   dazzle   - a man standing in light sees less into the dark.
+##   carrier  - his own lantern doesn't dazzle him: out in the dark it carries his eyes
+##              further than a man's without one (a torch further still); stood in
+##              someone else's light he's dazzled like anyone.
 ##   relight  - a lantern put out by hand (E held) and a man who sees it goes and
 ##              lights it again, a match struck.
 ##   drop     - the man with the lantern falls: it lies there lit by his body, lighting
@@ -163,6 +166,24 @@ func _process(delta: float) -> bool:
 			check(_vis(watcher, _ahead(watcher, 40.0)) > 0.0, "dazzled, he can't see what's in his own light")
 			night.lights.erase(l)
 			check(_vis(watcher, mid) > 0.0, "out of the light, he still can't see 85 px into the dark")
+			step = "carrier"
+		"carrier":
+			check(not night.dazzled(carrier.global_position) or night.dazzle(carrier.global_position, carrier.lamp) == 1.0,
+				"his own lantern dazzles him")
+			check(is_equal_approx(carrier.dark_reach(), Night.CARRY_SEE), "with a lantern he sees %.0f into the dark" % carrier.dark_reach())
+			var past := _ahead(carrier, 110.0)
+			check(night.light_at(past) < Night.DIM, "110 px out, his lantern lights it: %.2f" % night.light_at(past))
+			check(_vis(carrier, past) > 0.0, "with a lantern, he can't see 110 px into the dark")
+			check(_vis(watcher, _ahead(watcher, 110.0)) == 0.0, "without one, he sees 110 px into the dark")
+			var l: Dictionary = night._add({"kind": "test", "at": carrier.global_position, "r": Night.PORCH})
+			check(is_equal_approx(carrier.dark_reach(), Enemy.NEAR * Night.DAZZLE), "under a porch lamp, a carrier sees %.0f into the dark" % carrier.dark_reach())
+			night.lights.erase(l)
+			var torch: Dictionary = night._add({"kind": "carried", "torch": true, "man": watcher, "r": Night.TORCH})
+			watcher.lamp = torch   # (only his eyes: no flame in his hand)
+			check(is_equal_approx(watcher.dark_reach(), Night.TORCH_SEE), "with a torch he sees %.0f into the dark" % watcher.dark_reach())
+			watcher.lamp = {}
+			night.lights.erase(torch)
+			check(is_equal_approx(watcher.dark_reach(), Enemy.NEAR), "his torch gone, he sees %.0f into the dark" % watcher.dark_reach())
 			step = "relight"
 		"relight":
 			if mark == 0.0:

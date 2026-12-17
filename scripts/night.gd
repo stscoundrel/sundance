@@ -3,10 +3,12 @@ extends Node2D
 ## The night (a level's "night"): the town under a cold moon, and the lights in it.
 ## What a man sees by is the light the stranger stands in, not only how far his eyes
 ## reach: in a lantern's pool he's seen as far as by day, out in the dark only as
-## close as a man's near band. And a man standing in the light himself (by a lantern,
-## carrying one) has his eyes on it: he sees anyone in his own pool, but less beyond
-## it, so a carrier is a light the stranger sees coming from far off while the
-## carrier never sees him. It steers the game, so it all runs on game time and
+## close as a man's near band. A man standing in someone else's light (the yard's
+## lanterns, by a fire) has his eyes on it: he sees anyone in that pool, but less
+## beyond it. His own light in his hand he holds up and looks past, and out in the
+## dark it carries his eyes further than a man's without one (see_by): a carrier is a
+## light the stranger sees coming from far off, and gives him a wider berth to pass
+## by. It steers the game, so it all runs on game time and
 ## where things are; the flicker of a flame is only a look.
 ##
 ## The lights: the lanterns hung out front of the porches (game.fragile's, shot out
@@ -100,6 +102,8 @@ const LIT := 0.5            # light this strong, and a man's seen as far as by d
 const DIM := 0.1            # and under this he's in the dark
 const DAZZLE := 0.6         # of his near band a man standing in light sees into the dark
 const DAZZLED := 0.55       # standing in light this strong, he is
+const CARRY_SEE := 120.0    # px a man sees into the dark by the lantern in his hand (his near band's 95)
+const TORCH_SEE := 135.0    # and by a torch held up
 const DOUSE_REACH := 24.0   # px from the stranger's feet to the ground under the lantern
 const DOUSE_T := 0.7        # s of E held to put one out
 const RELIGHT_T := 3.0      # s for a man to get one going again
@@ -338,10 +342,13 @@ func strength(l: Dictionary) -> float:
 	return l["k"]
 
 
-## How strongly the lamps and fires light this spot, by night (0 .. 1).
-func lamplight(pos: Vector2) -> float:
+## How strongly the lamps and fires light this spot, by night (0 .. 1); `own` (a man's
+## own light in his hand) not counted.
+func lamplight(pos: Vector2, own: Dictionary = {}) -> float:
 	var m := 0.0
 	for l in lights:
+		if is_same(l, own):
+			continue
 		var p := where(l)
 		var r: float = l["r"]
 		var rel := pos - p
@@ -395,11 +402,22 @@ func dazzled(pos: Vector2) -> bool:
 
 ## How much of his near band a man standing here sees into the dark by: DAZZLE in
 ## light this strong, by night; all of it as the dawn comes up, a little at a time.
-func dazzle(pos: Vector2) -> float:
+## `own`, the light in his own hand, never dazzles him: he holds it up and looks
+## past it (see see_by).
+func dazzle(pos: Vector2, own: Dictionary = {}) -> float:
 	var dk := dark_now()
-	if dk <= 0.3 or lamplight(pos) <= DAZZLED:
+	if dk <= 0.3 or lamplight(pos, own) <= DAZZLED:
 		return 1.0
 	return lerpf(1.0, DAZZLE, smoothstep(0.3, 0.7, dk))
+
+
+## How far a man sees into the dark by the light in his hand (`lamp`, Enemy.lamp):
+## a lantern, CARRY_SEE; a torch, TORCH_SEE, the further for being held up and
+## brighter; nothing in his hand (or it's out), 0.
+func see_by(lamp: Dictionary) -> float:
+	if lamp.is_empty() or not is_on(lamp):
+		return 0.0
+	return TORCH_SEE if lamp["torch"] else CARRY_SEE
 
 
 ## How lit this spot is as the screen draws it (the shader's sum, without its steps):
