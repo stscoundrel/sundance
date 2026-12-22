@@ -1248,12 +1248,13 @@ def karplus(rng, f, dur, decay=0.996, bright=0.5):
     p = int(SR / f)
     buf = rng.uniform(-1, 1, p)
     buf = lowpass(buf, 4000 * bright + 400)
+    buf -= buf.mean()   # (or the string hums round a point off centre, and thumps as it stops)
     out = np.empty(n)
     for i in range(n):
         j = i % p
         out[i] = buf[j]
         buf[j] = decay * 0.5 * (buf[j] + buf[(j + 1) % p])
-    return out
+    return ring_out(out, 0.5)
 
 
 def spring(x):
@@ -1387,7 +1388,7 @@ def gen_sfx(meta):
     env = np.minimum(1, t / 0.05) * np.where(t > 1.8, np.exp(-(t - 1.8) / 0.2), 1)
     wh = wh * env + highpass(rng.uniform(-1, 1, len(t)), 3000) * env * 0.02
     sting = wh * 0.6 + np.pad(karplus(rng, 82.4, 2.4, 0.9985, 0.8), (0, 0))[:len(t)] * 0.7
-    write("sting", spring(sting), meta, 0.75)
+    write("sting", spring(ring_out(sting, 0.5)), meta, 0.75)
 
     # win: strummed E minor + whistle
     parts = []
