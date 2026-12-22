@@ -125,7 +125,7 @@ func _physics_process(delta: float) -> void:
 			if position.distance_to(coop["at"]) < 18.0 or wait <= 0.0:
 				st = S.PECK
 				wait = rng.randf_range(1.0, 3.0)
-				game.hen_home(self, coop)
+				game.tidying.hen_home(self, coop)
 				return
 		S.BOLT:
 			# a panicked zigzag, wings going

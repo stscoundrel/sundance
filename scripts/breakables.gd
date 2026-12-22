@@ -80,7 +80,7 @@ func _prop_state(prop: Dictionary, n: int, quiet := false) -> void:
 	spr.texture = game.tex(st["file"])
 	spr.offset = (base - Vector2(st["anchor"][0], st["anchor"][1])).round()
 	var c := prop_centre(prop)
-	game._scar(c, prop)
+	game.tidying._scar(c, prop)
 	if prop["kind"] == "trough":
 		game.effects._leak(c + Vector2(0, 10), 14.0 if n == 1 else 24.0)   # the water's getting out, into the street
 	if n == 2:
@@ -289,7 +289,7 @@ func hit_fragile(item: Dictionary, at: Vector2, height := -1.0) -> void:
 		item["body"].queue_free()
 		item["body"] = null
 	game.stats["broken"] = game.stats.get("broken", 0) + 1
-	game._scar(item["at"], item)
+	game.tidying._scar(item["at"], item)
 
 
 ## A round through a hanging sign: it swings away from the shot, splinters flying;
@@ -338,7 +338,7 @@ func _broken(item: Dictionary) -> void:
 		item["body"].queue_free()
 		item["body"] = null
 	game.stats["broken"] = game.stats.get("broken", 0) + 1
-	game._scar(item["at"], item)
+	game.tidying._scar(item["at"], item)
 
 
 ## Signs swinging back to rest, washing flapping (shot, or now and then in the breeze).

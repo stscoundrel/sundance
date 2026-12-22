@@ -47,6 +47,7 @@ var size := 40
 var effects := Effects.new(self)   # smoke, blood, splinters, brass, a blast's cloud: looks only
 var sprites := TownSprites.new(self)   # the bodies, guns and small things this town loads, up front
 var breakables := Breakables.new(self)   # cover that wears, glass, signs, washing, hens let out of their coops
+var tidying := Tidying.new(self)   # what's broken or bled on, and whose job it is to put it right
 var saloon := Saloon.new(self)   # the gang's reserve in the den, and the runner who fetches them
 var front := Front.new(self)   # the picker, the briefing, his guns and kit, Esc's menu: all he sees that isn't the town
 var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
@@ -164,7 +165,6 @@ var loot_rng := RandomNumberGenerator.new()
 var peso_rng := RandomNumberGenerator.new()   # (the pesos: a dead man's, the clink of a tossed one)
 var litter_rng := RandomNumberGenerator.new()   # (how last night's bottles lie)
 var rise_rng := RandomNumberGenerator.new()     # (what they say when he gets up out of the dirt)
-var scars: Array[Dictionary] = []   # damage for the mayor to tut over: {at, seen, prop}
 # Blood trails: every drop a wounded man leaves. The gang can follow the stranger's.
 const TRAIL_FRESH := 45.0   # s a drop stays a lead worth following
 const TRAIL_SEE := 170.0    # px: a bandit notices a drop this close (in view)
@@ -2982,7 +2982,7 @@ func blast(at: Vector2, by: Actor, r := Dynamite.R, core := Dynamite.CORE, mine 
 			e.shaken = minf(1.0, e.shaken + 0.3)
 	var big := r / Dynamite.R
 	effects._blast_fx(at, big)
-	_scar(at, {})
+	tidying._scar(at, {})
 	sfx("boom", at, 2.0 + 3.0 * (big - 1.0), 0.08)
 	add_shake(lerpf(10.0, 2.0, clampf(player.global_position.distance_to(at) / 500.0, 0.0, 1.0)) * big)
 	make_noise(at, 650.0 * big, "blast", by)
@@ -3074,25 +3074,6 @@ func hit_prop(prop: Dictionary, dmg: int, pierce: int, at: Vector2, by: Actor = 
 
 func hit_fragile(item: Dictionary, at: Vector2, height := -1.0) -> void:
 	breakables.hit_fragile(item, at, height)
-
-
-## Washing down in the dirt, or shot through: the nearest no one else is seeing to.
-func laundry_job(by: Civilian) -> Dictionary:
-	var best: Dictionary = {}
-	var best_d := INF
-	for item in breakables.laundry:
-		if item["state"] == 0:
-			continue
-		var f = item.get("fixer")
-		if f != null and f != by and is_instance_valid(f) and f.alive and not f.gone():
-			continue
-		var d := by.global_position.distance_to(item["at"])
-		if d < best_d:
-			best_d = d
-			best = item
-	if not best.is_empty():
-		best["fixer"] = by
-	return best
 
 
 func feathers(at: Vector2, n: int) -> void:
@@ -3344,226 +3325,7 @@ func trail_lead(e: Enemy, newer: float) -> Dictionary:
 	return {}
 
 
-# ------------------------------------------------------------------ the town tidies up
-
-const WOOD := ["crate", "barrel", "coffin", "trough", "wagon", "covered_wagon", "chair", "table", "coop", "hencrate", "sign",
-	"crate_stack", "upturned_n", "upturned_s", "upturned_e", "upturned_w"]
-const KEEPS := 160.0   # px round the saloon keeper's door: his tables and chairs, not the carpenter's
-const SWEEP_R := 26.0  # px a sweeper's broom clears at a go
-const STRAY := 80.0    # px from the nearest coop: a hen this far off wants shooing home
-var sweeping := {}     # sweeper -> the spot he's sweeping
-
-
-## Something broken for this man to put right, now his: the saloon keeper's own
-## tables and chairs for him; anything wooden for the carpenter, the ones the mayor
-## has tutted over first (like the undertaker and the padre's blessed), then the
-## nearest.
-func repair_job(by: Civilian) -> Dictionary:
-	var keepers: Array = civilians.filter(func(c): return c.keeper and c.alive)
-	var best: Dictionary = {}
-	var best_d := INF
-	for item in breakables.props + breakables.fragile:
-		if item["state"] == 0 or not item["kind"] in WOOD:
-			continue
-		var f = item.get("fixer")
-		if f != null and f != by and is_instance_valid(f) and f.alive and not f.gone():
-			continue
-		var at: Vector2 = item["at"] if item.has("at") else breakables.prop_centre(item)
-		var his: bool = keepers.any(func(k): return k.home.distance_to(at) < KEEPS) and item["kind"] in ["table", "chair"]
-		if by.keeper != his or (by.keeper and by.home.distance_to(at) >= KEEPS):
-			continue
-		var d := by.global_position.distance_to(at)
-		if not by.keeper and scars.any(func(s): return s["prop"] == item and s["seen"]):
-			d -= 100000.0   # on the mayor's list
-		if d < best_d:
-			best_d = d
-			best = item
-	if not best.is_empty():
-		best["fixer"] = by
-	return best
-
-
-func job_at(item: Dictionary) -> Vector2:
-	return item["at"] if item.has("at") else breakables.prop_centre(item)
-
-
-## Somebody standing where it'll be put back: wait.
-func in_the_way(item: Dictionary, by: Civilian) -> bool:
-	if not item.has("hp"):
-		return false   # nothing anyone could be stuck in
-	var at := job_at(item)
-	var all: Array = [player]
-	all.append_array(enemies)
-	all.append_array(civilians)
-	return all.any(func(a): return a != by and a.alive and a.visible and a.global_position.distance_to(at) < 18.0)
-
-
-## Good as new: its old look back, and (a wreck) solid again, cover again.
-func repair(item: Dictionary) -> void:
-	var was: int = item["state"]
-	var spr: Sprite2D = item["sprite"]
-	spr.texture = item["look0"][0]
-	spr.offset = item["look0"][1]
-	spr.z_index = 0
-	if item.has("frame0"):   # (a sign rehung, the washing pegged out again)
-		spr.frame = item["frame0"]
-		item["hits"] = 0
-	item["state"] = 0
-	item["fixer"] = null
-	if item.has("hp"):
-		item["hp"] = breakables.PROP_HP[item["kind"]]
-		if was >= 2:
-			_rebuild(item)
-	elif item["body"] == null:
-		breakables._fragile_body(item, breakables.FRAGILE_R[item["kind"]])
-	scars = scars.filter(func(s): return s["prop"] != item)
-	stats["repaired"] = stats.get("repaired", 0) + 1
-
-
-func _rebuild(prop: Dictionary) -> void:
-	var m: Dictionary = meta["objects"][prop["kind"]]
-	var g: Vector2 = prop["g"]
-	var body := StaticBody2D.new()
-	body.collision_layer = Iso.LAYER_COVER
-	body.collision_mask = 0
-	prop["cells"] = []
-	for r in m["colliders"]:
-		var poly := CollisionPolygon2D.new()
-		poly.polygon = Iso.rect_poly(g.x + r[0], g.y + r[1], g.x + r[2], g.y + r[3])
-		body.add_child(poly)
-		prop["cells"].append_array(_block_cells(g.x + r[0], g.y + r[1], g.x + r[2], g.y + r[3], 0.22))
-	for p in prop["covers"]:
-		var c := _cell(p)
-		if not astar.is_point_solid(c) and not p in cover_points:
-			cover_points.append(p)
-	body.set_meta("prop", prop)
-	statics.add_child(body)
-	prop["body"] = body
-
-
-## The nearest mess for a sweeper (blood, glass, scorch, spilt water), not under a
-## body still lying there and not where the other sweeper's at; or INF.
-func dirt_job(by: Civilian) -> Vector2:
-	var lying: Array = []
-	var all: Array = []
-	all.append_array(enemies)
-	all.append_array(civilians)
-	for a in all:
-		if not a.alive and not a.has_meta("buried") and a.visible:
-			lying.append(a.global_position)
-	var others: Array = []
-	for s in sweeping:
-		if s != by and is_instance_valid(s) and s.alive:
-			others.append(sweeping[s])
-	var best := Vector2.INF
-	var best_d := INF
-	var spots: Array = decals.splats.map(func(s): return s[0])
-	for c in decals.get_children():
-		if not _pool_waits(c):
-			spots.append(c.position)
-	for p in spots:
-		var d: float = by.global_position.distance_to(p)
-		if d >= best_d:
-			continue
-		if lying.any(func(b): return b.distance_to(p) < 24.0) or others.any(func(o): return o.distance_to(p) < 60.0):
-			continue
-		best_d = d
-		best = p
-	if best != Vector2.INF:
-		sweeping[by] = best
-	return best
-
-
-## A bandit's blood pool, its man not yet in the ground: lying by it still, or being
-## hauled off. The sweepers leave it till the undertaker's done with him.
-func _pool_waits(c: Node) -> bool:
-	for pl in blood_pools:
-		if pl["sprite"] == c:
-			if not is_instance_valid(pl["body"]):
-				return false   # (he got up, and ran off the map)
-			var body: Enemy = pl["body"]
-			return not body.alive and not body.has_meta("buried") and body.visible
-	return false
-
-
-## Swept into the dirt: every mark within a broom's reach, and the blood trail too.
-func sweep_at(at: Vector2, by: Civilian) -> void:
-	var n: int = decals.splats.size()
-	decals.splats = decals.splats.filter(func(s): return s[0].distance_to(at) > SWEEP_R)
-	for c in decals.get_children():
-		if c.position.distance_to(at) < SWEEP_R and not _pool_waits(c):
-			c.queue_free()
-			n += 1
-	trails = trails.filter(func(d): return d["at"].distance_to(at) > SWEEP_R)
-	decals.queue_redraw()
-	sweeping.erase(by)
-	stats["swept"] = stats.get("swept", 0) + n - decals.splats.size()
-
-
-## A hen astray (well away from any coop), for a hen woman to shoo home; now hers.
-func stray_hen(by: Civilian) -> Chicken:
-	var best: Chicken = null
-	var best_d := INF
-	for h in breakables.hens:
-		if h.herder != null and h.herder != by and is_instance_valid(h.herder) and h.herder.alive and not h.herder.gone():
-			continue
-		var coop := coop_for(h.position)
-		if coop.is_empty() or h.position.distance_to(coop["at"]) < STRAY:
-			continue
-		var d := by.global_position.distance_to(h.position)
-		if d < best_d:
-			best_d = d
-			best = h
-	if best:
-		best.herder = by
-	return best
-
-
-## The coop a hen there belongs back in: the nearest one standing, or any.
-func coop_for(at: Vector2) -> Dictionary:
-	var best: Dictionary = {}
-	for item in breakables.fragile:
-		if item["kind"] != "coop":
-			continue
-		if best.is_empty() or (item["state"] == 0 and best["state"] != 0) \
-				or (item["state"] == best["state"] and at.distance_to(item["at"]) < at.distance_to(best["at"])):
-			best = item
-	return best
-
-
-## Shooed all the way home: in through the hatch, or (no room, or the coop's in
-## pieces) she pecks about outside it.
-func hen_home(h: Chicken, coop: Dictionary) -> void:
-	h.herder = null
-	if coop["state"] == 0 and coop["hens"] < breakables.HENS_IN["coop"]:
-		coop["hens"] += 1
-		breakables.hens.erase(h)
-		h.queue_free()
-		stats["hens cooped"] = stats.get("hens cooped", 0) + 1
-	else:
-		h.home = coop["at"]   # she pecks about it from now on
-		stats["hens home"] = stats.get("hens home", 0) + 1
-
-
-## Fresh damage (or worse damage to a wreck he's already seen) for the mayor.
-func _scar(at: Vector2, prop: Dictionary) -> void:
-	for s in scars:
-		if not prop.is_empty() and s["prop"] == prop:
-			s["seen"] = false
-			return
-	scars.append({"at": at, "seen": false, "prop": prop})
-
-
-## The nearest damage the mayor hasn't looked at yet, now looked at; or none.
-func scar_to_survey(from: Vector2) -> Dictionary:
-	var best: Dictionary = {}
-	for s in scars:
-		if not s["seen"] and (best.is_empty() or from.distance_to(s["at"]) < from.distance_to(best["at"])):
-			best = s
-	if not best.is_empty():
-		best["seen"] = true
-	return best
-
+# ------------------------------------------------------------------ the guns in the dirt
 
 ## The stranger walks over a gun for a slot he hasn't filled: it's his. One for a
 ## slot he has is a swap he has to mean (F): the gun he could take glints, and the

@@ -76,14 +76,14 @@ func _process(delta: float) -> bool:
 		check(not game.stats.has("cover wrecked") and not game.stats.has("cover damaged"), "the old damage was counted")
 		# three jobs are as good as eleven (and a minute against several): the wreck and
 		# the two holed things nearest him are his, the rest set right before he starts
-		var by_him := func(a, b): return game.job_at(a).distance_to(c.global_position) < game.job_at(b).distance_to(c.global_position)
+		var by_him := func(a, b): return game.tidying.job_at(a).distance_to(c.global_position) < game.tidying.job_at(b).distance_to(c.global_position)
 		wrecked.sort_custom(by_him)
 		var holed: Array = worn.filter(func(p): return p["state"] == 1)
 		holed.sort_custom(by_him)
 		var keep: Array[Dictionary] = [wrecked[0], holed[0], holed[1]]
 		for p in worn:
 			if not p in keep:
-				game.repair(p)
+				game.tidying.repair(p)
 		worn = keep
 	if frame <= 3:
 		return false

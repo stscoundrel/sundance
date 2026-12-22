@@ -3488,6 +3488,8 @@ seconds. A body dragged away leaves it behind.
     and `game.tex`, which hands them out.
   - `scripts/breakables.gd` (`game.breakables`): the cover that wears away, and the glass,
     lanterns, signs, washing and coops that break.
+  - `scripts/tidying.gd` (`game.tidying`): the jobs a fight leaves the townsfolk: repairs,
+    sweeping, the mayor's list, hens to shoo home.
   - `scripts/endings.gd` (`game.endings`): won, lost or buried: the end screen's words
     and the tally, why he died, the town's record kept for the funeral, the credits.
 
