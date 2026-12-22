@@ -246,7 +246,7 @@ func _plan() -> void:
 			p.hp = 1
 			p.chain_burn()
 			check(not p.alive and p.death.get("how") == "chainfire", "burnt to death: %s" % p.death)
-			var why: PackedStringArray = game.why_dead()
+			var why: PackedStringArray = game.endings.why_dead()
 			check("all at once" in why[0] and why[1].contains("at once"), "the end screen says %s" % why)
 			print("  %s %s" % [why[0], why[1]])],
 	]

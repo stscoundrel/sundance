@@ -128,7 +128,7 @@ func _process(delta: float) -> bool:
 				check(padre.has_meta("buried"), "the padre should be out of the story")
 			if dead.has_meta("blessed"):
 				check(game.stats.get("blessings", 0) >= 1, "no blessing counted")
-				var card: String = game._tally()
+				var card: String = game.endings._tally()
 				check("in God's hands" in card, "the end card doesn't mention the padre: " + card)
 				check(not "dead" in card and not "killed" in card, "the end card gives his fate away: " + card)
 				print("card: " + card)

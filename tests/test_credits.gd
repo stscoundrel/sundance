@@ -63,17 +63,17 @@ func _process(_delta: float) -> bool:
 				return done()
 			return false
 		step = "due"
-		check(game.credits_due(), "no credits after the burial")
+		check(game.endings.credits_due(), "no credits after the burial")
 		check(game.hud.hint.begins_with("Enter: the credits"), "end screen says: %s" % game.hud.hint)
 		game.stats["buried"] = false
-		check(not game.credits_due(), "credits after a death in the fight")
+		check(not game.endings.credits_due(), "credits after a death in the fight")
 		game.stats["buried"] = true
 		var out := Credits.make("out")
 		check(out.cards[-1]["lines"][0][1] == "A Good Man Never Dies", "breakout's last card: %s" % [out.cards[-1]])
 		step = "roll"
 		enter()
 		return false
-	var c: Credits = game.credits
+	var c: Credits = game.endings.credits
 	if step == "roll":
 		check(game.state == "credits" and c != null, "Enter didn't roll them: %s" % game.state)
 		if c == null:
@@ -84,7 +84,7 @@ func _process(_delta: float) -> bool:
 			check(all.contains(who), "no %s" % who)
 		check(game.hud.message == "", "the end screen's still up")
 		check(Engine.time_scale == 1.0, "still slowed: %.2f" % Engine.time_scale)
-		check(game.credits_music != null and game.credits_music.playing, "no credits music")
+		check(game.endings.credits_music != null and game.endings.credits_music.playing, "no credits music")
 		check(game.music == null, "the funeral's score still playing under them")
 		step = "cards"
 		since = frame

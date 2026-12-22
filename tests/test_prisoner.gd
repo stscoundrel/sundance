@@ -162,7 +162,7 @@ func _process(delta: float) -> bool:
 				check(Iso.to_grid(m.global_position).distance_to(HOME) < 3.0, "gone at %s, not off the bottom of the map" % Iso.to_grid(m.global_position))
 				check(m.alive and game.stats.get("captive", "") == "saved", "not saved")
 				step = "record"
-				game._keep_record()
+				game.endings._keep_record()
 				var rec: Dictionary = Record.towns().get("puente", {})
 				check(rec.get("striker") == "saved" and not rec.has("captive"), "kept wrong: %s" % rec)
 				check(rec.get("company_wiped") == false, "the company counted wiped out: %s" % rec)

@@ -123,7 +123,7 @@ func _process(delta: float) -> bool:
 						"his last words not cut off: \"%s\"" % c().man.shout)
 					check(absf(t - mark - Captive.COUNT) < 0.5, "shot at %.1f s, not at ten" % (t - mark))
 					check("pay" in game.hud.banner_text, "no word to make them pay: %s" % game.hud.banner_text)
-					check("shot dead, you failed him" in game._tally(), "the end card: %s" % game._tally())
+					check("shot dead, you failed him" in game.endings._tally(), "the end card: %s" % game.endings._tally())
 					phase = 2
 					mark = t
 				elif t - mark > Captive.COUNT + 2.0:
@@ -183,7 +183,7 @@ func _process(delta: float) -> bool:
 				Input.action_release("knife")
 				check(t - mark > Captive.CUT_T - 0.1, "cut loose too quickly")
 				check(c().man.hid_at == c().chapel, "he isn't making for the chapel")
-				check("prisoner: saved" in game._tally(), "the end card: %s" % game._tally())
+				check("prisoner: saved" in game.endings._tally(), "the end card: %s" % game.endings._tally())
 				game.player.global_position = Iso.to_screen(Vector2(-40, -40))   # (out of El General's way)
 				phase = 3
 				mark = t

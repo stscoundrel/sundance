@@ -176,7 +176,7 @@ func powder_up(where: Vector2, who: Actor, placed: bool) -> void:
 	game.blast(where, who, Charge.KINDS["dyn_crate"]["r"], Charge.KINDS["dyn_crate"]["core"])
 	game.stats["powder lost"] = game.clock
 	if game.state == "play":
-		game.end_level(false, "THE POWDER'S GONE UP", "and the bridge still stands.   " + game._tally().trim_suffix("   -   "))
+		game.end_level(false, "THE POWDER'S GONE UP", "and the bridge still stands.   " + game.endings._tally().trim_suffix("   -   "))
 
 
 ## A blast near the crate lying out catches it too.

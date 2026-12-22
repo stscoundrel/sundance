@@ -98,9 +98,9 @@ func _process(delta: float) -> bool:
 			check(h().man.bound and h().man.alive and h().man.global_position == h().trap, "the man isn't on the trap")
 			check(h().man.lift.y < -20.0, "he isn't up on the platform")
 			check(h().state == "waiting" and h().seconds_left() > 200.0, "the hour isn't set: %s, %.0f" % [h().state, h().seconds_left()])
-			check("condemned man: still on the gallows" in game._tally(), "the end card should have him still up there: %s" % game._tally())
+			check("condemned man: still on the gallows" in game.endings._tally(), "the end card should have him still up there: %s" % game.endings._tally())
 			hm.alive = false   # (staged: with nobody left to drop him, he counts as saved)
-			check("condemned man: saved" in game._tally(), "the end card doesn't count him saved with the hangman dead")
+			check("condemned man: saved" in game.endings._tally(), "the end card doesn't count him saved with the hangman dead")
 			hm.alive = true
 			_next()
 		"rope", "rope_n", "rope_s":
@@ -128,7 +128,7 @@ func _process(delta: float) -> bool:
 				check(false, "the rope didn't part: %s" % h().state)
 				_next()
 			elif phase == 3 and h().man.gone():
-				check("condemned man: saved" in game._tally(), "the end card: %s" % game._tally())
+				check("condemned man: saved" in game.endings._tally(), "the end card: %s" % game.endings._tally())
 				game.quiet_after = 0.5
 				phase = 4
 				mark = t
@@ -147,7 +147,7 @@ func _process(delta: float) -> bool:
 				mark = t
 			elif phase == 2 and h().state == "hanged":
 				check(t - mark > Hanging.KICK_T - 0.5, "he was gone too soon (%.1f s)" % (t - mark))
-				check("hanged, you failed him" in game._tally(), "the end card: %s" % game._tally())
+				check("hanged, you failed him" in game.endings._tally(), "the end card: %s" % game.endings._tally())
 				check(h().man.global_position == h().trap, "he's not hanging from the gallows")
 				_next()
 			elif t > 15.0:
@@ -225,7 +225,7 @@ func _process(delta: float) -> bool:
 				mark = t
 			elif phase == 2 and t - mark > 0.5:
 				check(not h().man.alive and h().state == "shot", "the round didn't reach him: %s" % h().state)
-				check("shot dead, you failed him" in game._tally(), "the end card: %s" % game._tally())
+				check("shot dead, you failed him" in game.endings._tally(), "the end card: %s" % game.endings._tally())
 				_next()
 		"aimed":
 			if phase == 0:
