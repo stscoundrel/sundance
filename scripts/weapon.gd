@@ -307,11 +307,13 @@ func part_spent() -> void:
 			tube = randi_range(0, cap())
 
 
-## As another left it: the same chambers, barrels or tube loaded and fired.
+## As another left it: the same chambers, barrels or tube loaded and fired. A revolver
+## dropped with its hammer down (between shots, or its gate open) is cocked as it's
+## taken up, on the chamber the cocking would have brought round.
 func copy_load(o: Weapon) -> void:
 	chambers = o.chambers.duplicate()
-	cur = o.cur
-	cocked = o.cocked
+	cur = (o.cur + 1) % chambers.size() if action == "revolver" and o.state == S.CYCLE else o.cur
+	cocked = true
 	barrels = o.barrels.duplicate()
 	tube = o.tube
 	chambered = o.chambered

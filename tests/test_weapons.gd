@@ -58,6 +58,19 @@ func _init() -> void:
 	run(colt, 2.0)
 	check(colt.state == Weapon.S.READY, "colt ready after interrupted reload")
 	check(colt.chambers.count(1) < 6 and colt.chambers.count(1) > 3, "colt partially reloaded (%s)" % [colt.chambers])
+	# Dropped between shots, or with its gate open: whoever takes it up has a gun that fires.
+	colt.chambers = [1, 1, 1, 1, 1, 1]
+	colt.cur = 0
+	colt.trigger()   # (the hammer down, not yet thumbed back)
+	var taken := Weapon.new("colt", a)
+	taken.copy_load(colt)
+	check(taken.loaded() == 5 and taken.can_fire(), "a Colt dropped between shots won't fire (%s, chamber %d)" % [taken.chambers, taken.cur])
+	run(colt, 0.4)
+	colt.start_reload()
+	taken = Weapon.new("colt", a)
+	taken.copy_load(colt)
+	check(taken.can_fire(), "a Colt dropped with its gate open won't fire")
+	run(colt, 5.0)
 	# Fanning empties the cylinder quickly.
 	colt.chambers = [1, 1, 1, 1, 1, 1]
 	g.shots = 0
