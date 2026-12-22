@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
 func _snow_on(a: Actor, snow: float) -> void:
 	if a.alive or (a is Enemy and a.downed) or a.dying() or a.has_meta("buried") or not a.visible:
 		return
-	if a.has_meta("dragged") or game.in_hand(a):
+	if a.has_meta("dragged") or game.burials.in_hand(a):
 		a.set_meta("snow", 0.0)
 		a.shade("snow", 0.0)
 		return

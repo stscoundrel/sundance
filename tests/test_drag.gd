@@ -134,7 +134,7 @@ func _drop() -> void:
 	for c in game.civilians:
 		if c.undertaker:
 			undertaker = c
-	check(undertaker == null or game.claim_body(undertaker) != body, "the undertaker claimed the body in the stranger's hands")
+	check(undertaker == null or game.burials.claim_body(undertaker) != body, "the undertaker claimed the body in the stranger's hands")
 	Input.action_release("knife")
 	queue.append([0.2, func():
 		check(p.dragging == null and not body.has_meta("dragged") and p.pose == "", "letting go of E didn't drop him")
@@ -156,7 +156,7 @@ func _downed_not() -> void:
 	e.global_position = _here(Vector2(4, 0))
 	e.process_mode = Node.PROCESS_MODE_INHERIT
 	e.go_down(Vector2.RIGHT, p)
-	check(game.body_to_drag(e.global_position, 20.0) == null, "a downed man can be dragged")
+	check(game.burials.body_to_drag(e.global_position, 20.0) == null, "a downed man can be dragged")
 	e.finish(null)
 	e.global_position += Vector2(0, -4000)
 	_pool()

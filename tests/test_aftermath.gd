@@ -123,7 +123,7 @@ func _process(delta: float) -> bool:
 			b = e
 	b.known_corpses.clear()
 	b.st = Enemy.St.GUARD
-	for g in game.graves:
+	for g in game.burials.graves:
 		b.global_position = g + Vector2(20, 0)
 		b.facing = Vector2.LEFT
 		b._perceive(0.1)
@@ -202,7 +202,7 @@ func _prefers_blessed() -> void:
 	by_dist.sort_custom(func(a, b): return a.global_position.distance_to(u.global_position) < b.global_position.distance_to(u.global_position))
 	var far: Enemy = by_dist[by_dist.size() - 1]
 	far.set_meta("blessed", true)
-	var got: Enemy = game.claim_body(u)
+	var got: Enemy = game.burials.claim_body(u)
 	check(got == far, "the undertaker took %s over the blessed %s" % [got.kind if got else "nobody", far.kind])
 	if got:
 		got.remove_meta("claimed_by")

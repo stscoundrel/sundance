@@ -51,6 +51,7 @@ var tidying := Tidying.new(self)   # what's broken or bled on, and whose job it 
 var gang_alarm := GangAlarm.new(self)   # each gang's nerves, its losses, its holdout
 var truce := Truce.new(self)   # Silencio's two gangs: the truce, the blame and the street war
 var guns := LooseGuns.new(self)   # guns in the dirt, and what fell with them
+var burials := Burials.new(self)   # the dead, boot hill and its graves
 var saloon := Saloon.new(self)   # the gang's reserve in the den, and the runner who fetches them
 var front := Front.new(self)   # the picker, the briefing, his guns and kit, Esc's menu: all he sees that isn't the town
 var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
@@ -114,11 +115,6 @@ const FLAG_BREAKS := 0.4    # chance a leva who sees them go down loses heart
 const GUN_FEAR_NEAR := 90.0 # px: men this near one the machine gun cuts down take fright
 const GUN_FEAR_SEEN := 300.0   # px from the stranger: near enough for him to see it, on screen or not
 var _quiet := 0.0
-var graves := PackedVector2Array()
-var to_mourn: Array[Dictionary] = []
-var old_graves := PackedVector2Array()   # the long dead, for the families to go round
-var open_graves: Array[Dictionary] = []  # graves being dug, each with its coffin waiting
-const GRAVES := ["cross", "headstone", "headstone_b", "mound"]
 const FLAT := ["stone_circle"]   # things on the ground people walk across, drawn under them
 # Where the stranger has been shooting from: spots, each a cluster of the places he
 # fired from (the corners of one small house count as one spot, as does turning
@@ -795,10 +791,10 @@ func _build_world() -> void:
 				if prop["sprite"] == spr:
 					prop["ours"] = true
 		if o["type"] == "open_grave":
-			open_graves.append({"g": og, "sprite": spr, "at": Iso.to_screen(og + Vector2(1.1, 1.55)),
+			burials.open_graves.append({"g": og, "sprite": spr, "at": Iso.to_screen(og + Vector2(1.1, 1.55)),
 				"dug": 0.0, "filled": 0.0, "in": false, "done": false, "digger": null})
-		elif o["type"] in GRAVES and _on_boot_hill(og):
-			old_graves.append(Iso.to_screen(og + Vector2(0.25, 0.12)))
+		elif o["type"] in burials.GRAVES and burials._on_boot_hill(og):
+			burials.old_graves.append(Iso.to_screen(og + Vector2(0.25, 0.12)))
 	_litter()
 	for item in breakables.fragile:
 		if item["kind"] == "coop":
@@ -1883,77 +1879,6 @@ func quiet_for() -> float:
 	return _quiet
 
 
-## The dead bandit an undertaker sees to next, now claimed by him: the nearest one
-## the padre has blessed, or else the nearest he isn't about to bless, or else any.
-func claim_body(by: Civilian) -> Enemy:
-	var best: Enemy = null
-	var best_score := INF
-	if level.get("boothills", []).is_empty():
-		return null   # (a town with no boot hill: nowhere to take them)
-	for e in enemies:
-		if e.alive or e.downed or e.dying() or e.has_meta("buried") or _held(e, "claimed_by") or e.has_meta("dragged"):
-			continue
-		var score := by.global_position.distance_to(e.global_position)
-		if not e.has_meta("blessed"):
-			score += 2.0e6 if _held(e, "blessing_by") else 1.0e6   # anywhere in town, the blessed come first
-		if score < best_score:
-			best_score = score
-			best = e
-	if best:
-		best.set_meta("claimed_by", by)
-	return best
-
-
-## The nearest of the dead the padre hasn't blessed yet, townsfolk or bandit.
-func blessing_for(by: Civilian) -> Actor:
-	var dead: Array[Actor] = []
-	dead.append_array(enemies)
-	dead.append_array(civilians)
-	var best: Actor = null
-	var best_d := INF
-	for a in dead:
-		if a.alive or (a is Enemy and a.downed) or a.dying() or a.has_meta("buried") or a.has_meta("blessed") \
-				or _held(a, "blessing_by") or in_hand(a):
-			continue
-		var d := by.global_position.distance_to(a.global_position)
-		if d < best_d:
-			best_d = d
-			best = a
-	if best:
-		best.set_meta("blessing_by", by)
-	return best
-
-
-## Someone (still about, still on it) has this body.
-func _held(a: Actor, key: String) -> bool:
-	if not a.has_meta(key):
-		return false
-	var who: Civilian = a.get_meta(key)
-	return who != null and who.alive and who.body == a
-
-
-## The undertaker already has his tape on him, or has him in tow.
-## A dead man within reach for the stranger to haul off (not one being buried).
-func body_to_drag(from: Vector2, reach: float) -> Enemy:
-	var best: Enemy = null
-	var best_d := reach
-	for e in enemies:
-		if e.alive or e.downed or e.dying() or e.has_meta("buried") or in_hand(e):
-			continue
-		var d := e.global_position.distance_to(from)
-		if d < best_d:
-			best_d = d
-			best = e
-	return best
-
-
-func in_hand(a: Actor) -> bool:
-	if not a.has_meta("claimed_by"):
-		return false
-	var who: Civilian = a.get_meta("claimed_by")
-	return who != null and who.alive and who.body == a and who.st in [Civilian.St.MEASURE, Civilian.St.DRAG]
-
-
 ## Their general down: the gang's lost its head.
 func lose_the_head(who: Enemy) -> void:
 	var gs: Dictionary = gang_alarm.gangs[who.gang]
@@ -2055,23 +1980,6 @@ func take_up_flag(o: Enemy) -> void:
 			return
 
 
-## A free plot on boot hill, a little apart from the other new graves.
-func grave_spot() -> Vector2:
-	var r: Array = level["boothills"][0]
-	var p := Vector2.ZERO
-	for i in 30:
-		p = Iso.to_screen(Vector2(randf_range(r[0] + 1.0, r[2] - 1.0), randf_range(r[1] + 1.0, r[3] - 1.0)))
-		if not is_free(p):
-			continue
-		var apart := true
-		for g in graves:
-			apart = apart and g.distance_to(p) > 16.0
-		if apart:
-			break
-	graves.append(p)
-	return p
-
-
 ## The blood under a body, laid on the ground as he comes to rest and spreading a
 ## little. It's apart from the body's sprite, so it stays put if he's dragged off.
 func lay_pool(a: Actor) -> void:
@@ -2097,16 +2005,6 @@ func lay_pool(a: Actor) -> void:
 	tw.parallel().tween_property(s, "scale", Vector2.ONE * tex_scale, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-## Into the ground: the body's gone (no longer anything for the bandits to find)
-## and a fresh cross marks the spot.
-func bury(body: Actor, at: Vector2) -> void:
-	body.visible = false
-	body.set_meta("buried", true)
-	body.remove_meta("claimed_by")
-	stats["burials"] = stats.get("burials", 0) + 1
-	fresh_grave(at)
-
-
 ## Last night's broken bottles (the level's "litter"), lying where they were dropped:
 ## green and brown glass and a dark stain of what was in them. On their own dice.
 func _litter() -> void:
@@ -2117,51 +2015,6 @@ func _litter() -> void:
 		for i in litter_rng.randi_range(8, 11):
 			decals.add(at + Vector2(litter_rng.randf_range(-8, 8), litter_rng.randf_range(-4, 4)),
 				litter_rng.randf_range(1.1, 1.9), Color(col.r, col.g, col.b, 0.95))
-
-
-func _on_boot_hill(g: Vector2) -> bool:
-	for r in level.get("boothills", []):
-		if g.x >= r[0] and g.x <= r[2] and g.y >= r[1] and g.y <= r[3]:
-			return true
-	return false
-
-
-## The grave digger's done: the pit filled in over the coffin, and a fresh grave.
-func fill_grave(gr: Dictionary) -> void:
-	gr["done"] = true
-	gr["sprite"].visible = false
-	stats["graves dug"] = stats.get("graves dug", 0) + 1
-	fresh_grave(gr["at"])
-
-
-## The coffin let down into the hole: the pit now shows its lid.
-func lower_coffin(gr: Dictionary) -> void:
-	gr["in"] = true
-	var m: Dictionary = meta["objects"]["open_grave_in"]
-	var spr: Sprite2D = gr["sprite"]
-	spr.texture = tex(m["file"])
-	spr.offset = ((Iso.to_screen(gr["g"]) - spr.position) / tex_scale - Vector2(m["anchor"][0], m["anchor"][1])).round()
-
-
-## A heap of fresh earth with the cross at its head, unlike the old graves, and one
-## for the mourners to come to.
-func fresh_grave(at: Vector2) -> void:
-	var g := Iso.to_grid(at)
-	var mf: Array = meta["objects"]["mound"]["footprint"]
-	_place_object("mound", g - Vector2(mf[0], mf[1]) * 0.5)
-	var cf: Array = meta["objects"]["cross"]["footprint"]
-	_place_object("cross", g - Vector2(mf[0] * 0.5 + cf[0] * 0.6, cf[1] * 0.5))
-	to_mourn.append({"at": at, "mourners": 0, "done": false})
-
-
-## The oldest fresh grave nobody has wept over yet, with room for one more at it
-## (two at most), now hers to go to; or none.
-func grave_to_mourn() -> Dictionary:
-	for g in to_mourn:
-		if not g["done"] and g["mourners"] < 2:
-			g["mourners"] += 1
-			return g
-	return {}
 
 
 func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void:

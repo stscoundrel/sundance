@@ -3488,6 +3488,8 @@ seconds. A body dragged away leaves it behind.
     death was, and the street war.
   - `scripts/loose_guns.gd` (`game.guns`): guns lying in the dirt and what falls with a dead
     man, and whose they are to take.
+  - `scripts/burials.gd` (`game.burials`): whose body is whose to see to, boot hill, the
+    graves and their mourners.
   - `scripts/saloon.gd` (`game.saloon`): the gang's reserve in the den, what rouses it and
     the runner who goes for it.
   - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,

@@ -299,7 +299,7 @@ func _handle_actions() -> void:
 		grab_t += get_physics_process_delta_time()
 		if grab_t >= DRAG_GRAB:
 			grab_t = 0.0
-			var b: Enemy = game.body_to_drag(global_position, DRAG_REACH)
+			var b: Enemy = game.burials.body_to_drag(global_position, DRAG_REACH)
 			if b:
 				take_body(b)
 				return

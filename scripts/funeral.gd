@@ -250,7 +250,7 @@ func _buried() -> void:
 	phase = "buried"
 	if grave_spr:
 		grave_spr.visible = false
-	game.fresh_grave(hole)
+	game.burials.fresh_grave(hole)
 	_let_go()
 	game.stats["buried"] = true
 	game.end_level(false, "HE LIVED BY THE GUN", "and by the gun he died.   %d nails in the lid" % coffin.nails)

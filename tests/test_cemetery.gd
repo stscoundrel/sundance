@@ -71,12 +71,12 @@ func _process(delta: float) -> bool:
 		check(digger != null and folk.size() >= 4, "no grave digger, or too few families (%d)" % folk.size())
 		check(digger.has_anim("upper/spade/dig"), "the digger has no digging")
 		check(folk.all(func(c): return c.digger or c.has_anim("upper/grief/mourn")), "a mourner has no grieving poses")
-		check(game.open_graves.size() == 3, "%d open graves" % game.open_graves.size())
+		check(game.burials.open_graves.size() == 3, "%d open graves" % game.burials.open_graves.size())
 		# one is as good as three for the digging, and each is a minute of it: the
 		# nearest the digger is his job, the other two are left as they lie
-		game.open_graves.sort_custom(func(a, b): return a["at"].distance_to(digger.global_position) < b["at"].distance_to(digger.global_position))
-		game.open_graves.resize(1)
-		check(game.old_graves.size() > 40, "only %d old graves" % game.old_graves.size())
+		game.burials.open_graves.sort_custom(func(a, b): return a["at"].distance_to(digger.global_position) < b["at"].distance_to(digger.global_position))
+		game.burials.open_graves.resize(1)
+		check(game.burials.old_graves.size() > 40, "only %d old graves" % game.burials.old_graves.size())
 	if frame <= 3:
 		return false
 	t += delta
@@ -86,11 +86,11 @@ func _process(delta: float) -> bool:
 		game.make_noise(Iso.to_screen(fire_at), 380.0, "enemy_shot", null)
 	match step:
 		"visiting":
-			var all_there := folk.all(func(c): return game._on_boot_hill(Iso.to_grid(c.global_position)))
+			var all_there := folk.all(func(c): return game.burials._on_boot_hill(Iso.to_grid(c.global_position)))
 			if (game.stats.get("mournings", 0) >= 4 and all_there) or t > 45.0:
 				check(game.stats.get("mournings", 0) >= 4, "only %d graves visited" % game.stats.get("mournings", 0))
 				for c in folk:
-					check(game._on_boot_hill(Iso.to_grid(c.global_position)), "%s wandered off to %s" % [c.kind,
+					check(game.burials._on_boot_hill(Iso.to_grid(c.global_position)), "%s wandered off to %s" % [c.kind,
 						Iso.to_grid(c.global_position)])
 				fire_at = FORT
 				fire_every = 1.0
@@ -118,19 +118,19 @@ func _process(delta: float) -> bool:
 				check(false, "they never came back: %s" % [_states()])
 				return _done()
 		"digging":
-			if game.open_graves.all(func(g): return g["done"]):
+			if game.burials.open_graves.all(func(g): return g["done"]):
 				check(game.stats.get("graves dug", 0) == 1, "%d graves counted" % game.stats.get("graves dug", 0))
-				check(game.to_mourn.size() == 1, "%d fresh graves to mourn" % game.to_mourn.size())
-				check(not game.open_graves.any(func(g): return g["sprite"].visible), "an open grave's still showing")
+				check(game.burials.to_mourn.size() == 1, "%d fresh graves to mourn" % game.burials.to_mourn.size())
+				check(not game.burials.open_graves.any(func(g): return g["sprite"].visible), "an open grave's still showing")
 				_next("mourned")
 			elif t > 200.0:
-				check(false, "the digger didn't finish: %s" % [game.open_graves.map(func(g): return [g["dug"], g["filled"]])])
+				check(false, "the digger didn't finish: %s" % [game.burials.open_graves.map(func(g): return [g["dug"], g["filled"]])])
 				return _done()
 		"mourned":
-			if game.to_mourn.all(func(g): return g["done"]):
+			if game.burials.to_mourn.all(func(g): return g["done"]):
 				return _done()
 			elif t > 90.0:
-				check(false, "the fresh graves went unmourned: %s" % [game.to_mourn])
+				check(false, "the fresh graves went unmourned: %s" % [game.burials.to_mourn])
 				return _done()
 	return false
 
