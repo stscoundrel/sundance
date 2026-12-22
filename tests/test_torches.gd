@@ -12,6 +12,8 @@ extends SceneTree
 ##   dropped  - killed, his torch burns on in the dirt (a smaller pool), and gutters out
 ##              in its own time; nobody goes to light it again.
 ##   stamp    - the stranger stamps a dropped one out with E held.
+##   sunup    - his torch put out by day, a man has his long gun in his hands again;
+##              but not one he threw down for his pistol before he took it up.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_torches.gd
 
 var game: Node
@@ -175,4 +177,21 @@ func _plan() -> void:
 			for i in 60:
 				night.dousing(at + Vector2(6.0, 0.0), 1.0 / 60.0)
 			check(not night.is_on(other_light), "not stamped out")],
+		[0.0, func():
+			step = "sunup"
+			var men: Array = game.enemies.filter(func(e): return e.alive and e.lamp.is_empty() and e.loadout.size() == 2 \
+				and not e.loadout[0] in Enemy.PISTOLS and e.loadout[1] in Enemy.PISTOLS and e.has_anim("upper/torch/aim"))
+			check(men.size() >= 2, "not two men with a long gun and a pistol (%d)" % men.size())
+			if men.size() < 2:
+				return
+			for e: Enemy in men.slice(0, 2):
+				var long: String = e.loadout[0]
+				var threw: bool = e == men[1]
+				if threw:
+					e._draw_sidearm()
+				var pistol: String = e.loadout[-1]
+				check(e.take_torch() and e.weapon.kind == pistol, "no pistol out with his torch (%s)" % e.weapon.kind)
+				e.put_torch_down()
+				check(e.weapon.kind == (pistol if threw else long), "%s his %s, and at sunup he has a %s" % [
+					"threw down" if threw else "slung", long, e.weapon.kind])],
 	]

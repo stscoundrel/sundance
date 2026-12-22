@@ -4790,10 +4790,12 @@ func miss(mate: Enemy) -> void:
 	_log("misses a mate")
 
 
-## The long gun is empty and there's no time: he throws it down and draws.
+## The long gun is empty and there's no time: he throws it down and draws. It's gone
+## for good: he won't have it back at sunup, his torch put out, nor patched up.
 func _draw_sidearm() -> void:
 	game.drop_gun(self)
-	weapon = Weapon.new(loadout[1], self)
+	loadout = loadout.slice(1)
+	weapon = Weapon.new(loadout[0], self)
 	weapon.reserve = 999
 	hold_t = 0.45
 	game.sfx("close", global_position, -6.0)
