@@ -72,7 +72,7 @@ func _process(_delta: float) -> bool:
 	_rolled()
 	_stranger()
 	step = "late"
-	var late: Array = game.late_sprites.filter(func(p): return p.contains("/sprites/chars/"))
+	var late: Array = game.sprites.late_sprites.filter(func(p): return p.contains("/sprites/chars/"))
 	check(late.is_empty(), "bodies' parts loaded late: %s" % [late])
 	print("%-12s %s" % [towns[town], ", ".join(game.town_parts().keys().map(
 		func(t): return "%s %d/%d" % [t, game.town_parts()[t].size(), game.meta["chars"][t]["parts"].size()]))])
@@ -87,7 +87,7 @@ func _has(tpl: String, gun: String, who: String) -> void:
 	var parts: Dictionary = game.meta["chars"][tpl]["parts"]
 	if gun == "" or not parts.has(gun):
 		return
-	var ok: bool = game.town_parts().get(tpl, []).has(gun) and game._up_front.has(parts[gun]["atlas"])
+	var ok: bool = game.town_parts().get(tpl, []).has(gun) and game.sprites._up_front.has(parts[gun]["atlas"])
 	check(ok, "%s (%s) can hold a %s, and its poses aren't loaded" % [who, tpl, gun])
 
 
@@ -128,7 +128,7 @@ func _rolled() -> void:
 	step = "rolled"
 	var at: Vector2 = game.player.global_position
 	var tries: Array = []   # [kind, overrides, who]
-	for k in game.town_kinds():
+	for k in game.sprites.town_kinds():
 		if game.enemy_data["types"].has(k):
 			tries.append([k, {}, k])
 	for gang in game.level.get("camps", {}):   # (a camp's men come armed for it: Director._walk_in)

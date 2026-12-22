@@ -3480,6 +3480,8 @@ seconds. A body dragged away leaves it behind.
   with rules of their own have scripts of their own, each handed the game to work on:
   - `scripts/effects.gd` (`game.effects`): muzzle smoke, blood, splinters and dirt,
     broken glass, feathers, flying brass, a blast's cloud. Looks only.
+  - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,
+    and `game.tex`, which hands them out.
   - `scripts/endings.gd` (`game.endings`): won, lost or buried: the end screen's words
     and the tally, why he died, the town's record kept for the funeral, the credits.
 
