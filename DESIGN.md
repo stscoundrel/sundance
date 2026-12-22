@@ -3503,6 +3503,15 @@ seconds. A body dragged away leaves it behind.
   the whole thing, so a man beside one end of a boxcar was drawn behind it. Each
   pixel goes to the piece holding the point it shows, the outline to the piece it
   rings, the shadow to where it falls; the pieces of one thing fade together.
+- A long building with its colliders all of a piece (the fort's walls and gates, the
+  barracks, the big house, the mine mouths, the feast tables) is cut only as it's drawn
+  (`scripts/long_sprite.gd`): upright strips a tile wide, children of its sprite, each
+  sorted halfway between the building's back and front on that part of the screen, so
+  a man at the end of a wall isn't cut in half by it. Everything else (its collision,
+  cover, fading, the map) has it whole. Its bullet holes and soot are kept strip by
+  strip, and its shutters and lanterns stand just in front of theirs. Anything
+  `LongSprite.LONG` (1.5 tiles) or more longer than it's wide gets this, unless it
+  changes its look (breakables, things under snow). `tests/test_long_sprites.gd`.
 - A false-front building (the store, the saloon, the bank and every `frontier()` one:
   hotel, barber, assay office, stamp mill...) has its roof stop at the back of the
   front, with no gable on that side (`fronted_roof` in `tools/world.py`). The front

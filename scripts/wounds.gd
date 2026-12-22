@@ -16,7 +16,7 @@ static var rng := RandomNumberGenerator.new()   # (their own dice: a fight's sta
 
 var adobe := false
 var list: Array[Dictionary] = []   # {at (the wall's foot, screen px from the building), t (along the face), size, seed}
-var marks := Marks.new()
+var marks: Array[Marks] = []   # (one, or on a long building one to each of its strips)
 
 
 ## The painting itself, over the copy (which only clips it).
@@ -28,14 +28,34 @@ class Marks extends Node2D:
 
 
 func setup(spr: Sprite2D, tex_scale: float, is_adobe: bool) -> void:
+	adobe = is_adobe
+	if spr.has_meta("strips"):
+		y_sort_enabled = true
+		for s in LongSprite.strips(spr):
+			var clip := LongSprite.copy(spr, s, LongSprite.WOUNDS)
+			add_child(clip)
+			_mark(clip, tex_scale)
+		return
 	texture = spr.texture
 	centered = spr.centered
 	offset = spr.offset
-	clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	adobe = is_adobe
-	marks.wounds = self
-	marks.scale = Vector2.ONE / tex_scale
-	add_child(marks)
+	_mark(self, tex_scale)
+
+
+func _mark(clip: Sprite2D, tex_scale: float) -> void:
+	clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	var m := Marks.new()
+	m.wounds = self
+	m.scale = Vector2.ONE / tex_scale
+	if clip != self:
+		m.position = -clip.position
+	clip.add_child(m)
+	marks.append(m)
+
+
+func _repaint() -> void:
+	for m in marks:
+		m.queue_redraw()
 
 
 ## A blast struck the wall at `foot` (screen px from the building, on its base line),
@@ -46,13 +66,13 @@ func add(foot: Vector2, normal: Vector2, size: float) -> Dictionary:
 	for w in list:
 		if w["t"] == t and w["at"].distance_to(foot) < 12.0 * maxf(w["size"], size):
 			w["size"] = minf(BIGGEST, maxf(w["size"], size) + 0.35 * minf(w["size"], size))
-			marks.queue_redraw()
+			_repaint()
 			return w
 	var w := {"at": foot, "t": t, "size": minf(BIGGEST, size), "seed": rng.randi()}
 	list.append(w)
 	if list.size() > MAX:
 		list.remove_at(0)
-	marks.queue_redraw()
+	_repaint()
 	return w
 
 
