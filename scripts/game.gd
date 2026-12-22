@@ -1638,6 +1638,8 @@ func _place_object(type: String, g: Vector2) -> Sprite2D:
 	if type in FLAT:
 		spr.z_index = -1   # low enough to walk over: under whoever's crossing it
 	world.add_child(spr)
+	if LongSprite.is_long(fp) and m["collide"] != "none" and not m.has("states") and not m.has("skins"):
+		LongSprite.cut(spr, g, fp)
 	if level.has("reserve") and type == level["reserve"]["den"] and not den.has("sprite") \
 			and not Engine.has_meta("no_reserve"):   # (tests of the street fight leave them indoors)
 		den["sprite"] = spr
@@ -1649,6 +1651,7 @@ func _place_object(type: String, g: Vector2) -> Sprite2D:
 			var sh := Shutter.new()
 			sh.setup(self, spr, m, s, g, Color(c[0] / 226.0, c[1] / 226.0, c[2] / 226.0))
 			spr.add_child(sh)
+			LongSprite.seat(spr, sh, LongSprite.SHUTTERS)
 			shutters.append(sh)
 
 	var made: Array[Shutter] = []
@@ -4200,6 +4203,7 @@ func _overlay(m: Dictionary, o: Dictionary, building: Sprite2D) -> Sprite2D:
 	ov.hframes = int(o["frames"])
 	ov.offset = building.offset + Vector2(m["anchor"][0] - o["anchor"][0], m["anchor"][1] - o["anchor"][1])
 	building.add_child(ov)
+	LongSprite.seat(building, ov, LongSprite.FIXTURES)
 	return ov
 
 
@@ -4251,16 +4255,24 @@ func wall_hole(col: Object, at: Vector2, height: float, normal: Vector2) -> bool
 	if not col.has_meta("building") or normal.y <= 0.05:
 		return false
 	var spr: Sprite2D = col.get_meta("building")
-	var holes: Holes = spr.get_node_or_null("Holes")
+	var p := at - Vector2(0, height * 0.7) - spr.position
+	var called := "Holes"
+	var y := 0.0   # (a long building's are kept a strip at a time)
+	if spr.has_meta("strips"):
+		var i := LongSprite.strip_at(spr, p.x / tex_scale)
+		called += str(i)
+		y = LongSprite.strips(spr)[i]["y"] * tex_scale + LongSprite.HOLES
+	var holes: Holes = spr.get_node_or_null(called)
 	if holes == null:
 		holes = Holes.new()
-		holes.name = "Holes"
+		holes.name = called
+		holes.position.y = y / tex_scale
 		holes.scale = Vector2.ONE / tex_scale
 		if col.get_meta("paint") == "adobe":
 			holes.rim = Color(0.92, 0.84, 0.7, 0.45)   # chipped plaster
 		spr.add_child(holes)
 		spr.move_child(holes, 0)   # (under its shutters, panes, lanterns and signs)
-	holes.add(at - Vector2(0, height * 0.7) - spr.position)
+	holes.add(p - Vector2(0, y))
 	return true
 
 

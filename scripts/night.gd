@@ -819,6 +819,10 @@ func _map_buildings() -> void:
 		var wh := Vector2i(maxi(1, roundi(r.size.x * OCC_SCALE)), maxi(1, roundi(r.size.y * OCC_SCALE)))
 		var fill := Image.create_empty(wh.x, wh.y, false, Image.FORMAT_RH)
 		fill.fill(Color(spr.position.y, 0, 0, 1))
+		for s in LongSprite.strips(spr):   # (a long one has its place strip by strip)
+			var x0 := roundi((spr.position.x + s["x0"] * spr.scale.x - r.position.x) * OCC_SCALE)
+			var x1 := roundi((spr.position.x + s["x1"] * spr.scale.x - r.position.x) * OCC_SCALE)
+			fill.fill_rect(Rect2i(x0, 0, x1 - x0, wh.y), Color(spr.position.y + s["y"] * spr.scale.y, 0, 0, 1))
 		var img: Image = spr.texture.get_image() if spr.texture else null
 		if img == null:
 			map.blit_rect(fill, Rect2i(Vector2i.ZERO, wh), at)
