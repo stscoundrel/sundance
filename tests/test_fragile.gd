@@ -169,6 +169,6 @@ func _blast(pane: Dictionary) -> void:
 
 func _mayor() -> void:
 	step = "mayor"
-	var n: int = game.scars.filter(func(s): return s["prop"] is Dictionary and s["prop"].has("kind") \
+	var n: int = game.tidying.scars.filter(func(s): return s["prop"] is Dictionary and s["prop"].has("kind") \
 		and s["prop"]["kind"] in ["table", "chair", "olla", "lantern", "glass"]).size()
 	check(n >= 6, "the breakage isn't on the mayor's list (%d)" % n)

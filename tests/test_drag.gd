@@ -184,7 +184,7 @@ func _pool() -> void:
 	game.blood_pools.push_front(pool)
 	game.gone_off(ran)
 	queue.append([1.5, func():
-		check(not is_instance_valid(pool["body"]) and not game._pool_waits(mark), "the sweepers wait on a man who's run off")
+		check(not is_instance_valid(pool["body"]) and not game.tidying._pool_waits(mark), "the sweepers wait on a man who's run off")
 		check(game.stats.get("finds a pool", 0) == 1, "the guard never noticed the empty pool")
 		check(g.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH], "he didn't go to look (%s)" % Enemy.St.keys()[g.st])
 		g.process_mode = Node.PROCESS_MODE_DISABLED

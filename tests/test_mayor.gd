@@ -121,7 +121,7 @@ func _wreck() -> void:
 			prop["state"] = 1
 			game.breakables._prop_state(prop, 1)
 	check(got.size() == 2, "no crate or wagon nearby")
-	game._scar(Iso.to_screen(FIRE) + Vector2(10, 20), {})
+	game.tidying._scar(Iso.to_screen(FIRE) + Vector2(10, 20), {})
 
 
 func _done() -> bool:

@@ -101,7 +101,7 @@ func _wreck(item: Dictionary, n: int) -> void:
 		game.breakables._prop_state(item, n)
 	else:
 		while item["state"] < n:
-			game.hit_fragile(item, game.job_at(item))
+			game.hit_fragile(item, game.tidying.job_at(item))
 
 
 func _mend() -> void:
@@ -114,11 +114,11 @@ func _mend() -> void:
 	barrels.sort_custom(func(a, b): return game.breakables.prop_centre(a).distance_to(cp) < game.breakables.prop_centre(b).distance_to(cp))
 	var crate_d: float = game.breakables.prop_centre(crate).distance_to(cp)
 	barrel = barrels.filter(func(b): return game.breakables.prop_centre(b).distance_to(cp) > crate_d + 150.0)[0]   # (well past the crate, no further)
-	var chairs: Array = _of("chair").filter(func(c): return c["at"].distance_to(keeper.home) > game.KEEPS)
+	var chairs: Array = _of("chair").filter(func(c): return c["at"].distance_to(keeper.home) > game.tidying.KEEPS)
 	chairs.sort_custom(func(a, b): return a["at"].distance_to(cp) < b["at"].distance_to(cp))
 	chair = chairs[0]
-	table = _of("table").filter(func(c): return c["at"].distance_to(keeper.home) < game.KEEPS)[0]
-	schair = _of("chair").filter(func(c): return c["at"].distance_to(keeper.home) < game.KEEPS)[0]
+	table = _of("table").filter(func(c): return c["at"].distance_to(keeper.home) < game.tidying.KEEPS)[0]
+	schair = _of("chair").filter(func(c): return c["at"].distance_to(keeper.home) < game.tidying.KEEPS)[0]
 	_wreck(crate, 2)
 	_wreck(barrel, 1)
 	_wreck(chair, 2)
@@ -128,7 +128,7 @@ func _mend() -> void:
 	var cells: Array = crate["cells"].duplicate()
 	check(crate["body"] == null, "a wrecked crate still stands")
 	# the mayor has seen the barrel (further off than the crate)
-	for s in game.scars:
+	for s in game.tidying.scars:
 		if s["prop"] == barrel:
 			s["seen"] = true
 	queue = [[150.0, func():
@@ -142,7 +142,7 @@ func _mend() -> void:
 		check(crate["covers"].any(func(p): return p in game.cover_points), "the mended crate isn't cover")
 		check(table in by_keeper and schair in by_keeper, "the keeper didn't see to his own table and chair")
 		check(not chair in by_keeper, "the keeper mended a chair that isn't his")
-		check(not game.scars.any(func(s): return s["prop"] in watching), "mended things still on the mayor's list")
+		check(not game.tidying.scars.any(func(s): return s["prop"] in watching), "mended things still on the mayor's list")
 		_sweep(),
 		func(): return watching.all(func(i): return i["state"] == 0)]]
 
@@ -171,14 +171,14 @@ func _hens() -> void:
 	var c: Dictionary = crates[0]
 	game.hit_fragile(c, c["at"])
 	queue.append([120.0, func():
-		var strays: Array = game.breakables.hens.filter(func(h): return h.position.distance_to(game.coop_for(h.position)["at"]) >= game.STRAY)
+		var strays: Array = game.breakables.hens.filter(func(h): return h.position.distance_to(game.tidying.coop_for(h.position)["at"]) >= game.tidying.STRAY)
 		print("hens: %d strays left; %s cooped, %s home" % [strays.size(), game.stats.get("hens cooped", 0),
 			game.stats.get("hens home", 0)])
 		check(strays.size() <= 1, "%d hens still astray" % strays.size())
 		check(game.stats.get("hens cooped", 0) + game.stats.get("hens home", 0) >= 2, "nobody shooed the hens home")
 		_scare(),
 		func(): return game.stats.get("hens cooped", 0) + game.stats.get("hens home", 0) >= 2 \
-			and game.breakables.hens.filter(func(h): return h.position.distance_to(game.coop_for(h.position)["at"]) >= game.STRAY).size() <= 1])
+			and game.breakables.hens.filter(func(h): return h.position.distance_to(game.tidying.coop_for(h.position)["at"]) >= game.tidying.STRAY).size() <= 1])
 
 
 func _scare() -> void:

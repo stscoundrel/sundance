@@ -1354,7 +1354,7 @@ func _mayor(delta: float) -> void:
 
 ## The next wreck to tut over, or home when there's none (or he's seen enough).
 func _next_scar() -> void:
-	scar = game.scar_to_survey(global_position) if toured < TOUR else {}
+	scar = game.tidying.scar_to_survey(global_position) if toured < TOUR else {}
 	if scar.is_empty():
 		if toured > 0 and global_position.distance_to(home) > 10.0:
 			path = game.find_path(global_position, home)
@@ -1373,31 +1373,31 @@ func _next_scar() -> void:
 ## The quiet's back: anything for him to see to?
 func _find_work() -> bool:
 	if carpenter or keeper:
-		job = game.repair_job(self)
+		job = game.tidying.repair_job(self)
 		if not job.is_empty():
-			var at: Vector2 = game.job_at(job)
+			var at: Vector2 = game.tidying.job_at(job)
 			var stand := at + (global_position - at).normalized() * 16.0
 			path = game.find_path(global_position, stand if game.is_free(stand) else game.free_point_near(stand, 16.0, dice))
 			path_i = 0
 			st = St.TO_FIX
 			return true
 	if sweeper:
-		dirt = game.dirt_job(self)
+		dirt = game.tidying.dirt_job(self)
 		if dirt != Vector2.INF:
 			path = game.find_path(global_position, dirt if game.is_free(dirt) else game.free_point_near(dirt, 12.0, dice))
 			path_i = 0
 			st = St.TO_SWEEP
 			return true
 	if henwife:
-		hen = game.stray_hen(self)
+		hen = game.tidying.stray_hen(self)
 		if hen:
 			st = St.HERD
 			work_t = 40.0   # (she gives up on one that won't be shooed)
 			repath_t = 0.0
 			return true
-		job = game.laundry_job(self)   # the washing shot through, or down in the dirt: out again
+		job = game.tidying.laundry_job(self)   # the washing shot through, or down in the dirt: out again
 		if not job.is_empty():
-			var at: Vector2 = game.job_at(job)
+			var at: Vector2 = game.tidying.job_at(job)
 			path = game.find_path(global_position, at if game.is_free(at) else game.free_point_near(at, 14.0))
 			path_i = 0
 			st = St.TO_FIX
@@ -1418,7 +1418,7 @@ func _mend(delta: float) -> void:
 				knock_t = 0.0
 		St.FIX:
 			velocity = Vector2.ZERO
-			desired = (game.job_at(job) - global_position).normalized()
+			desired = (game.tidying.job_at(job) - global_position).normalized()
 			if keeper:
 				pose = "tidy"
 			elif henwife:
@@ -1433,10 +1433,10 @@ func _mend(delta: float) -> void:
 			work_t -= delta
 			if work_t > 0.0:
 				return
-			if game.in_the_way(job, self):
+			if game.tidying.in_the_way(job, self):
 				work_t = 1.0   # someone's standing right there
 				return
-			game.repair(job)
+			game.tidying.repair(job)
 			job = {}
 			crouched = false
 			if _rf() < 0.5:
@@ -1462,7 +1462,7 @@ func _sweep(delta: float) -> void:
 				game.sfx("sweep", global_position, -14.0, 0.15, dice)
 			work_t -= delta
 			if work_t <= 0.0:
-				game.sweep_at(dirt, self)
+				game.tidying.sweep_at(dirt, self)
 				dirt = Vector2.INF
 				if _rf() < 0.2:
 					_say(_line("work", ["..."]))
@@ -1482,7 +1482,7 @@ func _herd(delta: float) -> void:
 		_drop_job()
 		st = St.IDLE
 		return
-	var coop: Dictionary = game.coop_for(hen.position)
+	var coop: Dictionary = game.tidying.coop_for(hen.position)
 	var ahead: Vector2 = hen.heading() if hen.st == Chicken.S.HERD else coop["at"]
 	var behind: Vector2 = hen.position + (hen.position - ahead).normalized() * 16.0
 	if global_position.distance_to(behind) > 12.0:
@@ -1507,7 +1507,7 @@ func _drop_job() -> void:
 		job["fixer"] = null
 	job = {}
 	if dirt != Vector2.INF:
-		game.sweeping.erase(self)
+		game.tidying.sweeping.erase(self)
 		dirt = Vector2.INF
 	if hen and is_instance_valid(hen) and hen.herder == self:
 		hen.herder = null
