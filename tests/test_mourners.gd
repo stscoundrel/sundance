@@ -58,7 +58,7 @@ func _process(delta: float) -> bool:
 			var e: Enemy = game.enemies[i]
 			e.process_mode = Node.PROCESS_MODE_INHERIT
 			e.die(Vector2.RIGHT)
-			game.bury(e, game.grave_spot())
+			game.burials.bury(e, game.burials.grave_spot())
 		for e in game.enemies:
 			if e.alive:
 				e.st = Enemy.St.GUARD   # whoever saw it keeps it to himself
@@ -70,7 +70,7 @@ func _process(delta: float) -> bool:
 			if not stages.has("mourning"):
 				stages["mourning"] = clock
 				var near := INF
-				for g in game.to_mourn:
+				for g in game.burials.to_mourn:
 					near = minf(near, g["at"].distance_to(m.global_position))
 				check(near < 30.0, "she mourns %.0f px from the nearest grave" % near)
 			# a few seconds in, gunfire nearby
@@ -82,17 +82,17 @@ func _process(delta: float) -> bool:
 			stages["fled"] = clock
 			check(scared.mourning.is_empty(), "she ran but kept her claim on the grave")
 	var done := 0
-	for g in game.to_mourn:
+	for g in game.burials.to_mourn:
 		done += 1 if g["done"] else 0
 	var home := true
 	for m in mourners:
 		home = home and m.gone()
-	if (done < game.to_mourn.size() or not home) and clock < LIMIT:
+	if (done < game.burials.to_mourn.size() or not home) and clock < LIMIT:
 		return false
-	print("after %.0f s: %d of %d graves mourned; stages %s; %s" % [clock, done, game.to_mourn.size(), stages, game.stats])
+	print("after %.0f s: %d of %d graves mourned; stages %s; %s" % [clock, done, game.burials.to_mourn.size(), stages, game.stats])
 	check(stages.has("mourning") and stages["mourning"] > stages["buried"] + QUIET * 0.8, "she came out before the town was quiet")
 	check(stages.has("fled"), "the shot didn't send her running")
-	check(done == game.to_mourn.size(), "every fresh grave should be mourned")
+	check(done == game.burials.to_mourn.size(), "every fresh grave should be mourned")
 	check(home, "the mourners should all go home in the end")
 	print("mourners test: ", "OK" if failures == 0 else "%d failures" % failures)
 	quit(1 if failures else 0)

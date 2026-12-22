@@ -62,7 +62,7 @@ func _map() -> void:
 	for rec in game.placed:
 		count[rec["type"]] = count.get(rec["type"], 0) + 1
 	var graves := 0
-	for k in game.GRAVES:
+	for k in game.burials.GRAVES:
 		graves += count.get(k, 0)
 	check(graves > 150, "only %d graves" % graves)
 	check(count.get("stone_circle", 0) == 1 and count.get("open_grave", 0) >= 1, "no circle, no grave: %s" % count)
@@ -70,7 +70,7 @@ func _map() -> void:
 	# the graves go on north to the dinner tables
 	var north := 0
 	for o in game.level["objects"]:
-		if o["type"] in game.GRAVES and o["y"] < 22.0:
+		if o["type"] in game.burials.GRAVES and o["y"] < 22.0:
 			north += 1
 	check(north > 40, "only %d graves up by the tables" % north)
 	# the guests came a long way: the road's lined with their wagons and horses
@@ -94,14 +94,14 @@ func _map() -> void:
 			var mid := Iso.to_screen(Vector2(o["x"] + fp[0] * 0.5, o["y"] + fp[1] * 0.5))
 			check(game.astar.is_point_solid(game._cell(mid)), "the crypt at %s,%s can be walked through" % [o["x"], o["y"]])
 	# his own grave is nobody's to fill: the digger has only his row by the undertaker's
-	check(game.open_graves.size() == 3 and game.open_graves.all(func(gr): return gr["g"].x < 32.0),
-		"the digger's graves: %s" % [game.open_graves.map(func(gr): return gr["g"])])
+	check(game.burials.open_graves.size() == 3 and game.burials.open_graves.all(func(gr): return gr["g"].x < 32.0),
+		"the digger's graves: %s" % [game.burials.open_graves.map(func(gr): return gr["g"])])
 	# the day's dead go in the undertaker's own plot, not on top of the old graves
 	var plot: Array = game.level["boothills"][0]
 	for i in 5:
-		var g := Iso.to_grid(game.grave_spot())
+		var g := Iso.to_grid(game.burials.grave_spot())
 		check(g.x > plot[0] and g.x < plot[2] and g.y > plot[1] and g.y < plot[3], "a fresh grave at %s, off his plot" % g)
-	game.graves.clear()
+	game.burials.graves.clear()
 	check(game.meta.has("ground_funeral") and game.level["ground"] == "ground_funeral", "no ground of its own")
 	var mat := game.post.material as ShaderMaterial
 	check(mat.get_shader_parameter("sat") < 0.7 and mat.get_shader_parameter("tint").z > 1.0, "still the desert's sun")

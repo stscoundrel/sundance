@@ -114,7 +114,7 @@ func _set_up() -> void:
 			e.st = Enemy.St.GUARD   # nobody makes a fuss
 	await process_frame   # the cartridges go down a frame later
 	for i in range(2, 7):
-		game.bury(near[i][1], game.grave_spot())
+		game.burials.bury(near[i][1], game.burials.grave_spot())
 	var thrown: Dictionary = game.guns._place_gun("rifle", Iso.to_screen(Vector2(40.0, 31.0)), 0.0)
 	for g in game.guns.loose_guns:
 		if g["under"] in unburied:

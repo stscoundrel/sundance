@@ -879,7 +879,7 @@ func _idle(delta: float) -> void:
 		_go_inside(false)   # home again, and in at the door
 		return
 	if undertaker and game.quiet_for() >= game.quiet_after:
-		body = game.claim_body(self)
+		body = game.burials.claim_body(self)
 		if body:
 			st = St.TO_BODY
 			path = game.find_path(global_position, body.global_position)
@@ -906,7 +906,7 @@ func _idle(delta: float) -> void:
 		if flirt_cd <= 0.0 and _calm() and game.flirting_ok() and _go_to_beau():
 			return
 	if priest and (brave or game.quiet_for() >= game.quiet_after):
-		body = game.blessing_for(self)
+		body = game.burials.blessing_for(self)
 		if body:
 			st = St.TO_BLESS
 			path = game.find_path(global_position, body.global_position)
@@ -995,7 +995,7 @@ func _work(delta: float) -> void:
 			desired = (body.global_position - global_position).normalized()
 			work_t -= delta
 			if work_t <= 0.0:
-				grave = game.grave_spot()
+				grave = game.burials.grave_spot()
 				path = game.find_path(global_position, grave)
 				path_i = 0
 				trail = body.global_position
@@ -1009,7 +1009,7 @@ func _work(delta: float) -> void:
 				trail = body.global_position
 				game.decals.add(trail, _rr(1.2, 2.2), Color(0.34, 0.07, 0.05, 0.4), true)
 			if there:
-				game.bury(body, grave)
+				game.burials.bury(body, grave)
 				body = null
 				st = St.IDLE
 				wait = _rr(2.0, 4.0)
@@ -1028,7 +1028,7 @@ func _drop_body() -> void:
 
 func _bless(delta: float) -> void:
 	# gone, or already in the undertaker's hands: on to the next
-	if body == null or body.has_meta("buried") or game.in_hand(body):
+	if body == null or body.has_meta("buried") or game.burials.in_hand(body):
 		_drop_body()
 		st = St.IDLE
 		return
@@ -1061,7 +1061,7 @@ func _bless(delta: float) -> void:
 
 ## A fresh grave wants weeping over: out she comes, in black, and up to boot hill.
 func _to_a_grave() -> void:
-	var g: Dictionary = game.grave_to_mourn()
+	var g: Dictionary = game.burials.grave_to_mourn()
 	if g.is_empty():
 		return
 	_come_out()
@@ -1560,7 +1560,7 @@ func _sister_inside() -> void:
 		_come_out()
 		_shelter()
 	elif inside_t > 10.0 and _padre_gone() and game.quiet_for() >= game.quiet_after + back_after:
-		var b: Actor = game.blessing_for(self)
+		var b: Actor = game.burials.blessing_for(self)
 		if b:
 			_come_out()
 			_to_bless(b)
@@ -1569,7 +1569,7 @@ func _sister_inside() -> void:
 func _sister_idle() -> void:
 	velocity = Vector2.ZERO
 	if _padre_gone() and game.quiet_for() >= game.quiet_after:
-		var b: Actor = game.blessing_for(self)
+		var b: Actor = game.burials.blessing_for(self)
 		if b:
 			_to_bless(b)
 			return
@@ -2183,7 +2183,7 @@ func _came_on_a_body(delta: float) -> bool:
 		return false
 	body_look = 0.5
 	for a in _everyone():
-		if a.alive or a == self or a.has_meta("buried") or a.has_meta("cried_over") or game.in_hand(a) \
+		if a.alive or a == self or a.has_meta("buried") or a.has_meta("cried_over") or game.burials.in_hand(a) \
 				or (a is Enemy and a.downed) or a.global_position.distance_to(global_position) > BODY_SEE \
 				or not sees(a.global_position):
 			continue
@@ -2358,10 +2358,10 @@ func _let_go_of_dancer() -> void:
 ## Another grave to stand at: a fresh one if there's one nobody's wept over, else one
 ## of the old ones round about.
 func _next_grave() -> void:
-	var g: Dictionary = game.grave_to_mourn()
+	var g: Dictionary = game.burials.grave_to_mourn()
 	if g.is_empty():
 		var near: Array[Vector2] = []
-		for p in game.old_graves:
+		for p in game.burials.old_graves:
 			if p.distance_to(home) < VISIT_NEAR:
 				near.append(p)
 		if near.is_empty():
@@ -2402,7 +2402,7 @@ func _west_edge() -> Vector2:
 func _next_pit() -> bool:
 	var best := INF
 	pit = {}
-	for gr in game.open_graves:
+	for gr in game.burials.open_graves:
 		if gr["done"] or (gr["digger"] != null and gr["digger"] != self):
 			continue
 		var d: float = global_position.distance_to(gr["at"])
@@ -2436,13 +2436,13 @@ func _dig(delta: float) -> void:
 			if not pit["in"]:
 				pit["dug"] += delta
 				if pit["dug"] >= DIG_T:
-					game.lower_coffin(pit)
+					game.burials.lower_coffin(pit)
 					if _rf() < 0.6:
 						_say(_line("work", ["Hm."]))
 			else:
 				pit["filled"] += delta
 				if pit["filled"] >= FILL_T:
-					game.fill_grave(pit)
+					game.burials.fill_grave(pit)
 					pit = {}
 					st = St.IDLE
 					wait = _rr(2.0, 4.0)
