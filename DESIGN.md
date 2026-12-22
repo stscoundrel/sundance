@@ -3475,6 +3475,13 @@ seconds. A body dragged away leaves it behind.
 ## Tech
 
 - Godot 4 (GDScript). The world is built in code from `data/town.json`.
+- The town is `scripts/game.gd`: it builds the place, keeps what everyone shares (the
+  people, the clock, the pathfinding grid, sight lines, noise) and runs the frame. Jobs
+  with rules of their own have scripts of their own, each handed the game to work on:
+  - `scripts/effects.gd` (`game.effects`): muzzle smoke, blood, splinters and dirt,
+    broken glass, feathers, flying brass, a blast's cloud. Looks only.
+
+  What many scripts call is still called on the game (`game.blood`), which hands it on.
 - The view: no stretch mode; the camera's zoom and the HUD's scale are worked out from
   the window (`view_fit` in `game.gd`, again on every resize). The art is always a whole
   number of screen pixels to a world pixel, at least 3 (a 1280x720 window shows 427x240
