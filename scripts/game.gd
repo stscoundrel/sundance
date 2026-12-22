@@ -46,6 +46,7 @@ var size := 40
 # many others call stays callable here (game.blood...), handed on.
 var effects := Effects.new(self)   # smoke, blood, splinters, brass, a blast's cloud: looks only
 var sprites := TownSprites.new(self)   # the bodies, guns and small things this town loads, up front
+var saloon := Saloon.new(self)   # the gang's reserve in the den, and the runner who fetches them
 var front := Front.new(self)   # the picker, the briefing, his guns and kit, Esc's menu: all he sees that isn't the town
 var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
 
@@ -126,15 +127,6 @@ const FLAT := ["stone_circle"]   # things on the ground people walk across, draw
 # weapon (how it was left loaded, if known), his (the stranger put it down)}
 var loose_guns: Array[Dictionary] = []
 var at_feet: Dictionary = {}   # the gun the stranger's standing over, his to take (F)
-# The gang's reserve, drinking in the den (the saloon) until the shooting comes close
-# and loud enough (heat), or a runner fetches them. Silence the street first and
-# they never come; once out, they have to die too.
-const DEN_EAR := 450.0       # px from the den door: gunfire this close heats it up
-const DEN_HEAT := 7.0        # this much heat (about a shot each) and out they come
-const DEN_COOL := 0.25       # heat lost a second
-const RUNNER_AFTER := 3.0    # seconds of fighting before someone runs for help
-const RUNNER_CD := 15.0      # after a runner falls, before another goes
-var den := {}
 # Where the stranger has been shooting from: spots, each a cluster of the places he
 # fired from (the corners of one small house count as one spot, as does turning
 # from side to side). Bandits who've seen him peek out of one twice hold their aim
@@ -213,7 +205,7 @@ const HENS_OUT := 2                           # pecking about each coop from the
 var hens: Array[Chicken] = []
 var fragile: Array[Dictionary] = []   # {kind, at, state, last, sprite, body, (glass: a, b, z, shutter)}
 var props: Array[Dictionary] = []   # {kind, sprite, body, g, fp, hp, state, cells, covers}
-var _solid := {}                    # cell -> how many things block it   # {centre, points (newest first), peeks, kills, last_t}                # {door, sprite, squad, heat, rallied, cause, spawn_t, runner, runner_cd, fight_t, alarm}   # fresh graves: {at, mourners, done}
+var _solid := {}                    # cell -> how many things block it   # {centre, points (newest first), peeks, kills, last_t}   # fresh graves: {at, mourners, done}
 var verdict_t := 0.0                # a sin of his on screen for a moment ("AN INNOCENT"...)
 var verdict_title := ""
 var verdict_sub := ""
@@ -884,13 +876,13 @@ func _build_world() -> void:
 		if not ds.is_empty() and hi < houses.size():
 			hi += 1
 
-	if den.has("sprite"):
+	if saloon.den.has("sprite"):
 		var d0: Array = meta["objects"][level["reserve"]["den"]]["doors"][0]
-		var dp := Iso.to_screen(den["corner"] + Vector2(d0[0], d0[1]))
-		den.merge({"door": dp if is_free(dp) else free_point_near(dp, 20.0), "squad": level["reserve"]["squad"],
+		var dp := Iso.to_screen(saloon.den["corner"] + Vector2(d0[0], d0[1]))
+		saloon.den.merge({"door": dp if is_free(dp) else free_point_near(dp, 20.0), "squad": level["reserve"]["squad"],
 			"heat": 0.0, "rallied": false, "cause": "", "spawn_t": -1.0, "runner": null, "runner_cd": 0.0,
 			"fight_t": 0.0, "alarm": dp})
-		for k in den["squad"]:
+		for k in saloon.den["squad"]:
 			warm_type(k)
 
 	# keep only cover points that are reachable and off obstacles
@@ -965,10 +957,10 @@ func _place_object(type: String, g: Vector2) -> Sprite2D:
 	world.add_child(spr)
 	if LongSprite.is_long(fp) and m["collide"] != "none" and not m.has("states") and not m.has("skins"):
 		LongSprite.cut(spr, g, fp)
-	if level.has("reserve") and type == level["reserve"]["den"] and not den.has("sprite") \
+	if level.has("reserve") and type == level["reserve"]["den"] and not saloon.den.has("sprite") \
 			and not Engine.has_meta("no_reserve"):   # (tests of the street fight leave them indoors)
-		den["sprite"] = spr
-		den["corner"] = g
+		saloon.den["sprite"] = spr
+		saloon.den["corner"] = g
 	if m.has("shutters"):
 		var paints: Array = meta["shutter_paint"][m["paint"]]
 		var c: Array = paints[Shutter.rng.randi() % paints.size()]
@@ -2052,7 +2044,7 @@ func _physics_process(delta: float) -> void:
 	verdict_t = maxf(0.0, verdict_t - delta)
 	dyn_cd = maxf(0.0, dyn_cd - delta)
 	_pick_up_guns()
-	_update_den(delta)
+	saloon._update_den(delta)
 	_quiet = clock - last_gunfire
 	for e in enemies:
 		if e.alive and e.st == Enemy.St.COMBAT:
@@ -2455,11 +2447,7 @@ func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void
 		last_gunfire_at = pos
 		for sh in shutters:
 			sh.hear_shot(pos, radius)
-		if den.has("door") and not den["rallied"] and pos.distance_to(den["door"]) < DEN_EAR:
-			den["heat"] += 3.0 if kind == "blast" else 1.0
-			den["alarm"] = pos
-			if den["heat"] >= DEN_HEAT:
-				rally("gunfire")
+		saloon.hear_shot(pos, kind)
 	if night and kind in ["shot", "enemy_shot"]:
 		night.flash(pos, "shot")   # (the muzzle flash, lighting him and all round him a moment)
 	if kind == "shot" and source == player:
@@ -2610,7 +2598,7 @@ func _on_enemy_died(e: Actor) -> void:
 				g["ammo_kind"] = ammo
 				break
 	_maybe_posse()
-	var coming: bool = den.has("door") and den["rallied"] and not den["squad"].is_empty() \
+	var coming: bool = saloon.den.has("door") and saloon.den["rallied"] and not saloon.den["squad"].is_empty() \
 		or director != null and not director.done()   # (more on the way: it isn't over)
 	if alive_enemies() == 0 and state == "play" and not coming and cargo == null and bridge == null:   # (the cargo's won at the wagon, the bridge back at the camp)
 		endings.town_quiet()
@@ -2833,103 +2821,6 @@ func claim_gun(by: Civilian, from: Vector2, within := INF) -> Dictionary:
 
 
 # ------------------------------------------------------------------ the den
-
-func _update_den(delta: float) -> void:
-	if not den.has("door"):
-		return
-	if den["rallied"]:
-		_spill_out(delta)
-		return
-	den["heat"] = maxf(0.0, den["heat"] - DEN_COOL * delta)
-	den["runner_cd"] = maxf(0.0, den["runner_cd"] - delta)
-	var fighting := false
-	for e in enemies:
-		if e.alive and e.st == Enemy.St.COMBAT:
-			fighting = true
-			break
-	den["fight_t"] = den["fight_t"] + delta if fighting else 0.0
-	var r = den["runner"]
-	if r != null and (not is_instance_valid(r) or not r.alive):
-		den["runner"] = null
-		den["runner_cd"] = RUNNER_CD
-		r = null
-	if r == null and fighting and den["fight_t"] > RUNNER_AFTER and den["runner_cd"] <= 0.0:
-		_send_runner()
-
-
-## Someone breaks off from the fight and runs for the saloon: the least use in it
-## (the weak types first), nearest the door, and not the one with the stranger in
-## his sights.
-func _send_runner() -> void:
-	var best: Enemy = null
-	var best_score := INF
-	for e in enemies:
-		if not e.alive or e.st != Enemy.St.COMBAT or e.in_posse or e.rank >= 2 or e.sees_player or e.posted():
-			continue
-		var score: float = e.global_position.distance_to(den["door"])
-		score += 0.0 if e.kind in ["bandido", "pistolero", "drunkard"] else 300.0
-		if score < best_score:
-			best_score = score
-			best = e
-	if best:
-		den["runner"] = best
-		best.run_for_help(den["door"])
-		stats["runners"] = stats.get("runners", 0) + 1
-
-
-## The reserve comes out: a shout from inside, the den's shutters slam, and a
-## moment later they spill out of the door one after another, spoiling for a fight.
-func rally(cause: String) -> void:
-	if den.is_empty() or den["rallied"] or state != "play":
-		return
-	den["rallied"] = true
-	den["cause"] = cause
-	den["spawn_t"] = 2.5   # chairs scrape: a moment's warning
-	if seen_pos != Vector2.ZERO and staleness() < 10.0:
-		den["alarm"] = seen_pos
-	for sh in shutters:
-		if sh.get_parent() == den["sprite"] and not sh.shut:
-			sh._slam_in(randf_range(0.0, 0.6))
-	hud.banner("¡Vámonos, muchachos!  The saloon empties!")
-	sfx("sting", null, -6.0, 0.0)
-	stats["rally"] = cause
-
-
-func _spill_out(delta: float) -> void:
-	if den["squad"].is_empty() or state != "play":
-		return
-	den["spawn_t"] -= delta
-	if den["spawn_t"] > 0.0:
-		return
-	den["spawn_t"] = 0.7
-	var kind: String = den["squad"].pop_front()
-	var door: Vector2 = den["door"]
-	var at := door + Vector2(randf_range(-6.0, 6.0), randf_range(0.0, 6.0))
-	var en := _add_enemy(kind, at, PackedVector2Array(), rad_to_deg((den["alarm"] - door).angle()))
-	# after the fight: back out front of the den, each to his own spot, out in the
-	# open towards where the trouble was (all on one, or one they can't reach, and
-	# they'd jostle there for good, blocking the way past)
-	var fwd: Vector2 = (den["alarm"] - door).normalized()
-	var homes: Array = den.get_or_add("homes", [])
-	var angles: Array = range(12).map(func(k): return k * TAU / 12.0)
-	angles.sort_custom(func(a, b): return Vector2.from_angle(a).dot(fwd) > Vector2.from_angle(b).dot(fwd))
-	en.home = door + fwd * 40.0
-	var found := false
-	for r in [36.0, 56.0, 76.0]:
-		for a in angles:
-			var spot: Vector2 = door + Vector2.from_angle(a) * r
-			if is_free(spot) and clear_path(door, spot) and homes.all(func(h): return h.distance_to(spot) > 18.0):
-				en.home = spot
-				found = true
-				break
-		if found:
-			break
-	homes.append(en.home)
-	en.enter_combat(den["alarm"], false, false)
-	if randf() < 0.5:
-		en.say_line("spot", ["¡Vámonos!"])
-	stats["reinforcements"] = stats.get("reinforcements", 0) + 1
-
 
 # ------------------------------------------------------------------ firing spots
 

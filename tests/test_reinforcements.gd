@@ -63,7 +63,7 @@ func _process(delta: float) -> bool:
 		game.player.hp = 1000000
 		game.player.process_mode = Node.PROCESS_MODE_DISABLED
 		game.player.global_position = Iso.to_screen(Vector2(-40, -40))
-		check(game.den.has("door"), "no den in town")
+		check(game.saloon.den.has("door"), "no den in town")
 		check(game.enemies.size() == 25, "25 bandits on the street (%d)" % game.enemies.size())
 	if frame <= 3:
 		return false
@@ -94,12 +94,12 @@ func _quiet() -> bool:
 	if step_t < 5.0:
 		return false
 	check(game.state == "won", "silencing the 25 should win (%s)" % game.state)
-	check(not game.den["rallied"] and game.enemies.size() == 25, "nobody should have come out of a quiet saloon")
+	check(not game.saloon.den["rallied"] and game.enemies.size() == 25, "nobody should have come out of a quiet saloon")
 	return true
 
 
 func _noise(delta: float) -> bool:
-	var door: Vector2 = game.den["door"]
+	var door: Vector2 = game.saloon.den["door"]
 	for e in game.enemies:
 		if e.process_mode != Node.PROCESS_MODE_DISABLED and not e in game.enemies.slice(25):
 			e.process_mode = Node.PROCESS_MODE_DISABLED   # the street holds still; we do the shooting
@@ -108,15 +108,15 @@ func _noise(delta: float) -> bool:
 			if int(step_t * 2.0) != int((step_t - delta) * 2.0):
 				_shoot_at(_street(56.0), 1)
 			if step_t > 12.0:
-				check(not game.den["rallied"], "gunfire across town brought the saloon out")
+				check(not game.saloon.den["rallied"], "gunfire across town brought the saloon out")
 				step = 1
 				step_t = 0.0
 		1:   # now right outside
 			if int(step_t * 2.0) != int((step_t - delta) * 2.0):
 				_shoot_at(door + Vector2(60, 30), 1)
-			if game.den["rallied"]:
+			if game.saloon.den["rallied"]:
 				print("the saloon empties after %.1f s of shooting outside it" % step_t)
-				check(game.den["cause"] == "gunfire", "rallied by %s" % game.den["cause"])
+				check(game.saloon.den["cause"] == "gunfire", "rallied by %s" % game.saloon.den["cause"])
 				check(step_t < 8.0, "it took %.1f s of shooting outside the door" % step_t)
 				step = 2
 				step_t = 0.0
@@ -133,7 +133,7 @@ func _noise(delta: float) -> bool:
 				var shut := 0
 				var all := 0
 				for sh in game.shutters:
-					if sh.get_parent() == game.den["sprite"]:
+					if sh.get_parent() == game.saloon.den["sprite"]:
 						all += 1
 						shut += 1 if sh.shut else 0
 				check(all > 0 and shut == all, "the saloon's shutters should slam (%d of %d)" % [shut, all])
@@ -166,10 +166,10 @@ func _runner() -> bool:
 			step = 1
 			step_t = 0.0
 		1:
-			var r = game.den["runner"]
+			var r = game.saloon.den["runner"]
 			if r != null:
 				first_runner = r
-				print("first runner: %s, %.0f px from the door" % [r.kind, r.global_position.distance_to(game.den["door"])])
+				print("first runner: %s, %.0f px from the door" % [r.kind, r.global_position.distance_to(game.saloon.den["door"])])
 				check(r.kind in ["bandido", "pistolero", "drunkard"], "the runner should be one of the weak (%s)" % r.kind)
 				step = 2
 				step_t = 0.0
@@ -182,19 +182,19 @@ func _runner() -> bool:
 				step = 3
 				step_t = 0.0
 		3:
-			check(not game.den["rallied"], "the saloon came out with its runner dead (%s)" % game.den["cause"])
-			if game.den["runner"] != null and game.den["runner"] != first_runner:
-				check(step_t > game.RUNNER_CD * 0.8, "the next runner went too soon (%.1f s)" % step_t)
-				print("second runner: %s after %.1f s" % [game.den["runner"].kind, step_t])
+			check(not game.saloon.den["rallied"], "the saloon came out with its runner dead (%s)" % game.saloon.den["cause"])
+			if game.saloon.den["runner"] != null and game.saloon.den["runner"] != first_runner:
+				check(step_t > game.saloon.RUNNER_CD * 0.8, "the next runner went too soon (%.1f s)" % step_t)
+				print("second runner: %s after %.1f s" % [game.saloon.den["runner"].kind, step_t])
 				step = 4
 				step_t = 0.0
 			elif step_t > 40.0:
 				check(false, "no second runner")
 				return true
 		4:
-			if game.den["rallied"]:
-				print("the second runner got through in %.1f s; rallied by %s" % [step_t, game.den["cause"]])
-				check(game.den["cause"] == "runner", "rallied by %s, not the runner" % game.den["cause"])
+			if game.saloon.den["rallied"]:
+				print("the second runner got through in %.1f s; rallied by %s" % [step_t, game.saloon.den["cause"]])
+				check(game.saloon.den["cause"] == "runner", "rallied by %s, not the runner" % game.saloon.den["cause"])
 				return true
 			if step_t > 90.0:
 				check(false, "the second runner never reached the saloon")

@@ -31,7 +31,7 @@ func _process(delta: float) -> bool:
 	if frame == 3:
 		check(game.level["name"] == "Test yard" and game.size == 24, "the yard didn't load")
 		check(game.enemies.size() == 5, "%d bandits for five" % game.enemies.size())
-		check(game.civilians.is_empty() and not game.den.has("sprite"), "townsfolk or a reserve in the yard")
+		check(game.civilians.is_empty() and not game.saloon.den.has("sprite"), "townsfolk or a reserve in the yard")
 		game.begin()
 		game.player.hp = 100000
 	if frame <= 3:

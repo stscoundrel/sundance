@@ -3064,7 +3064,7 @@ func _run_for_help(delta: float) -> void:
 		path_to(runner_to)
 	crouched = false
 	if follow_path(run) or global_position.distance_to(runner_to) < 16.0:
-		game.rally("runner")
+		game.saloon.rally("runner")
 		runner_to = Vector2.INF
 		if st != St.COMBAT:
 			enter_combat(game.seen_pos, false, false)
