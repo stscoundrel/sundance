@@ -36,7 +36,7 @@ func _process(_delta: float) -> bool:
 	if frame == 3:
 		_card()
 		step = "flow"
-		game._to_brief()
+		game.front._to_brief()
 		check(game.state == "brief", "San Miguel should be told first (%s)" % game.state)
 		return false
 	if frame == 5:
@@ -53,7 +53,7 @@ func _process(_delta: float) -> bool:
 		check(game.state == "loadout" and game.hud.stills.is_empty(), "the men should go with the card (%d left)" % game.hud.stills.size())
 		var all: Array = game._load_json(game.LEVELS_PATH)["levels"]
 		game.level_entry = all.filter(func(l): return l["id"] == "test_yard")[0]
-		game._to_brief()
+		game.front._to_brief()
 		check(game.state == "loadout", "a town with nothing to tell should go straight to the guns (%s)" % game.state)
 		print("briefing test: ", "OK" if failures == 0 else "%d failures" % failures)
 		quit(1 if failures else 0)

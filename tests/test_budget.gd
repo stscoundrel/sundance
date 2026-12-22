@@ -33,13 +33,13 @@ func _key(k: Key) -> void:
 	var e := InputEventKey.new()
 	e.keycode = k
 	e.pressed = true
-	game._loadout_input(e)
+	game.front._loadout_input(e)
 
 
 func _click(k: String) -> void:
 	var i := Player.ORDER.find(Player.SLOT[k])
 	var at: Vector2 = game.hud._option(i, Player.choices(Player.SLOT[k]).find(k)).get_center()
-	game._loadout_pick(game.hud.loadout_hit(at))
+	game.front._loadout_pick(game.hud.loadout_hit(at))
 
 
 func _process(_delta: float) -> bool:
@@ -56,41 +56,41 @@ func _process(_delta: float) -> bool:
 			and Player.cost(["champion"]) == 2, "the Winchester 6, the coach gun 4, the sawn-off 1, the Champion 2")
 		for k in Player.SLOT:
 			check(Weapon.DATA[k].has("points"), "%s has no price" % k)
-		check(game.budget() == 14, "Cruz Verde gives 14 (%d)" % game.budget())
+		check(game.front.budget() == 14, "Cruz Verde gives 14 (%d)" % game.front.budget())
 		var cv: int = game.level_entry["budget"]
 		game.level_entry.erase("budget")
-		check(game.budget() == 12, "with no budget named, 12 (%d)" % game.budget())
+		check(game.front.budget() == 12, "with no budget named, 12 (%d)" % game.front.budget())
 		game.level_entry["budget"] = cv
 		check(Player.cost(["walker", "coach", "spencer"], ["bandage"]) == 12,
 			"the default budget should just buy the Walker, the coach gun, the Spencer carbine and a bandage")
-		check(game.kit_offered() == ["bandage", "dynamite"], "Cruz Verde sells both (%s)" % [game.kit_offered()])
+		check(game.front.kit_offered() == ["bandage", "dynamite"], "Cruz Verde sells both (%s)" % [game.front.kit_offered()])
 
 		# a poorer level: 7 points
 		game.level_entry["budget"] = 7
-		game.picked.assign(["navy", "coach", "rifle"])
-		game.kit.assign(["bandage", "dynamite"])
+		game.front.picked.assign(["navy", "coach", "rifle"])
+		game.front.kit.assign(["bandage", "dynamite"])
 		game._to_loadout()
-		check(game.spent() <= 7, "a kept choice over budget should be trimmed (%d)" % game.spent())
-		check(game.picked == ["navy"] and game.kit == ["bandage", "dynamite"],
-			"the Winchester, then the coach gun, should go first (%s %s)" % [game.picked, game.kit])
+		check(game.front.spent() <= 7, "a kept choice over budget should be trimmed (%d)" % game.front.spent())
+		check(game.front.picked == ["navy"] and game.front.kit == ["bandage", "dynamite"],
+			"the Winchester, then the coach gun, should go first (%s %s)" % [game.front.picked, game.front.kit])
 		_click("rifle")
-		check(not "rifle" in game.picked, "the Winchester is too dear with 2 points left")
+		check(not "rifle" in game.front.picked, "the Winchester is too dear with 2 points left")
 		_click("springfield")
-		check("springfield" in game.picked and game.spent() == 7, "the Springfield should fit (%s)" % [game.picked])
+		check("springfield" in game.front.picked and game.front.spent() == 7, "the Springfield should fit (%s)" % [game.front.picked])
 		_key(KEY_G)
-		check(game.kit == ["bandage"], "G gives the stick back (%s)" % [game.kit])
+		check(game.front.kit == ["bandage"], "G gives the stick back (%s)" % [game.front.kit])
 		_key(KEY_2)
-		check(game.picked_for("coach") == "champion", "2 should pass the coach gun by, to the Champion (%s)" % [game.picked])
+		check(game.front.picked_for("coach") == "champion", "2 should pass the coach gun by, to the Champion (%s)" % [game.front.picked])
 		_key(KEY_G)
-		check(game.kit == ["bandage"], "no points left for a stick (%s)" % [game.kit])
+		check(game.front.kit == ["bandage"], "no points left for a stick (%s)" % [game.front.kit])
 		_key(KEY_3)
-		check(game.picked_for("rifle") == "rollingblock", "3 goes on from the Springfield to the cheapest rifle, the Rolling Block (%s)" % [game.picked])
+		check(game.front.picked_for("rifle") == "rollingblock", "3 goes on from the Springfield to the cheapest rifle, the Rolling Block (%s)" % [game.front.picked])
 		_key(KEY_3)
-		check(game.picked_for("rifle") == "", "and on to none (%s)" % [game.picked])
+		check(game.front.picked_for("rifle") == "", "and on to none (%s)" % [game.front.picked])
 		_key(KEY_3)
-		check(game.picked_for("rifle") == "springfield", "and passes the Winchester and the Spencer by (%s)" % [game.picked])
+		check(game.front.picked_for("rifle") == "springfield", "and passes the Winchester and the Spencer by (%s)" % [game.front.picked])
 		_key(KEY_1)
-		check(game.picked_for("colt") == "howdah", "1 goes on from the Navy to the cheaper howdah (%s)" % [game.picked])
+		check(game.front.picked_for("colt") == "howdah", "1 goes on from the Navy to the cheaper howdah (%s)" % [game.front.picked])
 		_key(KEY_ENTER)
 		check(game.state == "play", "Enter should ride in")
 		check(p.bandages == 1 and p.sticks == 0, "he should ride in with what he bought (%d %d)" % [p.bandages, p.sticks])
@@ -98,15 +98,15 @@ func _process(_delta: float) -> bool:
 	if frame == 6:
 		# the kit he didn't buy, he hasn't
 		game.state = "loadout"
-		game.kit.assign([])
-		game._ride_in()
+		game.front.kit.assign([])
+		game.front._ride_in()
 		check(p.bandages == 0 and p.sticks == 0, "kit he didn't buy shouldn't come (%d %d)" % [p.bandages, p.sticks])
 		# a level with no dynamite of its own still sells a stick
 		game.level_entry.erase("dynamite")
-		game.kit.assign(["bandage", "dynamite"])
-		check(game.kit_offered() == ["bandage", "dynamite"], "a stick should be on sale anywhere")
+		game.front.kit.assign(["bandage", "dynamite"])
+		check(game.front.kit_offered() == ["bandage", "dynamite"], "a stick should be on sale anywhere")
 		game.state = "loadout"
-		game._ride_in()
+		game.front._ride_in()
 		check(p.sticks == 1, "the stick he bought should come")
 		print("budget test: ", "OK" if failures == 0 else "%d FAILED" % failures)
 		quit(failures)

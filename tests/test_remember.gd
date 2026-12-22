@@ -63,38 +63,38 @@ func _process(_delta: float) -> bool:
 func _browser() -> void:
 	step = "browser"
 	var n: int = game.levels.size()
-	check(game.way_out() == n + 2, "the installed game should end the picker on the way out")
-	game.open_menu()
-	check("quit" in game.menu, "the installed game's menu should have the way out: %s" % [game.menu])
-	game.close_menu()
+	check(game.front.way_out() == n + 2, "the installed game should end the picker on the way out")
+	game.front.open_menu()
+	check("quit" in game.front.menu, "the installed game's menu should have the way out: %s" % [game.front.menu])
+	game.front.close_menu()
 	Engine.set_meta("web", true)
-	check(game.way_out() == n + 1, "a web page's picker should end on forgetting the hints, not %d" % game.way_out())
-	var last: Rect2 = game.hud._pick_rect(game.way_out())
+	check(game.front.way_out() == n + 1, "a web page's picker should end on forgetting the hints, not %d" % game.front.way_out())
+	var last: Rect2 = game.hud._pick_rect(game.front.way_out())
 	var first: Rect2 = game.hud._pick_rect(n)
 	check(is_equal_approx(first.size.x, last.size.x) and first.size.x > 160.0, "two rows side by side, wider: %s %s" % [first, last])
 	check(last.end.x <= game.hud.PAGE.x and last.position.x > first.end.x, "the hints row after the record's, on the page: %s" % [last])
 	game.state = "levels"
-	game.level_pick = 1
-	game._escape()
-	check(game.level_pick == 1, "Esc on a web page's picker should leave the cursor be, not move it to %d" % game.level_pick)
-	game.pick_level(n + 2)   # (a stray Enter on the way out that isn't there)
+	game.front.level_pick = 1
+	game.front._escape()
+	check(game.front.level_pick == 1, "Esc on a web page's picker should leave the cursor be, not move it to %d" % game.front.level_pick)
+	game.front.pick_level(n + 2)   # (a stray Enter on the way out that isn't there)
 	check(game.state == "levels", "no way out to take on a web page")
-	game.open_menu()
-	check(not "quit" in game.menu, "a web page's menu shouldn't offer leaving: %s" % [game.menu])
-	game.menu_choose("quit")
-	game.close_menu()
+	game.front.open_menu()
+	check(not "quit" in game.front.menu, "a web page's menu shouldn't offer leaving: %s" % [game.front.menu])
+	game.front.menu_choose("quit")
+	game.front.close_menu()
 	Engine.remove_meta("web")
 	game.state = "title"
 
 
 func _kept_and_recalled() -> void:
 	step = "kept"
-	game._take_for_slot("colt", "schofield")
-	game._take_for_slot("rifle", "remington")
-	G.kit.assign(["bandage"])
-	game._ride_in()
+	game.front._take_for_slot("colt", "schofield")
+	game.front._take_for_slot("rifle", "remington")
+	Front.kit.assign(["bandage"])
+	game.front._ride_in()
 	var d := _kept()
-	check(d.get("guns", []) == G.picked and "schofield" in d.get("guns", []), "his guns should be kept: %s" % [d])
+	check(d.get("guns", []) == Front.picked and "schofield" in d.get("guns", []), "his guns should be kept: %s" % [d])
 	check(d.get("kit", []) == ["bandage"], "his kit should be kept: %s" % [d.get("kit")])
 	check(d.get("town", "") == "san_miguel", "the town he rode into should be kept: %s" % [d.get("town")])
 	check(not "san_miguel" in d.get("quiet", []), "not quiet before he's won it")
@@ -102,35 +102,35 @@ func _kept_and_recalled() -> void:
 	check("san_miguel" in _kept().get("quiet", []), "a win should keep the town's quiet: %s" % [_kept()])
 
 	step = "recalled"
-	var guns: Array = G.picked.duplicate()
-	G.picked.assign(["colt", "coach"])
-	G.kit.assign([])
-	G.ridden.clear()
+	var guns: Array = Front.picked.duplicate()
+	Front.picked.assign(["colt", "coach"])
+	Front.kit.assign([])
+	Front.ridden.clear()
 	G.chosen_level = ""
-	G._recalled = false
-	game._recall()
-	check(Array(G.picked) == guns, "his guns should come back: %s, not %s" % [guns, G.picked])
-	check(Array(G.kit) == ["bandage"], "his kit should come back: %s" % [G.kit])
-	check(G.ridden.has("san_miguel"), "the town's quiet should come back")
+	Front._recalled = false
+	game.front._recall()
+	check(Array(Front.picked) == guns, "his guns should come back: %s, not %s" % [guns, Front.picked])
+	check(Array(Front.kit) == ["bandage"], "his kit should come back: %s" % [Front.kit])
+	check(Front.ridden.has("san_miguel"), "the town's quiet should come back")
 	check(G.chosen_level == "san_miguel", "the town he rode to should be where he comes back: %s" % G.chosen_level)
-	game._recall()   # (only the once a sitting)
+	game.front._recall()   # (only the once a sitting)
 
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"guns": ["buntline", "nonsense", "navy", "colt", 7], "kit": ["bandage", "whiskey"], "quiet": [3, "train"]}))
 	f.close()
-	G.picked.assign(["colt", "coach"])
-	G.ridden.clear()
-	G._recalled = false
-	game._recall()
-	check(Array(G.picked) == ["navy"], "only what can be his, one a slot: %s" % [G.picked])
-	check(Array(G.kit) == ["bandage"], "only kit that's sold: %s" % [G.kit])
-	check(G.ridden.keys() == ["train"], "only towns by name: %s" % [G.ridden])
+	Front.picked.assign(["colt", "coach"])
+	Front.ridden.clear()
+	Front._recalled = false
+	game.front._recall()
+	check(Array(Front.picked) == ["navy"], "only what can be his, one a slot: %s" % [Front.picked])
+	check(Array(Front.kit) == ["bandage"], "only kit that's sold: %s" % [Front.kit])
+	check(Front.ridden.keys() == ["train"], "only towns by name: %s" % [Front.ridden])
 
 
 func _forget() -> void:
 	step = "forget"
-	G.ridden["san_miguel"] = true
-	game.forget_record()
-	game.forget_record()
-	check(G.ridden.is_empty(), "forgetting what he did should take the quiet marks too: %s" % [G.ridden])
+	Front.ridden["san_miguel"] = true
+	game.front.forget_record()
+	game.front.forget_record()
+	check(Front.ridden.is_empty(), "forgetting what he did should take the quiet marks too: %s" % [Front.ridden])
 	check(_kept().get("quiet", ["?"]).is_empty(), "and keep them gone: %s" % [_kept()])

@@ -55,7 +55,7 @@ func _process(_delta: float) -> bool:
 		var held := _key(KEY_ENTER, true)
 		held.echo = true
 		check(not Screen.is_toggle(held), "a held Alt+Enter shouldn't flicker it")
-		game.picked.assign(["colt"])
+		game.front.picked.assign(["colt"])
 		game._to_loadout()
 		Input.parse_input_event(_key(KEY_ENTER, true))
 	if frame == 6:

@@ -121,7 +121,7 @@ func _forget() -> void:
 	step = "forget"
 	Record.keep("san_miguel", {"condemned": "saved"})
 	game.state = "levels"
-	game.pick_level(game.levels.size())
-	check(game.forget_armed and not Record.towns().is_empty(), "forgot it without asking twice")
-	game.pick_level(game.levels.size())
-	check(not game.forget_armed and Record.towns().is_empty(), "asked twice, still remembered")
+	game.front.pick_level(game.levels.size())
+	check(game.front.forget_armed and not Record.towns().is_empty(), "forgot it without asking twice")
+	game.front.pick_level(game.levels.size())
+	check(not game.front.forget_armed and Record.towns().is_empty(), "asked twice, still remembered")

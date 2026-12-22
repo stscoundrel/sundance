@@ -9,17 +9,8 @@ const BUDGET := 12   # loadout points where a level names none: a good gun in ea
 # that reload lands ("brief" after a pick or riding on, "loadout" after a loss or starting over, "levels" after a restart).
 static var chosen_level := ""
 static var open_on := ""
-var brief_at := 0   # when the briefing came up (wall clock: only for not reading past it on the same click)
-static var ridden := {}         # the towns he's left quiet (the picker marks them), kept between sittings
-static var _recalled := false   # what he chose last sitting taken from settings.json, once
-var menu: Array[String] = []    # Esc's menu, while it's up (the town stands still under it)
-var menu_pick := 0
-var keys_open := false          # the menu's page of keys is up over it
 var levels: Array = []          # the ones the picker shows
 var level_entry: Dictionary = {}
-var level_pick := 0             # the picker's cursor (past the towns: forgetting his record, then the way out)
-var forget_armed := false       # "FORGET WHAT HE DID" taken once: again, and it's gone
-var hints_armed := false        # "FORGET THE HINTS" the same
 var posse_size := Posse.SIZE    # how few left before they band together (fewer, in a smaller gang)
 const META_PATH := "res://assets/meta.json"
 const ENEMIES_PATH := "res://data/enemies.json"
@@ -55,6 +46,7 @@ var size := 40
 # many others call stays callable here (game.blood...), handed on.
 var effects := Effects.new(self)   # smoke, blood, splinters, brass, a blast's cloud: looks only
 var sprites := TownSprites.new(self)   # the bodies, guns and small things this town loads, up front
+var front := Front.new(self)   # the picker, the briefing, his guns and kit, Esc's menu: all he sees that isn't the town
 var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
 
 var world: Node2D
@@ -237,11 +229,6 @@ var astar := AStarGrid2D.new()
 var state := "title"   # title, levels, brief, loadout, play, won, lost, credits (after the funeral); riding (to riding_to) as the scene reloads
 var riding_to := ""
 var built_from := 0   # wall clock as the town began to build (for the log's line only: see _log_load)
-static var picked: Array[String] = ["colt", "coach"]   # the loadout screen's choice (a gun a slot at most), kept across restarts
-var start_guns: Array = Player.ORDER   # what he rides in with (tests: all three)
-static var kit: Array[String] = ["bandage", "dynamite"]   # the kit bought on the loadout screen, kept too
-var start_kit: Array = []      # the kit he rides in with...
-var kit_chosen := false        # ...once he's come through the loadout screen (tests keep the level's own)
 var shake := 0.0
 var hurt_fx := 0.0
 var alerted_once := false
@@ -387,7 +374,7 @@ func _ready() -> void:
 		Night.dawn_rng.seed = 233
 		Enemy.visit_rng.seed = 239
 	_parse_args()
-	_recall()
+	front._recall()
 	_setup_input()
 	meta = _load_json(META_PATH)
 	enemy_data = _load_json(ENEMIES_PATH)
@@ -454,7 +441,7 @@ func _ready() -> void:
 		add_child(music)
 	sfx("bell", null, -4.0, 0.0)
 	if _args.has("guns"):
-		start_guns = Array(_args["guns"].split(",")).filter(func(k): return Player.SLOT.has(k))
+		front.start_guns = Array(_args["guns"].split(",")).filter(func(k): return Player.SLOT.has(k))
 	if _args.has("credits") and chosen_level == "":   # debug: straight to the end credits (once: after them, the picker as usual)
 		hud.hide_title()
 		endings.roll_credits("buried" if _args["credits"] == "buried" else "out")
@@ -465,9 +452,9 @@ func _ready() -> void:
 	elif open_on == "loadout":
 		_to_loadout()
 	elif open_on == "brief":
-		_to_brief()
+		front._to_brief()
 	elif open_on == "levels":
-		_to_levels()
+		front._to_levels()
 	open_on = ""
 	if DisplayServer.get_name() != "headless":
 		_log_load(Time.get_ticks_msec() - built_from)
@@ -511,36 +498,6 @@ func _maybe_posse() -> void:
 		posse.form()
 
 
-## The game's first moment this sitting: the guns and kit he chose, the towns he
-## left quiet and the town he rode to last, as he left them (Screen's settings.json,
-## which a browser keeps in the page's own storage). Then a reload of the page or a
-## start of the game picks up where he was. A --level on the command line still wins.
-func _recall() -> void:
-	if _recalled:
-		return
-	_recalled = true
-	var d := Screen.kept()
-	var guns: Array[String] = []
-	for k in d.get("guns", []):
-		if k is String and Player.SLOT.has(k) and not k in Player.TROPHIES \
-				and guns.all(func(g): return Player.SLOT[g] != Player.SLOT[k]):   # (one a slot)
-			guns.append(k)
-	if not guns.is_empty():
-		picked = guns
-	if d.get("kit") is Array:
-		kit.assign(d["kit"].filter(func(k): return k in ["bandage", "dynamite"]))
-	for id in d.get("quiet", []):
-		if id is String:
-			ridden[id] = true
-	if d.get("town") is String and not _args.has("level") and not _args.has("credits"):
-		chosen_level = d["town"]
-
-
-## What he's chosen, kept for next time (nothing under the tests: see Screen).
-func _remember() -> void:
-	Screen.keep({"guns": picked, "kit": kit, "quiet": ridden.keys(), "town": level_entry.get("id", "")})
-
-
 ## The level: the one the tests ask for, or named on the command line (--level=id),
 ## or picked last, or the first. A shuffled one deals its gang out over the map's
 ## guard posts, and a smaller or larger gang has a reserve and a posse to match.
@@ -552,7 +509,7 @@ func _load_level() -> void:
 	for l in all:
 		if l["id"] == want:
 			level_entry = l
-	level_pick = maxi(0, levels.find(level_entry))
+	front.level_pick = maxi(0, levels.find(level_entry))
 	level = _load_json(level_entry["map"])
 	if level.has("skin"):   # Silencio's town is San Miguel's under snow: the same things, baked white on top
 		for m in meta["objects"].values():
@@ -728,20 +685,20 @@ func _setup_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var vp := get_viewport()   # (taken first: a pick that rides to another town takes the scene out of the tree at once)
 	if event.is_action_pressed("quit"):
-		_escape()
+		front._escape()
 		vp.set_input_as_handled()
 	elif state == "title" and (event is InputEventMouseButton or event is InputEventKey) and event.is_pressed():
 		if Time.get_ticks_msec() - start_time > 600:
-			_to_levels()
+			front._to_levels()
 			vp.set_input_as_handled()
 	elif state == "levels" and event.is_pressed():
-		_levels_input(event)
+		front._levels_input(event)
 		vp.set_input_as_handled()
 	elif state == "loadout" and event.is_pressed():
-		_loadout_input(event)
+		front._loadout_input(event)
 		vp.set_input_as_handled()
 	elif state == "brief" and event.is_pressed() and (event is InputEventMouseButton or event is InputEventKey):
-		if Time.get_ticks_msec() - brief_at > 400:   # (the click that picked the town isn't the one that reads past it)
+		if Time.get_ticks_msec() - front.brief_at > 400:   # (the click that picked the town isn't the one that reads past it)
 			sfx("close", null, -8.0)
 			_to_loadout()
 		vp.set_input_as_handled()
@@ -753,8 +710,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			endings.roll_credits()
 		elif state == "lost":
 			ride_to(level_entry["id"], "loadout")   # (straight back to the guns: try it another way)
-		elif not next_level().is_empty():
-			ride_to(next_level()["id"], "brief")
+		elif not front.next_level().is_empty():
+			ride_to(front.next_level()["id"], "brief")
 		else:
 			ride_to(level_entry["id"], "levels")   # the last of them: choose where to ride
 	elif event is InputEventMouseButton and event.pressed and player and state == "play":
@@ -767,51 +724,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func begin() -> void:
 	if state != "title" and state != "loadout" and state != "levels":
 		return
-	if level_entry.has("guns") and not _args.has("guns") and start_guns == Player.ORDER:   # (his guns are the town's to give, unless a test gave him others)
-		start_guns = level_entry["guns"].duplicate()
-		start_kit = []
-		kit_chosen = true
-	if not start_guns.is_empty():
-		player.arm(start_guns, level_entry.get("spares", true))
-	if kit_chosen:
-		player.bandages = 1 if "bandage" in start_kit else 0
-		player.sticks = 1 if "dynamite" in start_kit else 0
+	if level_entry.has("guns") and not _args.has("guns") and front.start_guns == Player.ORDER:   # (his guns are the town's to give, unless a test gave him others)
+		front.start_guns = level_entry["guns"].duplicate()
+		front.start_kit = []
+		front.kit_chosen = true
+	if not front.start_guns.is_empty():
+		player.arm(front.start_guns, level_entry.get("spares", true))
+	if front.kit_chosen:
+		player.bandages = 1 if "bandage" in front.start_kit else 0
+		player.sticks = 1 if "dynamite" in front.start_kit else 0
 	player.pesos = PESO_START
 	state = "play"
 	hud.hide_title()
-
-
-## The title card gives way to choosing where to ride.
-func _to_levels() -> void:
-	state = "levels"
-	hud.hide_title()
-
-
-## Up and down (or W S) move the cursor, 1-9 or a click picks, Enter or Space
-## takes the one under the cursor.
-func _levels_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		match event.keycode:
-			KEY_UP, KEY_W:
-				level_pick = posmod(level_pick - 1, way_out() + 1)
-				forget_armed = false
-				hints_armed = false
-				sfx("close", null, -14.0)
-			KEY_DOWN, KEY_S:
-				level_pick = posmod(level_pick + 1, way_out() + 1)
-				forget_armed = false
-				hints_armed = false
-				sfx("close", null, -14.0)
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				pick_level(level_pick)
-			_:
-				var i: int = event.keycode - KEY_1
-				if i >= 0 and i < mini(9, levels.size()):
-					pick_level(i)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var i: int = hud.level_hit(hud.get_local_mouse_position())
-		if i >= 0:
-			pick_level(i)
 
 
 ## What E does here besides the knife (hints.json's keys.e_also), by what the town
@@ -828,38 +752,9 @@ func e_also() -> Array:
 	return out
 
 
-## The picker's last row: after the towns, forgetting his record, forgetting the
-## hints, then the way out. In a browser there's no way out to offer (quitting would
-## only freeze the page): the tab's own close does that, so the hints row is the last.
-func way_out() -> int:
-	return levels.size() + (1 if in_browser() else 2)
-
-
 ## Played in a web page, not the installed game (the "web" meta plays at it in tests).
 static func in_browser() -> bool:
 	return OS.has_feature("web") or Engine.has_meta("web")
-
-
-## This one: on to the guns if it's the town already loaded, else load it (the
-## scene comes back up at the loadout). Under the towns, forgetting what he did (it
-## asks again first), and leaving the game.
-func pick_level(i: int) -> void:
-	if i == levels.size():
-		forget_record()
-		return
-	if i == levels.size() + 1:
-		forget_hints()
-		return
-	if i >= levels.size() + 2:
-		if not in_browser():
-			get_tree().quit()
-		return
-	var l: Dictionary = levels[i]
-	sfx("close", null, -8.0)
-	if l["id"] == level_entry["id"]:
-		_to_brief()
-		return
-	ride_to(l["id"], "brief")
 
 
 ## The scene comes back up with town `id`, at "brief", "loadout" or "levels". The
@@ -875,261 +770,15 @@ func ride_to(id: String, at: String) -> void:
 	riding_to = id
 	Screen.keep({"town": id})   # (a reload of the page comes back to where he was riding)
 	state = "riding"
-	menu.clear()
+	front.menu.clear()
 	hud.hide_title()
 	for i in 2:   # (one frame to draw the card, one for it to reach the screen)
 		await get_tree().process_frame
 	get_tree().reload_current_scene()
 
 
-## The next town on the picker, or {} after the last (or a hidden one, in the tests).
-func next_level() -> Dictionary:
-	var i := levels.find(level_entry)
-	return levels[i + 1] if i >= 0 and i + 1 < levels.size() else {}
-
-
-## Esc goes back a step: the title to the picker, the guns to the picker, and the
-## picker to its last row (leaving: Enter on it). In town it brings up the menu.
-func _escape() -> void:
-	match state:
-		"title":
-			_to_levels()
-		"levels":
-			if not in_browser():   # (no way out on a web page to send him to)
-				level_pick = way_out()
-			forget_armed = false
-			hints_armed = false
-			sfx("close", null, -14.0)
-		"loadout", "brief":
-			_to_levels()
-			sfx("close", null, -14.0)
-		"riding":
-			pass   # (too late to turn back: he's on his way)
-		"credits":
-			ride_to(level_entry["id"], "levels")   # (enough of the names: choose where to ride)
-		_:
-			open_menu()
-
-
-## The town stops where it is under the menu: back to it, the guns again, another
-## town, or out of the game; after a win, on to the next town too.
-func open_menu() -> void:
-	menu.assign(["resume"])
-	if state == "won" and not next_level().is_empty():
-		menu.append("next")
-	menu.append_array(["keys", "again", "levels"])
-	if not in_browser():   # (leaving is the tab's to do in a browser)
-		menu.append("quit")
-	menu_pick = 0
-	get_tree().paused = true
-	sfx("close", null, -10.0)
-
-
-func close_menu() -> void:
-	menu.clear()
-	keys_open = false
-	get_tree().paused = false
-
-
-## The menu's keys (the hud hands them on: the game's paused under it). Up and down
-## and Enter, a number, or a click; Esc closes it.
-func menu_input(event: InputEvent) -> void:
-	if keys_open:   # (the page of keys: anything at all goes back to the menu)
-		if event.is_pressed() and (event is InputEventKey or event is InputEventMouseButton):
-			keys_open = false
-			sfx("close", null, -14.0)
-		return
-	if event.is_action_pressed("quit"):
-		close_menu()
-	elif event is InputEventKey and event.pressed:
-		match event.keycode:
-			KEY_UP, KEY_W:
-				menu_pick = posmod(menu_pick - 1, menu.size())
-				sfx("close", null, -14.0)
-			KEY_DOWN, KEY_S:
-				menu_pick = posmod(menu_pick + 1, menu.size())
-				sfx("close", null, -14.0)
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				menu_choose(menu[menu_pick])
-			_:
-				var i: int = event.keycode - KEY_1
-				if i >= 0 and i < menu.size():
-					menu_choose(menu[i])
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var i: int = hud.menu_hit(hud.get_local_mouse_position())
-		if i >= 0:
-			menu_choose(menu[i])
-
-
-func menu_choose(k: String) -> void:
-	sfx("close", null, -8.0)
-	match k:
-		"resume":
-			close_menu()
-		"keys":
-			keys_open = true
-		"next":
-			ride_to(next_level()["id"], "brief")
-		"again":
-			ride_to(level_entry["id"], "loadout")
-		"levels":
-			ride_to(level_entry["id"], "levels")
-		"quit":
-			if not in_browser():
-				get_tree().quit()
-
-
-## A town he's chosen (or ridden on to) is told before he picks his guns: who hired
-## him, the job, and who's who (the level's brief; hud._draw_brief). Starting it over
-## or trying it again after a loss goes straight to the guns: he's heard it.
-func _to_brief() -> void:
-	if level_entry.get("brief", {}).get("who", []).is_empty():
-		_to_loadout()
-		return
-	state = "brief"
-	brief_at = Time.get_ticks_msec()
-	hud.hide_title()
-
-
-## The title card (or the level picker) gives way to choosing his guns.
-## A town that hands him his guns (the burial ground: what's in the coffin with him)
-## skips the choosing and rides straight in.
 func _to_loadout() -> void:
-	state = "loadout"
-	if level_entry.has("guns"):
-		begin()
-		return
-	_fit_budget()
-	hud.hide_title()
-
-
-## The points he has to spend on guns and kit: the level's, else BUDGET.
-func budget() -> int:
-	return int(level_entry.get("budget", BUDGET))
-
-
-## The kit on sale: a bandage and a stick, in every town (the budget decides).
-func kit_offered() -> Array:
-	return Player.KIT.keys()
-
-
-## What he's chosen costs: the guns, and the kit this level sells.
-func spent() -> int:
-	return Player.cost(picked, kit.filter(func(k): return k in kit_offered()))
-
-
-## Whether he could swap what's in `slot` for `k` ("" to empty it) and stay in budget.
-func affords(slot: String, k: String) -> bool:
-	var now := picked_for(slot)
-	var change := (Player.cost([k]) if k != "" else 0) - (Player.cost([now]) if now != "" else 0)
-	return spent() + change <= budget()
-
-
-## A choice kept from a richer level may cost more than this one gives: the dearest
-## thing goes back first, kit before a gun of the same price, until it fits.
-func _fit_budget() -> void:
-	while spent() > budget():
-		var dear := ""
-		var price := -1
-		for k in kit.filter(func(k): return k in kit_offered()):
-			if Player.KIT[k] > price:
-				dear = k
-				price = Player.KIT[k]
-		for k in picked:
-			if Player.cost([k]) > price:
-				dear = k
-				price = Player.cost([k])
-		if dear in kit:
-			kit.erase(dear)
-		else:
-			picked.erase(dear)
-
-
-## One gun a slot, or none. 1 2 3 (or a click on the card) goes through a slot's
-## guns and then none; a click on a gun's name takes it, or puts it back if taken.
-## Enter, Space or "ride in" starts with them.
-func _loadout_input(event: InputEvent) -> void:
-	var k := ""
-	if event is InputEventKey:
-		match event.keycode:
-			KEY_1, KEY_2, KEY_3:
-				k = "slot:" + Player.ORDER[event.keycode - KEY_1]
-			KEY_B:
-				k = "kit:bandage"
-			KEY_G:
-				k = "kit:dynamite"
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				_ride_in()
-				return
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var hit: String = hud.loadout_hit(hud.get_local_mouse_position())
-		if hit == "ride":
-			_ride_in()
-			return
-		k = hit
-	_loadout_pick(k)
-
-
-## `k`: a gun's name clicked, "slot:<slot>" to go on to that slot's next gun he can
-## afford, or "kit:<thing>" to buy it or give it back. Too dear: a dry click.
-func _loadout_pick(k: String) -> void:
-	if k == "":
-		return
-	if k.begins_with("slot:"):
-		var slot := k.trim_prefix("slot:")
-		var options: Array = Player.choices(slot) + [""]
-		var now := options.find(picked_for(slot))
-		for step in range(1, options.size() + 1):
-			var o: String = options[(now + step) % options.size()]
-			if affords(slot, o):
-				_take_for_slot(slot, o)
-				break
-	elif k.begins_with("kit:"):
-		var thing := k.trim_prefix("kit:")
-		if not thing in kit_offered():
-			return
-		if thing in kit:
-			kit.erase(thing)
-		elif spent() + Player.KIT[thing] <= budget():
-			kit.append(thing)
-		else:
-			sfx("dry", null, -6.0)
-			return
-	elif k in picked:
-		picked.erase(k)
-	elif affords(Player.SLOT[k], k):
-		_take_for_slot(Player.SLOT[k], k)
-	else:
-		sfx("dry", null, -6.0)
-		return
-	sfx("close", null, -10.0)
-
-
-## The gun taken for this slot on the loadout screen, or "".
-func picked_for(slot: String) -> String:
-	for k in picked:
-		if Player.SLOT.get(k, "") == slot:
-			return k
-	return ""
-
-
-func _take_for_slot(slot: String, k: String) -> void:
-	picked.erase(picked_for(slot))
-	if k != "":
-		picked.append(k)
-	picked.sort_custom(func(a, b): return Player.ORDER.find(Player.SLOT[a]) < Player.ORDER.find(Player.SLOT[b]))
-
-
-func _ride_in() -> void:
-	if picked.is_empty():
-		sfx("dry", null, -6.0)
-		return
-	start_guns = picked.duplicate()
-	start_kit = kit.filter(func(k): return k in kit_offered())
-	kit_chosen = true
-	_remember()
-	player.menu_click = true   # (a click on RIDE IN is the trigger's button too: it isn't his first shot)
-	begin()
+	front._to_loadout()
 
 
 # ------------------------------------------------------------------ world
@@ -1632,7 +1281,7 @@ func _process(delta: float) -> void:
 	if state == "title":
 		title_t += delta   # frame time, not the wall clock: a slow load doesn't skip the title
 		if title_t > 5.5 and not _args.has("freeze"):
-			_to_levels()
+			front._to_levels()
 	if down_slow > 0.0:
 		down_slow -= delta / maxf(Engine.time_scale, 0.01)
 		if down_slow <= 0.0 and state != "lost":   # (won while it was slowed, it ends all the same; his death's slowness is its own)
@@ -2872,35 +2521,6 @@ func _record() -> Dictionary:
 	if r is Dictionary:
 		return r
 	return Funeral.RECORDS.get(r, {}) if r != "" else Record.merged(Record.towns())
-
-
-## "FORGET WHAT HE DID": once to ask, twice to wipe every town's record (see Record).
-## The picker's "FORGET THE HINTS": asked twice, like his record, then every
-## first-time hint is told again.
-func forget_hints() -> void:
-	level_pick = levels.size() + 1
-	if not hints_armed:
-		hints_armed = true
-		sfx("close", null, -8.0)
-		return
-	hints_armed = false
-	firsts.forget()
-	hud.toast("Forgotten. He'll be told again.")
-	sfx("bell", null, -8.0, 0.0)
-
-
-func forget_record() -> void:
-	level_pick = levels.size()
-	if not forget_armed:
-		forget_armed = true
-		sfx("close", null, -8.0)
-		return
-	forget_armed = false
-	Record.forget()
-	ridden.clear()   # (the towns' "quiet now" goes with the wins it marked)
-	_remember()
-	hud.toast("Forgotten. He rides in with a clean name.")
-	sfx("bell", null, -8.0, 0.0)
 
 
 ## One of his sins, on screen a moment: what it was, and who'll hear of it.

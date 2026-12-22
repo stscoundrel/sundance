@@ -94,9 +94,9 @@ func _input(event: InputEvent) -> void:
 ## While Esc's menu is up the game is paused and hears nothing: its keys come here
 ## (this layer runs on) and go back to it.
 func _unhandled_input(event: InputEvent) -> void:
-	if game.menu.is_empty():
+	if game.front.menu.is_empty():
 		return
-	game.menu_input(event)
+	game.front.menu_input(event)
 	get_viewport().set_input_as_handled()
 
 
@@ -165,8 +165,8 @@ func _draw() -> void:
 		_draw_brief()
 	elif game.state == "levels":
 		_draw_levels()
-	if not game.menu.is_empty():
-		if game.keys_open:
+	if not game.front.menu.is_empty():
+		if game.front.keys_open:
 			_draw_keys()
 		else:
 			_draw_menu()
@@ -407,7 +407,7 @@ func marks_alpha(t: float, held: bool) -> float:
 ## the menu, which hold them back): the next waiting one once the last has had its
 ## few seconds.
 func _next_hint(real: float) -> void:
-	if game.state != "play" or not game.menu.is_empty() or message != "" or game.firsts == null:
+	if game.state != "play" or not game.front.menu.is_empty() or message != "" or game.firsts == null:
 		return
 	hint_t = maxf(0.0, hint_t - real)
 	if hint_t <= 0.0:
@@ -416,7 +416,7 @@ func _next_hint(real: float) -> void:
 
 
 func _draw_hint() -> void:
-	if hint_t <= 0.0 or game.state != "play" or not game.menu.is_empty():
+	if hint_t <= 0.0 or game.state != "play" or not game.front.menu.is_empty():
 		return
 	var a := minf(minf(hint_t, HINT_FOR - hint_t) * 2.0, 1.0)   # (half a second in, half out)
 	var w := small.get_string_size(hint_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 16.0
@@ -785,7 +785,7 @@ func _draw_message() -> void:
 		_text(Vector2(0, y + 20), why[0], 10, Color(INK, a), font, HORIZONTAL_ALIGNMENT_CENTER, page.x)
 		_text(Vector2(0, y + 34), why[1], 8, Color(1, 0.88, 0.6, a), null, HORIZONTAL_ALIGNMENT_CENTER, page.x)
 	_text(Vector2(0, y + 20 + more), sub, 8, Color(INK, a * (0.7 if more > 0.0 else 1.0)), null, HORIZONTAL_ALIGNMENT_CENTER, page.x)
-	if hint != "" and game.menu.is_empty():
+	if hint != "" and game.front.menu.is_empty():
 		var b := Color(0.95, 0.75, 0.35, a * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 300.0)))
 		_text(Vector2(0, y + 36 + more), hint, 10, b, font, HORIZONTAL_ALIGNMENT_CENTER, page.x)
 
@@ -808,7 +808,7 @@ func _row(i: int) -> Rect2:
 ## forgetting his record, forgetting the hints and the way out, side by side on the
 ## last row).
 func level_hit(pos: Vector2) -> int:
-	for i in game.way_out() + 1:
+	for i in game.front.way_out() + 1:
 		if _pick_rect(i).has_point(pos - menu_at()):
 			return i
 	return -1
@@ -821,7 +821,7 @@ func _pick_rect(i: int) -> Rect2:
 	if i < n:
 		return _row(i)
 	var r := _row(n).grow_individual(50, 0, 50, 0)
-	var cols: int = game.way_out() - n + 1   # (two in a browser: no way out)
+	var cols: int = game.front.way_out() - n + 1   # (two in a browser: no way out)
 	var w: float = (r.size.x - 10 * (cols - 1)) / cols
 	return Rect2(r.position + Vector2((i - n) * (w + 10), 4), Vector2(w, 20))
 
@@ -837,26 +837,26 @@ func _draw_levels() -> void:
 	for i in game.levels.size():
 		var l: Dictionary = game.levels[i]
 		var r := _row(i)
-		var on: bool = i == game.level_pick or i == over
+		var on: bool = i == game.front.level_pick or i == over
 		draw_rect(r, Color(0.16, 0.1, 0.07, 0.95) if on else PANEL)
-		draw_rect(r, BRASS if on else Color(0.3, 0.22, 0.15), false, 2.0 if i == game.level_pick else 1.0)
+		draw_rect(r, BRASS if on else Color(0.3, 0.22, 0.15), false, 2.0 if i == game.front.level_pick else 1.0)
 		_text(r.position + Vector2(10, 13), "[%d]  %s" % [i + 1, l["name"]], 12, Color(0.95, 0.75, 0.35) if on else INK, font)
 		_text(r.position + Vector2(36, 25), l.get("note", ""), 8, Color(INK, 0.85 if on else 0.55))
 		var price := "HIS COLTS" if l.has("guns") else "%d POINTS" % int(l.get("budget", game.BUDGET))   # (no choosing: see game.begin)
 		_text(r.position + Vector2(0, 13), price, 8,
 			Color(0.95, 0.75, 0.35) if on else Color(INK, 0.6), font, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10)
-		if game.ridden.has(l["id"]):
+		if game.front.ridden.has(l["id"]):
 			_text(r.position + Vector2(0, 13), "quiet now", 8, Color(0.6, 0.78, 0.5, 0.9 if on else 0.6), null, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 70)
-	for i in range(game.levels.size(), game.way_out() + 1):
+	for i in range(game.levels.size(), game.front.way_out() + 1):
 		var q := _pick_rect(i)
-		var qon: bool = game.level_pick == i or over == i
+		var qon: bool = game.front.level_pick == i or over == i
 		var label := "LEAVE THE TERRITORY"
 		if i == game.levels.size():
-			label = "SURE? ENTER AGAIN" if game.forget_armed else "FORGET WHAT HE DID"
+			label = "SURE? ENTER AGAIN" if game.front.forget_armed else "FORGET WHAT HE DID"
 		elif i == game.levels.size() + 1:
-			label = "SURE? ENTER AGAIN" if game.hints_armed else "FORGET THE HINTS"
+			label = "SURE? ENTER AGAIN" if game.front.hints_armed else "FORGET THE HINTS"
 		draw_rect(q, Color(0.16, 0.1, 0.07, 0.95) if qon else PANEL)
-		draw_rect(q, BRASS if qon else Color(0.3, 0.22, 0.15), false, 2.0 if game.level_pick == i else 1.0)
+		draw_rect(q, BRASS if qon else Color(0.3, 0.22, 0.15), false, 2.0 if game.front.level_pick == i else 1.0)
 		_text(Vector2(q.position.x, q.position.y + 14), label, 10, Color(0.95, 0.75, 0.35) if qon else Color(INK, 0.6),
 			font, HORIZONTAL_ALIGNMENT_CENTER, q.size.x)
 	_text(Vector2(0, 340), "up / down and Enter, a number, or a click" + ("" if game.in_browser() else "      Esc: the way out"), 8, Color(INK, 0.5), null, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
@@ -1069,7 +1069,7 @@ func loadout_hit(pos: Vector2) -> String:
 				return options[j]
 		if _card(i).has_point(pos):
 			return "slot:" + slot
-	for k in game.kit_offered():
+	for k in game.front.kit_offered():
 		if _kit_box(k).has_point(pos):
 			return "kit:" + k
 	return "ride" if _ride().has_point(pos) else ""
@@ -1081,13 +1081,13 @@ func _draw_loadout(_p: Player) -> void:
 	_text(Vector2(0, 40), "CHOOSE YOUR IRONS", 20, Color(0.95, 0.75, 0.35), font, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
 	_text(Vector2(0, 56), "One gun a slot, or none, as far as your money goes. Any other you'll have to take off a dead man.", 8,
 		Color(0.8, 0.74, 0.62), null, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
-	var left: int = game.budget() - game.spent()
-	_text(Vector2(0, 75), "%s:  %d OF %d POINTS LEFT" % [game.level_entry["name"].to_upper(), left, game.budget()], 10,
+	var left: int = game.front.budget() - game.front.spent()
+	_text(Vector2(0, 75), "%s:  %d OF %d POINTS LEFT" % [game.level_entry["name"].to_upper(), left, game.front.budget()], 10,
 		Color(0.95, 0.75, 0.35) if left > 0 else Color(INK, 0.6), font, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
 	var mouse := get_local_mouse_position() - menu_at()
 	for i in Player.ORDER.size():
 		var slot: String = Player.ORDER[i]
-		var k: String = game.picked_for(slot)
+		var k: String = game.front.picked_for(slot)
 		var on := k != ""
 		var r := _card(i)
 		draw_rect(r, Color(0.16, 0.1, 0.07, 0.95) if on else PANEL)
@@ -1107,7 +1107,7 @@ func _draw_loadout(_p: Player) -> void:
 			var o: String = options[j]
 			var orr := _option(i, j)
 			var col := Color(0.95, 0.75, 0.35) if o == k else (INK if orr.has_point(mouse) else Color(INK, 0.5))
-			if o != k and not game.affords(slot, o):
+			if o != k and not game.front.affords(slot, o):
 				col = Color(INK, 0.18)   # too dear, with what else he's taken
 			if o == k:   # the marker just left of the centred name, never eating into it
 				var w := small.get_string_size(Weapon.DATA[o]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
@@ -1115,16 +1115,16 @@ func _draw_loadout(_p: Player) -> void:
 			_text(Vector2(orr.position.x, orr.position.y + 9), Weapon.DATA[o]["name"], 8, col,
 				null, HORIZONTAL_ALIGNMENT_CENTER, orr.size.x)
 			_text(Vector2(orr.end.x, orr.position.y + 9), str(Player.cost([o])), 8, col, null, HORIZONTAL_ALIGNMENT_RIGHT, 16)
-	for kk in game.kit_offered():
+	for kk in game.front.kit_offered():
 		var kr := _kit_box(kk)
-		var has: bool = kk in game.kit
+		var has: bool = kk in game.front.kit
 		var can: bool = has or left >= Player.KIT[kk]
 		draw_rect(kr, Color(0.16, 0.1, 0.07, 0.95) if has else PANEL)
 		draw_rect(kr, BRASS if has else (Color(0.5, 0.36, 0.2) if kr.has_point(mouse) and can else Color(0.3, 0.22, 0.15)), false, 2.0 if has else 1.0)
 		var kc := Color(0.95, 0.75, 0.35) if has else (Color(INK, 0.6) if can else Color(INK, 0.18))
 		_text(Vector2(kr.position.x + 8, kr.position.y + 17), ("> " if has else "") + KIT_NAME[kk], 8, kc, null, HORIZONTAL_ALIGNMENT_LEFT, kr.size.x - 30)
 		_text(Vector2(kr.position.x, kr.position.y + 17), str(Player.KIT[kk]), 8, kc, null, HORIZONTAL_ALIGNMENT_RIGHT, kr.size.x - 8)
-	var ready: bool = not game.picked.is_empty()
+	var ready: bool = not game.front.picked.is_empty()
 	var ride := _ride()
 	draw_rect(ride, Color(0.22, 0.12, 0.08, 0.95) if ready else PANEL)
 	draw_rect(ride, BRASS if ready and ride.has_point(mouse) else Color(0.5, 0.36, 0.2), false, 1.0)
@@ -1226,7 +1226,7 @@ func _menu_row(i: int) -> Rect2:
 
 ## Which of Esc's menu's choices is under the cursor, or -1.
 func menu_hit(pos: Vector2) -> int:
-	for i in game.menu.size():
+	for i in game.front.menu.size():
 		if _menu_row(i).has_point(pos - menu_at()):
 			return i
 	return -1
@@ -1234,7 +1234,7 @@ func menu_hit(pos: Vector2) -> int:
 
 func _menu_name(k: String) -> String:
 	if k == "next":
-		return MENU_NAME[k] % game.next_level()["name"].to_upper()
+		return MENU_NAME[k] % game.front.next_level()["name"].to_upper()
 	if k == "resume" and game.state != "play":
 		return "BACK"
 	return MENU_NAME[k]
@@ -1288,12 +1288,12 @@ func _draw_menu() -> void:
 	draw_set_transform(menu_at())
 	_text(Vector2(0, 96), game.level_entry["name"].to_upper(), 20, Color(0.95, 0.75, 0.35), font, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
 	_text(Vector2(0, 114), job(), 8, Color(0.8, 0.74, 0.62), null, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)   # (what he came for, should he have lost the thread)
-	for i in game.menu.size():
+	for i in game.front.menu.size():
 		var r := _menu_row(i)
-		var on: bool = i == game.menu_pick or i == over
+		var on: bool = i == game.front.menu_pick or i == over
 		draw_rect(r, Color(0.16, 0.1, 0.07, 0.95) if on else PANEL)
-		draw_rect(r, BRASS if on else Color(0.3, 0.22, 0.15), false, 2.0 if i == game.menu_pick else 1.0)
-		_text(Vector2(r.position.x, r.position.y + 15), "%s  [%d]" % [_menu_name(game.menu[i]), i + 1], 10,
+		draw_rect(r, BRASS if on else Color(0.3, 0.22, 0.15), false, 2.0 if i == game.front.menu_pick else 1.0)
+		_text(Vector2(r.position.x, r.position.y + 15), "%s  [%d]" % [_menu_name(game.front.menu[i]), i + 1], 10,
 			Color(0.95, 0.75, 0.35) if on else INK, font, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	_text(Vector2(0, 340), "up / down and Enter, a number, or a click      Esc: back", 8, Color(INK, 0.5), null, HORIZONTAL_ALIGNMENT_CENTER, PAGE.x)
 	var mouse := get_local_mouse_position() - menu_at()

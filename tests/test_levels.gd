@@ -48,8 +48,8 @@ func _process(_delta: float) -> bool:
 		step = "reload"
 		current_scene = game
 		Engine.remove_meta("level")
-		game._to_levels()
-		game.pick_level(0)
+		game.front._to_levels()
+		game.front.pick_level(0)
 		return false
 	if frame < 12:
 		return false
@@ -59,9 +59,9 @@ func _process(_delta: float) -> bool:
 	check(g.enemies.size() == 26 and g.hanging != null and g.posse_size == Posse.SIZE and g.level["reserve"]["squad"].size() == 5,
 		"the drawn town: %d bandits, posse %d, reserve %d" % [g.enemies.size(), g.posse_size, g.level["reserve"]["squad"].size()])
 	step = "picker"
-	g._to_levels()
-	check(g.levels[g.level_pick]["id"] == "san_miguel", "the cursor isn't on the town loaded")
-	g.pick_level(g.level_pick)
+	g.front._to_levels()
+	check(g.levels[g.front.level_pick]["id"] == "san_miguel", "the cursor isn't on the town loaded")
+	g.front.pick_level(g.front.level_pick)
 	check(g.state == "brief", "picking the town already loaded didn't go on to its briefing (%s)" % g.state)
 	print("levels test: ", "OK" if failures == 0 else "%d failures" % failures)
 	quit(1 if failures else 0)
@@ -142,7 +142,7 @@ func _scale() -> void:
 func _picker() -> void:
 	step = "picker"
 	check(game.state == "title", "starts at %s" % game.state)
-	game._to_levels()
+	game.front._to_levels()
 	check(game.state == "levels", "the title didn't give way to the picker")
 	check(game.levels.map(func(l): return l["id"]) == ["san_miguel", "cruz_verde", "train", "silencio", "puente", "funeral"],
 		"the picker offers %s" % [game.levels.map(func(l): return l["id"])])

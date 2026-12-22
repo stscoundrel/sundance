@@ -113,11 +113,11 @@ func _process(_delta: float) -> bool:
 				p.take_hit(1, Vector2.LEFT, _man())
 				check(not "hurt" in game.firsts.waiting, "told already, but queued again")
 				step = "forget"
-				game._to_levels()
-				game.pick_level(game.levels.size() + 1)
-				check(game.hints_armed and not game.firsts.told.is_empty(), "forgot them without asking twice")
-				game.pick_level(game.levels.size() + 1)
-				check(not game.hints_armed and game.firsts.told.is_empty() and not FileAccess.file_exists(FILE),
+				game.front._to_levels()
+				game.front.pick_level(game.levels.size() + 1)
+				check(game.front.hints_armed and not game.firsts.told.is_empty(), "forgot them without asking twice")
+				game.front.pick_level(game.levels.size() + 1)
+				check(not game.front.hints_armed and game.firsts.told.is_empty() and not FileAccess.file_exists(FILE),
 					"asked twice, still remembered")
 				var r: Rect2 = game.hud._pick_rect(game.levels.size() + 1)
 				check(game.hud.level_hit(r.get_center() + game.hud.menu_at()) == game.levels.size() + 1, "forgetting the hints should take a click")

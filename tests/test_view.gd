@@ -81,7 +81,7 @@ func _letters() -> void:
 func _menus() -> void:
 	step = "menus"
 	check(game.hud.menu_at() == Vector2(106, 0), "the menus should sit in the middle (%s)" % game.hud.menu_at())
-	game.picked.assign(["colt"])
+	game.front.picked.assign(["colt"])
 	game._to_loadout()
 	var i := Player.ORDER.find("rifle")
 	var at: Vector2 = game.hud._option(i, Player.choices("rifle").find("henry")).get_center() + game.hud.menu_at()

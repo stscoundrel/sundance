@@ -5,7 +5,7 @@ extends RefCounted
 ## scales up anyway, and sees no further full screen than in a window (game.VIEW_CAP).
 ## The choice is kept in user://settings.json, so a player who went full screen comes
 ## back to it next time; the game first opens in a maximised window. The same file
-## keeps what he chose last sitting (game._recall): his guns, kit, the towns left quiet.
+## keeps what he chose last sitting (game.front._recall): his guns, kit, the towns left quiet.
 ##
 ## The tests never touch the player's own: under "fixed_seed" nothing is kept, unless
 ## a test names its own file (the "settings_file" meta).
