@@ -6,6 +6,8 @@ extends Control
 const BRASS := Color(0.84, 0.68, 0.3)
 const BRASS_DARK := Color(0.45, 0.34, 0.14)
 const SHELL := Color(0.72, 0.16, 0.12)
+const LEAD := Color(0.66, 0.67, 0.7)
+const LEAD_LIT := Color(0.9, 0.9, 0.92)
 const INK := Color(0.93, 0.86, 0.7)
 const PANEL := Color(0.08, 0.05, 0.04, 0.78)
 
@@ -473,17 +475,7 @@ func _draw_weapon(p: Player) -> void:
 		"breech":
 			var n := w.barrels.size()
 			for i in n:
-				var pos := c + Vector2(-8 * (n - 1) + i * 16, 0)
-				draw_circle(pos, 8, Color(0.22, 0.22, 0.24))
-				match w.barrels[i]:
-					1:
-						draw_circle(pos, 6, BRASS if not w.d.get("muzzle", false) else Color(0.62, 0.6, 0.58))
-						draw_circle(pos, 4.5, SHELL if not w.d.get("muzzle", false) else Color(0.1, 0.09, 0.08))
-					2:
-						draw_circle(pos, 6, BRASS_DARK)
-						draw_circle(pos, 3, Color(0.05, 0.04, 0.03))
-					_:
-						draw_circle(pos, 6, Color(0.04, 0.04, 0.04))
+				_draw_bore(c + Vector2(-8 * (n - 1) + i * 16, 0), bore(w, i))
 		"lever":
 			var ch := Rect2(c.x - 14, c.y - 8, 5, 16)
 			draw_rect(ch, BRASS if w.chambered else Color(0.1, 0.1, 0.1))
@@ -499,6 +491,37 @@ func _draw_weapon(p: Player) -> void:
 	if w.kind == "colt" and w.fanning:
 		_text(Vector2(box.position.x + 66, box.position.y + 34), "FANNING", 8, Color(1, 0.5, 0.3))
 	draw_set_transform(Vector2.ZERO)
+
+
+## What's to be seen down a barrel: a "shell" or the "spent" one, or in a gun loaded
+## from the muzzle the lead itself, a "ball" or a load of "shot". There's no case left
+## in one of those once it's fired: the bore's as "empty" as before the powder goes in.
+static func bore(w: Weapon, i: int) -> String:
+	if not w.d.get("muzzle", false):
+		return ["empty", "shell", "spent"][w.barrels[i]]
+	if w.barrels[i] != 1:
+		return "empty"
+	return "shot" if int(w.d["pellets"]) > 1 else "ball"
+
+
+## One barrel end on, with what's in it (see `bore`).
+func _draw_bore(pos: Vector2, holds: String) -> void:
+	draw_circle(pos, 8, Color(0.22, 0.22, 0.24))
+	draw_circle(pos, 6, Color(0.04, 0.04, 0.04))
+	match holds:
+		"shell":
+			draw_circle(pos, 6, BRASS)
+			draw_circle(pos, 4.5, SHELL)
+		"spent":
+			draw_circle(pos, 6, BRASS_DARK)
+			draw_circle(pos, 3, Color(0.05, 0.04, 0.03))
+		"ball":
+			draw_circle(pos, 5, LEAD)
+			draw_circle(pos + Vector2(-1.5, -1.5), 1.5, LEAD_LIT)
+		"shot":
+			draw_circle(pos, 1.7, LEAD_LIT)
+			for i in 6:
+				draw_circle(pos + Vector2.from_angle(i * TAU / 6) * 3.9, 1.7, LEAD)
 
 
 ## A revolver's cylinder seen from behind: its chambers (1 live, 2 fired, 0 empty)

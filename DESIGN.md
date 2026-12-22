@@ -2832,6 +2832,9 @@ cast-offs (see "The revolution's arsenal" below).
   the front (about 7.4 s). Nobody waits for that: fire it once, throw it down, go to
   the Navy (`"draw_sidearm"` 0.9 on that loadout).
 
+The gun panel looks down the bore of a muzzle-loader (`Hud.bore`): the lead in it while
+it's loaded (a fistful of shot, or the one ball), a bare black hole once it's fired.
+
 Muzzle-loaders are breech guns in `Weapon.DATA` with their steps renamed (open: the
 cartridge torn; eject: the powder poured; insert: the ramrod; close: the cap), and
 their own poses: the gun upright by the left foot, the right fist working the rod
