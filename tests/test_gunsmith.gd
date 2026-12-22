@@ -54,22 +54,22 @@ func _process(delta: float) -> bool:
 		trips += 1
 	was_carrying = smith.carried.size()
 	for g in kept:
-		check(game.loose_guns.has(g), "he took a gun from under a man still lying there")
+		check(game.guns.loose_guns.has(g), "he took a gun from under a man still lying there")
 	# on his second trip home, he's shot
 	if trips == 1 and smith.st == Civilian.St.HAUL and not spilled and smith.carried.size() > 0:
 		spilled = true
 		var n := smith.carried.size()
 		var with_ammo := smith.carried.filter(func(c): return c["ammo_kind"] != "").size()
 		var at := smith.global_position
-		var before: int = game.loose_guns.size()
+		var before: int = game.guns.loose_guns.size()
 		smith.die(Vector2.RIGHT)
-		check(game.loose_guns.size() == before + n, "he carried %d but %d fell" % [n, game.loose_guns.size() - before])
+		check(game.guns.loose_guns.size() == before + n, "he carried %d but %d fell" % [n, game.guns.loose_guns.size() - before])
 		var near := 0
-		for g in game.loose_guns:
+		for g in game.guns.loose_guns:
 			near += 1 if g["at"].distance_to(at) < 24.0 else 0
 		check(near >= n, "his guns should spill round him (%d of %d)" % [near, n])
 		var ammo := 0
-		for g in game.loose_guns:
+		for g in game.guns.loose_guns:
 			ammo += 1 if g["ammo"] != null and g["at"].distance_to(at) < 24.0 else 0
 		check(ammo == with_ammo, "the cartridges he carried should spill too (%d of %d)" % [ammo, with_ammo])
 		print("shot carrying %d guns (%d with cartridges)" % [n, with_ammo])
@@ -81,7 +81,7 @@ func _process(delta: float) -> bool:
 	check(game.stats.get("guns stored", 0) >= 2, "his first armful should reach the shop")
 	check(spilled, "he never set out on a second trip")
 	for g in fair:
-		check(not g["ammo"] or not is_instance_valid(g["ammo"]) or game.loose_guns.has(g),
+		check(not g["ammo"] or not is_instance_valid(g["ammo"]) or game.guns.loose_guns.has(g),
 			"cartridges left lying by a gun he took")
 	print("gunsmith test: ", "OK" if failures == 0 else "%d failures" % failures)
 	quit(1 if failures else 0)
@@ -115,8 +115,8 @@ func _set_up() -> void:
 	await process_frame   # the cartridges go down a frame later
 	for i in range(2, 7):
 		game.bury(near[i][1], game.grave_spot())
-	var thrown: Dictionary = game._place_gun("rifle", Iso.to_screen(Vector2(40.0, 31.0)), 0.0)
-	for g in game.loose_guns:
+	var thrown: Dictionary = game.guns._place_gun("rifle", Iso.to_screen(Vector2(40.0, 31.0)), 0.0)
+	for g in game.guns.loose_guns:
 		if g["under"] in unburied:
 			kept.append(g)
 		else:

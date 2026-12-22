@@ -23,7 +23,6 @@ const PUSH_EVERY := 12.0    # s between a gang sending men up to the middle
 const PUSH_MEN := 3
 
 var game: Node
-
 var war := false
 
 

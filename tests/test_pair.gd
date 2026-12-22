@@ -145,7 +145,7 @@ func _dead_man(kind: String, guns: Array, more := {}) -> Array:
 	var e: Enemy = game._add_enemy(kind, at, PackedVector2Array(), 0.0, over)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.die(Vector2.RIGHT, p)
-	return game.loose_guns.filter(func(g): return g["under"] == e)
+	return game.guns.loose_guns.filter(func(g): return g["under"] == e)
 
 
 func _plan() -> void:
@@ -175,16 +175,16 @@ func _plan() -> void:
 			p.process_mode = Node.PROCESS_MODE_INHERIT
 			p.global_position = gun["at"]],
 		[0.3, func():
-			check(game.at_feet == gun, "the Colt at his feet isn't the one he'd take up")
-			game.swap_gun()
+			check(game.guns.at_feet == gun, "the Colt at his feet isn't the one he'd take up")
+			game.guns.swap_gun()
 			check(p.weapons["colt"].kind == "colt", "the Colt's not in his hand (%s)" % p.weapons["colt"].kind)
-			var his: Array = game.loose_guns.filter(func(g): return g.get("his", false))
+			var his: Array = game.guns.loose_guns.filter(func(g): return g.get("his", false))
 			check(his.size() == 1 and his[0]["kind"] == "colts", "his pair isn't lying there as one (%s)" % [his.map(func(g): return g["kind"])])
 			if his.size() == 1:
 				gun = his[0]
 				check(gun["weapon"].loaded() == 8, "the pair lying there has %d in it" % gun["weapon"].loaded())
-				game.at_feet = gun
-				game.swap_gun()
+				game.guns.at_feet = gun
+				game.guns.swap_gun()
 			check(p.weapons["colt"].kind == "colts" and p.weapons["colt"].loaded() == 8, "the pair didn't come back as he left it")
 			p.process_mode = Node.PROCESS_MODE_DISABLED
 			p.global_position = Iso.to_screen(Vector2(12, 12))

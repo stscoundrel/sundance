@@ -102,10 +102,10 @@ func _his() -> void:
 	var p: Player = game.player
 	var place: Dictionary = game.arms.places[0]
 	p.global_position = place["at"]
-	game._pick_up_guns()
-	check(game.at_feet.has("place"), "no gun offered by the saddle")
-	var k: String = game.at_feet.get("kind", "")
-	game.swap_gun()
+	game.guns._pick_up_guns()
+	check(game.guns.at_feet.has("place"), "no gun offered by the saddle")
+	var k: String = game.guns.at_feet.get("kind", "")
+	game.guns.swap_gun()
 	check(Player.SLOT.get(k, "") in p.owned and p.weapons[Player.SLOT[k]].kind == k, "he didn't get the %s" % k)
 	if Player.SLOT.get(k, "") in p.owned:
 		var w: Weapon = p.weapons[Player.SLOT[k]]
@@ -115,9 +115,9 @@ func _his() -> void:
 	var rack: Dictionary = game.arms.places.filter(func(p): return p["kind"] == "rack" and p["left"] == 4)[0]
 	p.global_position = rack["at"]
 	for i in 4:
-		game._pick_up_guns()
-		check(game.at_feet.has("place"), "the rack's bare after %d" % i)
-		game.swap_gun()
+		game.guns._pick_up_guns()
+		check(game.guns.at_feet.has("place"), "the rack's bare after %d" % i)
+		game.guns.swap_gun()
 	check(rack["left"] == 0 and rack["offer"].is_empty(), "the rack still holds guns: %d" % rack["left"])
 	p.global_position = Iso.to_screen(Vector2(44.0, 52.0))   # (back by the grave, in sight of them all)
 

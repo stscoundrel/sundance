@@ -173,10 +173,10 @@ func _plan() -> void:
 					n.free()   # (the dead's leavings, from above: not these)
 			p.bandages = 0
 			p.sticks = 0
-			game._drop_ammo("bandage", p.global_position + Vector2(30, 0))
-			game._drop_ammo("bandage", p.global_position + Vector2(-30, 0))
-			game._drop_ammo("dynamite", p.global_position + Vector2(0, 14))
-			game._drop_ammo("dynamite", p.global_position + Vector2(0, -14))],
+			game.guns._drop_ammo("bandage", p.global_position + Vector2(30, 0))
+			game.guns._drop_ammo("bandage", p.global_position + Vector2(-30, 0))
+			game.guns._drop_ammo("dynamite", p.global_position + Vector2(0, 14))
+			game.guns._drop_ammo("dynamite", p.global_position + Vector2(0, -14))],
 		[0.3, func():
 			p.global_position += Vector2(30, 0)],
 		[0.3, func():

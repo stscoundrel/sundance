@@ -94,10 +94,10 @@ func _process(_delta: float) -> bool:
 		game.world.add_child(shells)
 		p.global_position = at + Vector2(0, 1)
 		# guns lying further down the street
-		coach = game._place_gun("coach", at + Vector2(60, 0), 0.0)
-		colt = game._place_gun("colt", at + Vector2(90, 0), 0.0)
-		sawn = game._place_gun("sawnoff", at + Vector2(120, 0), 0.0)
-		sharps = game._place_gun("sharps", at + Vector2(150, 0), 0.0)
+		coach = game.guns._place_gun("coach", at + Vector2(60, 0), 0.0)
+		colt = game.guns._place_gun("colt", at + Vector2(90, 0), 0.0)
+		sawn = game.guns._place_gun("sawnoff", at + Vector2(120, 0), 0.0)
+		sharps = game.guns._place_gun("sharps", at + Vector2(150, 0), 0.0)
 		set_meta("before", before)
 	if frame <= 3:
 		return false
@@ -108,11 +108,11 @@ func _process(_delta: float) -> bool:
 		p.global_position = at + Vector2(float(frame - 10), 0)
 	if frame == 200:
 		check("coach" in p.owned, "walking over the coach gun should make it his")
-		check(not game.loose_guns.has(coach), "the coach gun is still lying there")
+		check(not game.guns.loose_guns.has(coach), "the coach gun is still lying there")
 		check(p.weapons["coach"].reserve > 0, "the shells he'd picked up should be his to load it with")
-		check(game.loose_guns.has(colt), "he picked up a Colt he already had")
-		check(game.loose_guns.has(sawn) and p.weapons["coach"].kind == "coach", "walked over the sawn-off and it swapped without F")
-		check(game.loose_guns.has(sharps), "he picked up a Sharps (not his to use yet)")
+		check(game.guns.loose_guns.has(colt), "he picked up a Colt he already had")
+		check(game.guns.loose_guns.has(sawn) and p.weapons["coach"].kind == "coach", "walked over the sawn-off and it swapped without F")
+		check(game.guns.loose_guns.has(sharps), "he picked up a Sharps (not his to use yet)")
 		check(game.hud.toast_text.contains("COACH"), "no word that he picked it up (%s)" % game.hud.toast_text)
 		p.switch_to("coach")
 		check(p.current == "coach", "he can't switch to the coach gun he picked up")

@@ -163,7 +163,7 @@ func _process(delta: float) -> bool:
 		return false
 	if ditched_at < 0.0 and ditcher.weapon.kind == "navy":
 		ditched_at = t - 34.0
-		check(game.loose_guns.any(func(g): return g["kind"] == "escopeta"), "no escopeta lying in the dirt")
+		check(game.guns.loose_guns.any(func(g): return g["kind"] == "escopeta"), "no escopeta lying in the dirt")
 	if ditched_at < 0.0 and t < 60.0:
 		return false
 	check(ditched_at >= 0.0, "he kept his escopeta (%s)" % ditcher.weapon.kind)
