@@ -2,6 +2,7 @@ extends SceneTree
 ## Puente de Plata's alarm in two steps (Turnout), the stranger unseen throughout:
 ##   who      - the party's men are who turn out; the forecourt's stay by the house,
 ##              the detective goes his own way, the bridge's are the night's watch.
+##              Falling back, the company's men are called in English.
 ##   missing  - a bridge man killed and hauled off out of sight: after a while his mate
 ##              misses him and goes to look where he stood; the party carries on (the
 ##              band playing, nobody turned out).
@@ -127,7 +128,11 @@ func _with_foreman() -> Array:
 			check(turnout.watch.any(func(e): return e.kind == "marksman"), "the marksman isn't the night's watch")
 			check(turnout.stand != Vector2.INF and turnout.spots.size() >= 4, "no rocket stand, or no spots to search")
 			check(game.band != null and game.band.playing, "no band playing")
-			check(not turnout.out, "turned out already")],
+			check(not turnout.out, "turned out already")
+			game._pick_holdout("", {}, game.level["holdouts"])   # (the call alone: nobody sent)
+			game.stats.erase("holdout")
+			check(game.hud.banner_text.begins_with("To the ") and not "muchachos" in game.hud.banner_text,
+				"the company calls its men back in Spanish: '%s'" % game.hud.banner_text)],
 		[0.0, func():
 			step = "missing"
 			for m: Enemy in turnout.watch:
