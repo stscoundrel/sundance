@@ -3374,7 +3374,8 @@ func die(from_dir: Vector2, shooter: Actor = null, how := "") -> void:
 func _goes_down(shooter: Actor) -> bool:
 	if blasted or Engine.has_meta("no_downed") or has_meta("was_down"):
 		return false
-	if shooter and shooter.weapon and shooter.weapon.is_shotgun() \
+	var with := shooter.shooting_with() if shooter else null
+	if with and with.is_shotgun() \
 			and shooter.global_position.distance_to(global_position) < 60.0:
 		return false
 	return Engine.has_meta("always_downed") or randf() < DOWN_CHANCE
@@ -4864,8 +4865,9 @@ func take_hit(dmg: int, from_dir: Vector2, shooter: Actor) -> void:
 	if blasted:
 		killed_with = "dynamite"   # (not the gun in the thrower's other hand)
 	elif shooter != null and is_instance_valid(shooter) and shooter.weapon != null:
-		killed_with = shooter.weapon.kind   # (if this is the one that does it: set before
-		                                    # he dies, as whoever sees it weighs it there and then)
+		var with := shooter.shooting_with()
+		killed_with = with.kind if with else "mgun"   # (if this is the one that does it: set before
+		                                              # he dies, as whoever sees it weighs it there and then)
 	if downed:
 		finish(shooter)   # in the dirt already: this one's for good
 		return

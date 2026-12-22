@@ -70,6 +70,14 @@ func _process(delta: float) -> bool:
 			p.get_on(g)
 			check(p.gun == g and g.gunner == p and p.anim_gun == "mgun", "not on it")
 			p.set_physics_process(false)   # (the test has the gun, not his cursor)
+			# (the Sharps on his back is none of the gun's: its rounds stop at a wall and a man, as ever)
+			p.arm(["sharps"])
+			var had: int = g.belt
+			g._fire()
+			var round_: Bullet = game.world.get_children().filter(func(n): return n is Bullet)[-1]
+			check(round_.walls.is_empty() and round_.men == 0, "the gun's round goes through walls like his Sharps'")
+			round_.free()
+			g.belt = had
 			for prop in game.props:
 				if prop["kind"] in ["nest_x", "nest_y"]:
 					nest_hp[prop] = prop["hp"]
