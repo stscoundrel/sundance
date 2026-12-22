@@ -1470710,14 +1470710,14 @@
      "name": "won",
      "path": "res://assets/music/funeral_won.ogg",
      "loops": false,
-     "beats": 21,
+     "beats": 28,
      "bpm": 84
     },
     {
      "name": "buried",
      "path": "res://assets/music/funeral_buried.ogg",
      "loops": false,
-     "beats": 15,
+     "beats": 17,
      "bpm": 60
     }
    ]

@@ -1733,7 +1733,7 @@ def funeral():
     out = []
     for name, part, length, beats, bpm, loops, seed in defs:
         rng = np.random.default_rng(seed)
-        mix = Mix((length or 6.0) + 9.0)
+        mix = Mix(length + 9.0 if length else 24.0)   # (an ending: room for its last chord to ring right out)
         part(mix)
         x = render(mix)
         if loops:
@@ -1743,8 +1743,9 @@ def funeral():
         elif length is not None:
             x = x[:, :secs(length)]   # (it hands over on its bar line)
         else:   # an ending: let it ring out, then trim the silence
-            loud = np.where(np.abs(x).max(axis=0) > 1e-4)[0]
-            x = x[:, :loud[-1] + 1]
+            level = np.abs(x).max(axis=0)[:-SR]   # (the last of it left out: the filters wrap the first chord round onto it)
+            loud = np.where(level > 1e-3 * level.max())[0]
+            x = ring_out(x[:, :loud[-1] + 1], 0.03)
             beats = int(x.shape[1] / SR * bpm / 60)
         out.append((name, x, loops, beats, bpm))
     peak = max(np.abs(x).max() for _, x, _, _, _ in out)
