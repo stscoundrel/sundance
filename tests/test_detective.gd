@@ -173,7 +173,7 @@ func _lamp() -> Array:
 			lamp = {}
 			var bd := INF
 			for l in game.night.lights:
-				if l["kind"] == "porch" and not l["out"] and not l["broken"]:
+				if l["kind"] == "porch" and not l["out"] and not Night.smashed(l):
 					var d: float = game.night.where(l).distance_to(det.global_position)
 					if d < bd:
 						bd = d

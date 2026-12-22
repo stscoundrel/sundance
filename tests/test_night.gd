@@ -13,6 +13,7 @@ extends SceneTree
 ##              someone else's light he's dazzled like anyone.
 ##   relight  - a lantern put out by hand (E held) and a man who sees it goes and
 ##              lights it again, a match struck.
+##   smashed  - put out by hand and then its glass shot out, a porch lantern's left be.
 ##   drop     - the man with the lantern falls: it lies there lit by his body, lighting
 ##              it up for anyone; the stranger puts it out, and the body's dark again.
 ##   dawn     - the sun up: no dark left, seen as by day, the night not drawn.
@@ -206,6 +207,14 @@ func _process(delta: float) -> bool:
 				check(t - mark > Night.RELIGHT_T, "lit again too quick: %.1f s" % (t - mark))
 				night.lights.erase(lamp_l)
 				watcher.process_mode = Node.PROCESS_MODE_DISABLED
+				step = "smashed"
+				var porch: Dictionary = night._add({"kind": "porch", "at": _ahead(watcher, 80.0), "r": Night.PORCH,
+					"item": {"state": 0}, "out": true})
+				check(night.out_light_seen_by(watcher) == porch, "he doesn't see the porch lantern put out")
+				porch["item"]["state"] = 1
+				check(night.out_light_seen_by(watcher).is_empty(), "he'd go to light a lantern with its glass shot out")
+				check(not night.is_on(porch), "a smashed lantern burning")
+				night.lights.erase(porch)
 				mark = 0.0
 				step = "drop"
 			elif t - mark > 30.0:

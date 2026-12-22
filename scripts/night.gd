@@ -187,7 +187,7 @@ func setup(g: Node, cfg: Dictionary) -> void:
 
 
 func _add(l: Dictionary) -> Dictionary:
-	var d := {"kind": "", "at": Vector2.ZERO, "r": 60.0, "k": 1.0, "tint": WARM, "out": false, "broken": false,
+	var d := {"kind": "", "at": Vector2.ZERO, "r": 60.0, "k": 1.0, "tint": WARM, "out": false,
 		"until": INF, "relighter": null, "lamp": null, "torch": false, "shade": false}
 	d.merge(l, true)
 	lights.append(d)
@@ -315,13 +315,16 @@ func dark_now() -> float:
 
 
 func is_on(l: Dictionary) -> bool:
-	if l["out"] or l["broken"] or game.clock > l["until"] or game.clock < l.get("from", -INF):
+	if l["out"] or smashed(l) or game.clock > l["until"] or game.clock < l.get("from", -INF):
 		return false
-	if l["kind"] == "porch" and l["item"]["state"] > 0:
-		return false   # (shot out)
 	if l["kind"] == "fire":
 		return is_instance_valid(l["fire"]) and l["fire"].lit()
 	return true
+
+
+## Its glass shot out: dark for good, whether it was burning or put out by hand first.
+static func smashed(l: Dictionary) -> bool:
+	return l["kind"] == "porch" and l["item"]["state"] > 0
 
 
 func where(l: Dictionary) -> Vector2:
@@ -628,7 +631,7 @@ func out_light_seen_by(e: Enemy) -> Dictionary:
 	if sun_up():
 		return {}   # (who lights a lamp by day)
 	for l in lights:
-		if not l["out"] or l["broken"] or l["relighter"] != null or l["torch"]:
+		if not l["out"] or smashed(l) or l["relighter"] != null or l["torch"]:
 			continue
 		var p := where(l)
 		var to := p - e.global_position
@@ -863,7 +866,7 @@ class Lamp extends Node2D:
 
 	func _draw() -> void:
 		var lying: bool = light["kind"] == "dropped"
-		var on: bool = night.is_on(light) if night else not light["out"] and not light["broken"]
+		var on: bool = night.is_on(light) if night else not light["out"] and not Night.smashed(light)
 		if light["torch"]:
 			_draw_torch(lying, on)
 			return

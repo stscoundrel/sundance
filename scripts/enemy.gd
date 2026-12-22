@@ -2897,8 +2897,7 @@ func _think_relight() -> bool:
 
 func _relight_errand(delta: float) -> void:
 	var l := relight
-	if l.is_empty() or l["broken"] or not l["out"] or l["relighter"] != self \
-			or (l["kind"] == "porch" and l["item"]["state"] > 0):
+	if l.is_empty() or Night.smashed(l) or not l["out"] or l["relighter"] != self:
 		relight = {}
 		errand = ""   # (shot out since, or lit by someone else)
 		_go_back()
