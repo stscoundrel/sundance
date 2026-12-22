@@ -51,7 +51,7 @@ func _process(_delta: float) -> bool:
 		step = "rain"
 		check(sf != null and sf.rain, "the funeral has its rain")
 		check(game.footprints == null and game.drifts == null, "no prints or drifts in the rain")
-		check(game.wind_player.stream.resource_path.ends_with("rain.wav"), "the rain's loop plays, not the wind's")
+		check(game.sound.wind_player.stream.resource_path.ends_with("rain.wav"), "the rain's loop plays, not the wind's")
 		check(not sf.squalls.is_empty(), "downpours to come")
 		step = "puddles"
 		check(game.puddles != null and game.puddles.puddles.size() > 150, "puddles all around: %d" % (game.puddles.puddles.size() if game.puddles else 0))
