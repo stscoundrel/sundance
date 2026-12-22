@@ -3552,10 +3552,10 @@ seconds. A body dragged away leaves it behind.
   can change what's baked, never add to it; one only the base bakes still fails.
   No test may run on: the runner stops one after five minutes or at its first script
   error, and the CI jobs and steps carry time limits of their own.
-- The web build (experimental, the `Web` preset): Godot's web export without threads, so a
+- The web build (the `Web` preset): Godot's web export without threads, so a
   static host like GitHub Pages serves it with no special headers. `user://` (hints, the
   funeral's record, the settings: the screen, his last guns and town) lives in the browser's IndexedDB; Godot copies it
-  there when a file is written. First tried in Chromium on an Intel Mac (Radeon 5300M):
+  there when a file is written. Measured in Chromium on an Intel Mac (Radeon 5300M):
   every town comes up within the same memory as on the desktop (0.8-1.7 GB), San Miguel's
   first in about 5 s, and plays at 47-60 fps (the funeral lowest). On a Retina Mac,
   Chrome draws WebGL on the Intel chip, not the Radeon, and at the screen's 2x the page

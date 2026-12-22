@@ -22,7 +22,8 @@ tools in `tools/`; nothing is drawn by hand.
 
 ## Play
 
-Each GitHub release has a download for Windows, macOS and Linux. They aren't signed with a
+Play it in the browser at https://stscoundrel.github.io/sundance/ (about 200 MB the first time), or
+download it: each GitHub release has a build for Windows, macOS and Linux. They aren't signed with a
 paid certificate, so Windows and macOS ask once before the first start:
 [.github/release-install.md](.github/release-install.md) says what to click on each, and the
 same steps are added to every release's notes.
@@ -353,7 +354,7 @@ To export locally, install the 4.7.2 export templates (Editor > Manage Export Te
 then `godot --headless --path . --export-release macOS build/macos/Sundance.zip`
 (or `Windows`, `Linux`); `build/` is ignored, and kept out of every export.
 
-### In a browser (experimental)
+### In a browser
 
 The `Web` preset exports the game for the browser without threads, so any static host
 serves it (no special headers): `index.html`, a 40 MB `index.wasm` (10 MB gzipped) and the
