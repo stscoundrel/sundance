@@ -238,6 +238,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_marks.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_defeat.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_hints.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_goals.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_hold_e.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_menu.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_banner.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_fullscreen.gd

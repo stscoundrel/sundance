@@ -199,6 +199,13 @@ page less 40 px either side (`Hud._banner_box`); a line longer than that is brok
 over two or more and the band deepens to hold them, the status lines going down
 under it, so no word runs off its ends (`tests/test_banner.gd`).
 
+**E held** (`hud.e_prompts`; `tests/test_hold_e.gd`). What takes a moment with E down
+(a tied man's ropes, 1 s; a lantern put out, 0.7 s; the powder set at the pier, 3 s) has
+the key in a box over it once he's in reach, and what it does by the gun panel. Held,
+the key lights up, a bar over it fills and the line says he's at it ("cutting him
+loose..."); let go early and it's empty again. (Taking hold of a body has none: a third
+of a second, and he's hauling.)
+
 **Under the count** (`hud.status_lines`; `tests/test_goals.gd`). Where the town's
 goal stands, a line each, stacked under the count (and the banner, when one's up):
 the hour of the hanging; at Cruz Verde, "YOUR PARTNER IS AT THE WELL" till the first
