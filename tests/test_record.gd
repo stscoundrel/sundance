@@ -95,7 +95,7 @@ func _sins() -> void:
 
 func _kept() -> void:
 	step = "kept"
-	game._keep_record()   # (as a win does)
+	game.endings._keep_record()   # (as a win does)
 	var rec: Dictionary = Record.towns().get("san_miguel", {})
 	check(not rec.has("downed_shot") and not rec.has("rescuers_shot") and rec.get("priests_dead") == 1 and rec.get("innocents") == game.innocents,
 		"San Miguel's record: %s" % rec)

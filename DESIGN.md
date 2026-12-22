@@ -168,7 +168,7 @@ arrows are the waves' (`_pointer`): over the place when it's on screen, on the e
 pointing out to it when it isn't; a label that would land on another steps down
 below it. The funeral has none: he starts in the coffin, and the grave is the scene.
 
-**Why he lost** (`Player._note_death`, `game.why_dead`, `data/hints.json`;
+**Why he lost** (`Player._note_death`, `Endings.why_dead`, `data/hints.json`;
 `tests/test_defeat.gd`). Under "ADIOS, AMIGO", in plain words, how he died and one
 thing to try next time, above the tally. The player notes it as he dies, before
 dying tidies it away: a blast (his own stick or keg, his own mines, theirs), bleeding
@@ -176,7 +176,7 @@ out in his last stand, a round while he was down ("finished"), or a round; who f
 it, near or far (under 80 px "up close", past 420 "from long range"; no yards), and
 whether three or more had found him in the last five seconds. The cause line names
 the man by his type, as you'd say it ("Shot by a red scarf, up close.", "Finished
-off by El Jefe while you were down.", "Bled out."; `game._who`). The tip is the rule
+off by El Jefe while you were down.", "Bled out."; `Endings._who`). The tip is the rule
 in hints.json that fits the most of it (how, the killer's gun, range, many), the
 first on a tie, the last a catch-all; nothing random. A loss of another kind (the
 carriers gone, buried at the funeral) already says why in its title.
@@ -3480,6 +3480,8 @@ seconds. A body dragged away leaves it behind.
   with rules of their own have scripts of their own, each handed the game to work on:
   - `scripts/effects.gd` (`game.effects`): muzzle smoke, blood, splinters and dirt,
     broken glass, feathers, flying brass, a blast's cloud. Looks only.
+  - `scripts/endings.gd` (`game.endings`): won, lost or buried: the end screen's words
+    and the tally, why he died, the town's record kept for the funeral, the credits.
 
   What many scripts call is still called on the game (`game.blood`), which hands it on.
 - The view: no stretch mode; the camera's zoom and the HUD's scale are worked out from

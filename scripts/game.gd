@@ -54,6 +54,7 @@ var size := 40
 # Jobs of the town's with a script of their own, each handed the game to work on. What
 # many others call stays callable here (game.blood...), handed on.
 var effects := Effects.new(self)   # smoke, blood, splinters, brass, a blast's cloud: looks only
+var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
 
 var world: Node2D
 var decals: Decals
@@ -90,7 +91,6 @@ var footprints: Footprints = null   # and the tracks everyone leaves in its snow
 var sight := 1.0                # of a man's sight the weather leaves him (Snowfall: snow, a squall)
 var wind_player: AudioStreamPlayer
 var music: Music = null   # the level's score, if levels.json gives it one (see Music)
-var credits_music: AudioStreamPlayer = null   # the end credits' own piece, once they roll
 var sun_wind: AudioStreamPlayer   # the wind, back as the funeral's rain clears (see Snowfall.clear)
 var hanging: Hanging = null     # a man on the gallows to save, if the level has one
 var captive: Captive = null     # a man tied to a pole, if the level has one
@@ -234,7 +234,6 @@ var cover_points := PackedVector2Array()
 var astar := AStarGrid2D.new()
 
 var state := "title"   # title, levels, brief, loadout, play, won, lost, credits (after the funeral); riding (to riding_to) as the scene reloads
-var credits: Credits = null   # the end credits, while they roll
 var riding_to := ""
 var built_from := 0   # wall clock as the town began to build (for the log's line only: see _log_load)
 static var picked: Array[String] = ["colt", "coach"]   # the loadout screen's choice (a gun a slot at most), kept across restarts
@@ -253,7 +252,6 @@ var down_slow := 0.0      # the moment he goes down, slowed (unscaled seconds le
 var heart_t := 0.0
 var finish_cd := 3.0
 var last_twang := -100.0   # (game time: a wall clock here would let machine load decide the dice)
-var end_time := 0
 var start_time := 0
 
 ## Every sprite loaded, by path, kept across reloads (static): trying a town again, or
@@ -465,7 +463,7 @@ func _ready() -> void:
 		start_guns = Array(_args["guns"].split(",")).filter(func(k): return Player.SLOT.has(k))
 	if _args.has("credits") and chosen_level == "":   # debug: straight to the end credits (once: after them, the picker as usual)
 		hud.hide_title()
-		roll_credits("buried" if _args["credits"] == "buried" else "out")
+		endings.roll_credits("buried" if _args["credits"] == "buried" else "out")
 	elif _args.has("skip-title"):
 		begin()
 	elif _args.has("freeze"):
@@ -1030,11 +1028,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_to_loadout()
 		vp.set_input_as_handled()
 	elif state == "credits" and event.is_pressed() and not event.is_echo() and (event is InputEventMouseButton or event is InputEventKey):
-		credits_input()
+		endings.credits_input()
 		vp.set_input_as_handled()
 	elif (state == "won" or state == "lost") and event.is_action_pressed("restart"):
-		if credits_due():
-			roll_credits()
+		if endings.credits_due():
+			endings.roll_credits()
 		elif state == "lost":
 			ride_to(level_entry["id"], "loadout")   # (straight back to the guns: try it another way)
 		elif not next_level().is_empty():
@@ -1261,48 +1259,6 @@ func menu_choose(k: String) -> void:
 		"quit":
 			if not in_browser():
 				get_tree().quit()
-
-
-## What Enter does at the end of a town, on the end screen's last line.
-func onward() -> String:
-	if credits_due():
-		return "Enter: the credits      Esc: the menu"
-	if state == "lost":
-		return "Enter: ride it again      Esc: the menu"
-	if next_level().is_empty():
-		return "Enter: choose where to ride      Esc: the menu"
-	return "Enter: ride on to %s      Esc: the menu" % next_level()["name"]
-
-
-## The funeral's over, one way or the other: he broke out and every one of them is
-## down, or the earth went in over him. Then the picture's over, and the credits
-## roll (a death in the fight is only a death: he rides it again).
-func credits_due() -> bool:
-	return funeral != null and (state == "won" or state == "lost" and stats.get("buried", false))
-
-
-## The names come up over the burial ground gone dark (see Credits), the last card
-## the ending's own ("out" or "buried"; by default, how the funeral just ended).
-func roll_credits(how := "") -> void:
-	credits = Credits.make(how if how != "" else "out" if state == "won" else "buried")
-	state = "credits"
-	Engine.time_scale = 1.0
-	if music:   # (the town's score gives way to the credits' own)
-		music.fade_away()
-		music = null
-	credits_music = Music.credits(self)
-	menu.clear()
-	hud.show_message("", "")
-	sfx("close", null, -8.0)
-
-
-## A click or a key moves the credits on a card; once the last has been read, on
-## to choosing where to ride.
-func credits_input() -> void:
-	if credits.next():
-		return
-	if credits.read():
-		ride_to(level_entry["id"], "levels")
 
 
 ## A town he's chosen (or ridden on to) is told before he picks his guns: who hired
@@ -1863,7 +1819,7 @@ func _spawn_actors() -> void:
 		cargo = Cargo.new()
 		add_child(cargo)
 		cargo.setup(self, level_entry["cargo"])
-	player.died.connect(_on_player_died)
+	player.died.connect(endings._on_player_died)
 	player.make_ghost(ghost_layer, Color(0.92, 0.95, 1.0, 0.6))
 	for en in enemies:
 		en.make_ghost(ghost_layer, GHOST_THREAT if en.revealed else GHOST_TOWN)
@@ -2009,9 +1965,9 @@ func _process(delta: float) -> void:
 	elif state == "play" and player:
 		mat.set_shader_parameter("desat", 0.0)
 	if state == "lost":
-		var t: float = clamp((now - end_time) / 1500.0, 0.0, 1.0)
+		var t: float = clamp((now - endings.end_time) / 1500.0, 0.0, 1.0)
 		mat.set_shader_parameter("desat", t * 0.8)
-		if now - end_time > 1500:
+		if now - endings.end_time > 1500:
 			Engine.time_scale = 1.0
 
 	Puff.view = view_rect(160.0)   # (bursts reach out ~150 px from where they start)
@@ -3236,26 +3192,6 @@ func forget_record() -> void:
 	sfx("bell", null, -8.0, 0.0)
 
 
-## A town won: what he did in it, kept for his funeral (see Record). Not the funeral
-## itself, nor the towns kept for the tests.
-func _keep_record() -> void:
-	if level.has("coffin") or level_entry.get("hidden", false):
-		return
-	var rec := {"innocents": innocents, "priests_dead": int(stats.get("priests dead", 0))}
-	if hanging:
-		rec["condemned"] = "hanged" if hanging.state in ["hanged", "shot"] else "saved"
-	if captive:   # (each town's own man: Cruz Verde's captive, Puente de Plata's striker)
-		rec[level_entry.get("captive", {}).get("record", "captive")] = "dead" if captive.state == "dead" else "saved"
-	if cargo:
-		rec["carriers_dead"] = cargo.lost_carriers
-	var named: Array = level.get("gangs", [])
-	if named.size() == 2:
-		rec["silencio_wiped"] = alive_in(named[0]) == 0 and alive_in(named[1]) == 0
-	if level_entry.has("wiped"):   # a town that counts it a sin to leave none of them (its "wiped": the record's key)
-		rec[level_entry["wiped"]] = alive_enemies() == 0
-	Record.keep(level_entry["id"], rec)
-
-
 ## One of his sins, on screen a moment: what it was, and who'll hear of it.
 func verdict(title: String, sub: String) -> void:
 	verdict_title = title
@@ -3346,13 +3282,7 @@ func _on_enemy_died(e: Actor) -> void:
 	var coming: bool = den.has("door") and den["rallied"] and not den["squad"].is_empty() \
 		or director != null and not director.done()   # (more on the way: it isn't over)
 	if alive_enemies() == 0 and state == "play" and not coming and cargo == null and bridge == null:   # (the cargo's won at the wagon, the bridge back at the camp)
-		state = "won"
-		ridden[level_entry["id"]] = true
-		_remember()
-		_keep_record()
-		end_time = Time.get_ticks_msec()
-		hud.show_message("THE TOWN IS QUIET" if not player.down else "FROM THE DIRT", _tally().trim_suffix("   -   "), onward())
-		sfx("win", null, -2.0, 0.0)
+		endings.town_quiet()
 
 
 ## Down but not dead, and on his feet again: he's not one of the fallen after all, nor
@@ -3368,29 +3298,6 @@ func not_dead_yet(e: Enemy) -> void:
 		if e.has_meta("from_dirt"):
 			stats["kills while down"] = stats.get("kills while down", 0) - 1
 	e.remove_meta("from_dirt")
-
-
-## The end screen's count: how many of them he put down (and how many of those from
-## the dirt), and any townsfolk.
-func _tally() -> String:
-	var n: int = stats.get("his kills", 0)
-	var line := "%d of the gang by your hand" % n if n > 0 else "not one of the gang by your hand"
-	if stats.get("kills while down", 0) > 0:
-		line += " (%d from the dirt%s)" % [stats["kills while down"], ", and up again" if stats.has("rose from the dirt") else ""]
-	return line + "   -   " + (hanging.line() if hanging else "") + (captive.line() if captive else "") \
-		+ (cargo.line() if cargo else "") + (strongbox.line() if strongbox else "") + (bridge.line() if bridge else "") \
-		+ _innocents_line() + _padre_line()
-
-
-## The sister took him in: nobody's saying more than that.
-func _padre_line() -> String:
-	return "the padre: in God's hands   -   " if stats.has("padre taken in") else ""
-
-
-func _innocents_line() -> String:
-	if innocents == 0:
-		return ""
-	return "innocents shot: %d   -   " % innocents
 
 
 ## A townsman down. If the hero did it, the town takes note (and so do we).
@@ -3412,89 +3319,8 @@ func _on_civilian_died(c: Actor) -> void:
 				o.witness_death(c.global_position)
 
 
-## A level won or lost by something other than the gang or the stranger dying (the
-## cargo away, or nobody left to carry it).
 func end_level(won: bool, title: String, sub := "") -> void:
-	if state != "play":
-		return
-	state = "won" if won else "lost"
-	end_time = Time.get_ticks_msec()
-	if won:
-		ridden[level_entry["id"]] = true
-		_remember()
-		_keep_record()
-	else:
-		Engine.time_scale = 0.35
-	hud.show_message(title, sub if sub != "" else _tally().trim_suffix("   -   "), onward())
-	sfx("win" if won else "lose", null, -2.0, 0.0)
-
-
-func _on_player_died(_p: Actor) -> void:
-	if state != "play":
-		return
-	state = "lost"
-	end_time = Time.get_ticks_msec()
-	Engine.time_scale = 0.35
-	hud.show_message("ADIOS, AMIGO", _tally().trim_suffix("   -   "), onward(), why_dead())
-	sfx("lose", null, -2.0, 0.0)
-
-
-## How he died and one thing to try next time, in plain words: [cause, tip]. The
-## tip is hints.json's rule that fits the most of what happened (see its _doc).
-func why_dead() -> PackedStringArray:
-	var d: Dictionary = player.death
-	var how: String = d.get("how", "shot")
-	var by: Actor = d.get("by")
-	var cause := "Shot."
-	match how:
-		"bled":
-			cause = "Bled out."
-		"blast":
-			cause = "Killed in a blast."
-		"own_blast":
-			cause = "Caught in your own blast."
-		"own_mines":
-			cause = "Caught in your own mines."
-		"chainfire":
-			cause = "Your revolving shotgun went off all at once."
-		"finished":
-			cause = "Finished off by %s while you were down." % _who(by) if by else "Finished off while you were down."
-		_:
-			if d.get("many", false):
-				cause = "Shot down with several of them firing on you."
-			elif by:
-				cause = "Shot by %s%s." % [_who(by), {"close": ", up close", "long": ", from long range"}.get(d.get("range", ""), "")]
-	var kind: String = by.weapon.kind if by and by.weapon else ""
-	var best: Dictionary = {}
-	var score := -1
-	for r in hints["death"]:
-		var n := 0
-		var fits := true
-		for k in ["how", "guns", "range", "many"]:
-			if not r.has(k):
-				continue
-			var ok: bool
-			match k:
-				"how": ok = r["how"] == how
-				"guns": ok = kind in r["guns"]
-				"range": ok = r["range"] == d.get("range", "")
-				"many": ok = r["many"] == d.get("many", false)
-			fits = fits and ok
-			n += 1
-		if fits and n > score:
-			best = r
-			score = n
-	return PackedStringArray([cause, best.get("tip", "")])
-
-
-## A man by his type's name, as you'd say it: "a rifleman", "an old timer", "El Jefe".
-func _who(a: Actor) -> String:
-	var name: String = a.tdata.get("name", "") if "tdata" in a else ""
-	if name == "":
-		return "one of them"
-	if name.begins_with("El ") or name.begins_with("The "):
-		return name
-	return ("an " if name.to_lower()[0] in "aeiou" else "a ") + name.to_lower()
+	endings.end_level(won, title, sub)
 
 
 ## The shot that should have killed him has put him down instead: the moment

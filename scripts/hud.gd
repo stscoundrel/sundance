@@ -27,7 +27,7 @@ var eyes_t := 0.0
 var message := ""
 var sub := ""
 var hint := ""   # the end screen's way on (Enter: the next town...)
-var why := PackedStringArray()   # how he died and a tip, under the title (game.why_dead)
+var why := PackedStringArray()   # how he died and a tip, under the title (game.endings.why_dead)
 var hint_line := ""   # a first-time hint (game.firsts), low in the middle for a few seconds
 var hint_t := 0.0
 const HINT_FOR := 6.0
@@ -113,7 +113,7 @@ func _process(delta: float) -> void:
 	banner_t = maxf(0.0, banner_t - real)
 	_keep_stills()
 	if game.state == "credits":
-		game.credits.step(real)
+		game.endings.credits.step(real)
 	queue_redraw()
 
 
@@ -139,7 +139,7 @@ func _draw() -> void:
 	if p == null:
 		return
 	if game.state == "credits":
-		_draw_credits(game.credits)
+		_draw_credits(game.endings.credits)
 		return
 	if game.coffin and game.coffin.inside:
 		_draw_coffin()

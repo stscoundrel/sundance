@@ -1,5 +1,5 @@
 extends SceneTree
-## Why he lost, on the end screen (game.why_dead, hints.json), staged a death at a
+## Why he lost, on the end screen (game.endings.why_dead, hints.json), staged a death at a
 ## time in a quiet San Miguel:
 ##   rifle    - a rifleman's round from across town: "Shot by a rifleman, from long
 ##              range.", and the rifles' tip.
@@ -95,11 +95,11 @@ func _process(_delta: float) -> bool:
 					if int(Weapon.DATA[k].get("pellets", 1)) > 1:
 						r.weapon = Weapon.new(k, r)
 						p.death = {"how": "shot", "by": r, "range": "close"}
-						check("shotgun" in game.why_dead()[1], "%s: '%s'" % [k, game.why_dead()[1]])
+						check("shotgun" in game.endings.why_dead()[1], "%s: '%s'" % [k, game.endings.why_dead()[1]])
 				step = "names"
-				check(game._who(r) == "a rifleman", "a rifleman: '%s'" % game._who(r))
-				check(game._who(_man("jefe")) == "El Jefe", "El Jefe: '%s'" % game._who(_man("jefe")))
-				check(game._who(_man("oldtimer")) == "an old timer", "an old timer: '%s'" % game._who(_man("oldtimer")))
+				check(game.endings._who(r) == "a rifleman", "a rifleman: '%s'" % game.endings._who(r))
+				check(game.endings._who(_man("jefe")) == "El Jefe", "El Jefe: '%s'" % game.endings._who(_man("jefe")))
+				check(game.endings._who(_man("oldtimer")) == "an old timer", "an old timer: '%s'" % game.endings._who(_man("oldtimer")))
 				return _next()
 		"many":
 			if frame == 5:

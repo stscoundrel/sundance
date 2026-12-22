@@ -115,7 +115,7 @@ var down := false              # in his last stand
 var medic: Civilian            # the barber-surgeon binding him up, while he keeps still
 var stand_used := false        # (once a level)
 var hits: Array = []           # [game clock, shooter] for every round that found him (who was on him at the end)
-var death := {}                # how he died, for the end screen (game.why_dead): how, by, range, many
+var death := {}                # how he died, for the end screen (game.endings.why_dead): how, by, range, many
 var down_t := 0.0              # bleeding out
 var lie_facing := Vector2.RIGHT   # the way his boots point, lying there
 var dirt_drops := 0            # men he's dropped this last stand
