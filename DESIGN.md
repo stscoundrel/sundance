@@ -1413,7 +1413,7 @@ breaks out on them. A bad one is buried (he lived by the gun, he died by the gun
 | RMB | Revolver: fan the hammer (hold) · Coach gun: fire both barrels |
 | C / Ctrl | Toggle crouch |
 | R | Reload (press fire to stop a partial reload) |
-| 1 / 2 / 3, wheel | Revolver / shotgun / rifle slot (the ones he has) |
+| 1 / 2 / 3, wheel | Revolver / shotgun / rifle slot (the ones he has); the wheel does nothing in his last stand, on the machine gun or with his arms full |
 | F | Swap the gun in that slot for the one at his feet |
 | E | Knife: a silent takedown from behind, or a rush (hold: drag a body; by the gallows or the pole, cut a man loose; the machine gun, the plunger, the strongbox, the coffin lid) |
 | B | Bind a wound (bandage) |
