@@ -478,6 +478,7 @@ def gen_ground(meta, level, key="ground"):
             img[glint] = (236, 244, 250)
             rim = (dd >= 1.0) & (dd < 1.07)
             img[rim] = img[rim] * 0.8 + np.array([150, 160, 176]) * 0.2
+            road |= core   # (no grass or pebbles on the ice)
         for hx, hy in level.get("ice_holes", []):
             dd = np.hypot(gx - hx, gy - hy) + (n_small - 0.5) * 0.08
             img[dd < 0.42] = (238, 242, 248)                         # the chips heaped round it
