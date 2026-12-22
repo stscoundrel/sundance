@@ -44,9 +44,9 @@ func setup(g: Node, p: Dictionary, shooter: Actor, delay := -1.0) -> void:
 	ring.z_index = -9   # on the ground: over the view cones, under everyone
 	ring.draw.connect(_draw_ring)
 	add_child(ring)
-	if game._streams.has("fuse") and fuse > 0.4:
+	if game.sound._streams.has("fuse") and fuse > 0.4:
 		hiss = AudioStreamPlayer2D.new()
-		hiss.stream = game._streams["fuse"][0]
+		hiss.stream = game.sound._streams["fuse"][0]
 		hiss.volume_db = -4.0
 		hiss.pitch_scale = 0.75 if p["kind"] == "dyn_crate" else 1.1
 		hiss.max_distance = 1000.0

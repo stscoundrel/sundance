@@ -1,6 +1,7 @@
 extends Node2D
 ## Builds the town from data/town.json and assets/meta.json, owns the shared systems
-## (physics queries, pathfinding, noise, bullets, effects, sound) and the match flow.
+## (physics queries, pathfinding, noise, bullets) and the match flow. Jobs of its own
+## kind (sound, effects, the menus, the gang's alarm...) are in scripts of their own.
 
 const LEVELS_PATH := "res://data/levels.json"
 const HINTS_PATH := "res://data/hints.json"
@@ -23,7 +24,6 @@ const GRADES := {
 	"grey": {"tint": Vector3(0.98, 0.99, 1.02), "sat": 0.6, "contrast": 1.02, "lift": 0.03},
 }
 const SUN := {"tint": Vector3(1.06, 0.99, 0.86), "sat": 0.86, "contrast": 1.08, "lift": 0.0}   # (post.gdshader's defaults: the desert sun)
-const LOUD := ["colt", "coach", "rifle", "sharps", "howdah", "spencer", "musket", "bell", "boom", "firework"]
 const WIND := Vector2(7, -2)   # px/s drift for smoke and dust
 # How much of the town the screen shows. The art is drawn in whole screen pixels to a
 # world pixel (never smeared between them), three at the least, the close, detailed
@@ -52,6 +52,7 @@ var gang_alarm := GangAlarm.new(self)   # each gang's nerves, its losses, its ho
 var truce := Truce.new(self)   # Silencio's two gangs: the truce, the blame and the street war
 var guns := LooseGuns.new(self)   # guns in the dirt, and what fell with them
 var burials := Burials.new(self)   # the dead, boot hill and its graves
+var sound := Sound.new(self)   # every noise in the town, the wind and the rain
 var saloon := Saloon.new(self)   # the gang's reserve in the den, and the runner who fetches them
 var front := Front.new(self)   # the picker, the briefing, his guns and kit, Esc's menu: all he sees that isn't the town
 var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
@@ -89,9 +90,7 @@ var drifts: Drifts = null       # and the snow covering the dead (see Drifts)
 var puddles: Puddles = null   # the rain's puddles (see Puddles), if it's raining
 var footprints: Footprints = null   # and the tracks everyone leaves in its snow
 var sight := 1.0                # of a man's sight the weather leaves him (Snowfall: snow, a squall)
-var wind_player: AudioStreamPlayer
 var music: Music = null   # the level's score, if levels.json gives it one (see Music)
-var sun_wind: AudioStreamPlayer   # the wind, back as the funeral's rain clears (see Snowfall.clear)
 var hanging: Hanging = null     # a man on the gallows to save, if the level has one
 var captive: Captive = null     # a man tied to a pole, if the level has one
 var cargo: Cargo = null         # the arms to be carried off, if the level has them (it's won at the wagon)
@@ -186,7 +185,6 @@ var last_twang := -100.0   # (game time: a wall clock here would let machine loa
 var start_time := 0
 
 var tex_scale := 0.5   # sprites carry 2x detail; world units stay 32x16 per tile
-var _streams := {}
 var _args := {}
 var _shot_done := false
 var _rattled := false
@@ -359,26 +357,13 @@ func _ready() -> void:
 	_build_overlay()
 	start_time = Time.get_ticks_msec()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	_setup_audio()
+	sound._setup_audio()
 	for k in meta["sfx"]:
-		_streams[k] = _takes(k)   # all up front: a first load mid-fight stalls the frame
+		sound._streams[k] = sound._takes(k)   # all up front: a first load mid-fight stalls the frame
 	if DisplayServer.get_name() != "headless":
 		for path in sprites._up_front:   # the town's sprites too, for the same reason (a crate's wreck, a pool of blood...)
 			tex(path)
-	var wind := AudioStreamPlayer.new()   # (it and the rain are imported to loop: played again each time they ended, there was a hole in the air at every turn)
-	wind.stream = load(meta["sfx"]["rain" if snowfall and snowfall.rain else "wind"])   # (the funeral's rain takes the wind's place)
-	wind.volume_db = -12.0
-	add_child(wind)
-	wind.process_mode = Node.PROCESS_MODE_ALWAYS   # (it blows on under the menu)
-	wind.play()
-	wind_player = wind
-	if snowfall and snowfall.clears:   # (the wind, back under the rain as it clears: see Snowfall)
-		sun_wind = AudioStreamPlayer.new()
-		sun_wind.stream = load(meta["sfx"]["wind"])
-		sun_wind.volume_db = -80.0
-		add_child(sun_wind)
-		sun_wind.process_mode = Node.PROCESS_MODE_ALWAYS
-		sun_wind.play()
+	sound._start_wind()
 	music = Music.make(self, level_entry.get("music", ""))
 	if music:
 		add_child(music)
@@ -561,24 +546,6 @@ func _ground_meta() -> Dictionary:
 func ground_strips() -> Array:
 	var gm := _ground_meta()
 	return gm.get("strips", [[gm.get("file", ""), 0]])
-
-
-## Glue and a brick-wall limiter on the master bus: gunfire can be mixed hot and
-## stacked shots in a firefight stay punchy instead of clipping.
-func _setup_audio() -> void:
-	var bus := AudioServer.get_bus_index("Master")
-	if AudioServer.get_bus_effect_count(bus) > 0:
-		return
-	var comp := AudioEffectCompressor.new()
-	comp.threshold = -14.0
-	comp.ratio = 3.0
-	comp.attack_us = 2000.0
-	comp.release_ms = 180.0
-	comp.gain = 3.0
-	AudioServer.add_bus_effect(bus, comp)
-	var lim := AudioEffectHardLimiter.new()
-	lim.ceiling_db = -0.3
-	AudioServer.add_bus_effect(bus, lim)
 
 
 func _parse_args() -> void:
@@ -1250,14 +1217,14 @@ func _process(delta: float) -> void:
 	if snowfall:   # a squall: the white closing in, and the wind howling
 		mat.set_shader_parameter("fog", snowfall.storm * (0.6 if snowfall.rain else 1.0))
 		mat.set_shader_parameter("flash", snowfall.flash)
-		wind_player.volume_db = (-14.0 + 10.0 * snowfall.storm + linear_to_db(maxf(0.001, snowfall.wet))) if snowfall.rain \
+		sound.wind_player.volume_db = (-14.0 + 10.0 * snowfall.storm + linear_to_db(maxf(0.001, snowfall.wet))) if snowfall.rain \
 			else (-12.0 + 9.0 * snowfall.storm)
 		if snowfall.clears and GRADES.has(level.get("weather", "")):   # the sky clearing: the grey going warm, towards the desert sun's (the shader's own)
 			var g: Dictionary = GRADES[level["weather"]]
 			var c: float = smoothstep(0.0, 1.0, snowfall.clear)
 			mat.set_shader_parameter("tint", g["tint"].lerp(SUN["tint"], c))
-			if sun_wind:
-				sun_wind.volume_db = -12.0 + linear_to_db(maxf(0.001, snowfall.clear))
+			if sound.sun_wind:
+				sound.sun_wind.volume_db = -12.0 + linear_to_db(maxf(0.001, snowfall.clear))
 			for k in ["sat", "contrast", "lift"]:
 				mat.set_shader_parameter(k, lerpf(g[k], SUN[k], c))
 	if night:   # the colour going out of the world after dark, and back with the sun
@@ -2711,46 +2678,5 @@ func blood(pos: Vector2, dir: Vector2, height: float) -> void:
 	effects.blood(pos, dir, height)
 
 
-## A sound and its alternative takes (name_2 ... name_5).
-func _takes(name: String) -> Array[AudioStream]:
-	var takes: Array[AudioStream] = [load(meta["sfx"][name])]
-	for i in range(2, 6):
-		var k := "%s_%d" % [name, i]
-		if meta["sfx"].has(k):
-			takes.append(load(meta["sfx"][k]))
-	return takes
-
-
-## `dice`: for a sound the seeded tests never had, its own dice rather than the global ones.
 func sfx(name: String, pos: Variant = null, vol := 0.0, pitch_var := 0.06, dice: RandomNumberGenerator = null) -> void:
-	if not _streams.has(name):
-		_streams[name] = _takes(name)
-	var takes: Array = _streams[name]
-	var stream: AudioStream = takes[dice.randi() % takes.size()] if dice else takes.pick_random()
-	var pitch := 1.0 + (dice.randf_range(-pitch_var, pitch_var) if dice else randf_range(-pitch_var, pitch_var))
-	var p: Node
-	if pos == null:
-		var ap := AudioStreamPlayer.new()
-		ap.stream = stream
-		ap.volume_db = vol
-		ap.pitch_scale = pitch
-		p = ap
-	else:
-		var ap2 := AudioStreamPlayer2D.new()
-		ap2.stream = stream
-		ap2.volume_db = vol
-		ap2.pitch_scale = pitch
-		ap2.position = pos
-		if name in LOUD:
-			# gunfire carries right across town
-			ap2.max_distance = 4000.0
-			ap2.attenuation = 0.5
-		else:
-			ap2.max_distance = 1200.0
-			ap2.attenuation = 1.2
-		p = ap2
-	if get_tree().paused:
-		p.process_mode = Node.PROCESS_MODE_ALWAYS   # (a click on the menu, heard)
-	add_child(p)
-	p.finished.connect(p.queue_free)
-	p.play()
+	sound.sfx(name, pos, vol, pitch_var, dice)

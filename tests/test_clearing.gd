@@ -87,8 +87,8 @@ func _process(delta: float) -> bool:
 			check(sf._mm.visible_instance_count == 0, "rain in the sun: %d drops" % sf._mm.visible_instance_count)
 			var mat := game.post.material as ShaderMaterial
 			check((mat.get_shader_parameter("tint") as Vector3).distance_to(game.SUN["tint"]) < 0.01, "the light's still grey")
-			check(game.sun_wind != null and game.sun_wind.volume_db > -13.0, "no wind in the sun: %.1f dB" % (game.sun_wind.volume_db if game.sun_wind else -999.0))
-			check(game.wind_player.volume_db < -50.0, "rain still heard in the sun: %.1f dB" % game.wind_player.volume_db)
+			check(game.sound.sun_wind != null and game.sound.sun_wind.volume_db > -13.0, "no wind in the sun: %.1f dB" % (game.sound.sun_wind.volume_db if game.sound.sun_wind else -999.0))
+			check(game.sound.wind_player.volume_db < -50.0, "rain still heard in the sun: %.1f dB" % game.sound.wind_player.volume_db)
 			check(game.puddles._steam_t > 0.0, "the ground never steamed in the sun")
 			check(sf._eased and sf._sunny, "no word of it: eased %s, sun %s" % [sf._eased, sf._sunny])
 			game.drip(game.player, game.player.global_position + Vector2(20, 0))

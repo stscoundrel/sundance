@@ -3492,6 +3492,7 @@ seconds. A body dragged away leaves it behind.
     graves and their mourners.
   - `scripts/saloon.gd` (`game.saloon`): the gang's reserve in the den, what rouses it and
     the runner who goes for it.
+  - `scripts/sound.gd` (`game.sound`): the sounds and their takes, the wind and the rain.
   - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,
     and `game.tex`, which hands them out.
   - `scripts/breakables.gd` (`game.breakables`): the cover that wears away, and the glass,

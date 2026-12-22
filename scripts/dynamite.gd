@@ -36,9 +36,9 @@ func setup(g: Node, thrower: Actor) -> void:
 	ring.z_index = -9   # on the ground: over the view cones, under everyone
 	ring.draw.connect(_draw_ring)
 	add_child(ring)
-	if game._streams.has("fuse"):
+	if game.sound._streams.has("fuse"):
 		hiss = AudioStreamPlayer2D.new()
-		hiss.stream = game._streams["fuse"][0]
+		hiss.stream = game.sound._streams["fuse"][0]
 		hiss.volume_db = -8.0
 		hiss.max_distance = 900.0
 		add_child(hiss)
