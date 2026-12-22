@@ -306,15 +306,11 @@ func _draw_status(p: Player) -> void:
 		_text(Vector2(0, y0 + i * 14), lines[i][0], 8, lines[i][1], null, HORIZONTAL_ALIGNMENT_CENTER, page.x)
 	if game.director:
 		_draw_waves(game.director)
-	if game.hanging:
-		_draw_cut(game.hanging, game.hanging.man, p)
-	if game.captive:
-		_draw_cut(game.captive, game.captive.man, p)
-	if game.night:
-		_draw_douse(game.night, p)
 	if game.cargo:
 		_draw_cargo(game.cargo)
 	_draw_marks()
+	for e in e_prompts():   # (over the arrows: the key's what he needs to see)
+		_draw_e(e)
 	_draw_hint()
 	_draw_man(p)
 	_draw_plunger(p)
@@ -617,43 +613,57 @@ func status_lines() -> Array:
 	return out
 
 
-## The knife's prompt for a tied man: over his head, faint once the stranger's near
-## enough to see it's meant for him, bright (and spelled out by the gun panel) once
-## he's in reach of the ropes.
-func _draw_cut(r: Node, man: Civilian, p: Player) -> void:
-	if game.state != "play" or not man.alive or not man.bound:
-		return
-	var close: bool = r.can_cut(p.global_position)
-	if not close and p.global_position.distance_to(man.global_position) > 140.0:
-		return
-	var to_local := get_global_transform_with_canvas().affine_inverse()
-	var view := get_viewport().get_canvas_transform()
-	var at: Vector2 = to_local * (view * (man.global_position + man.lift + Vector2(0, -36)))
-	var a := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 150.0) if close else 0.4
-	draw_rect(Rect2(at + Vector2(-6, -7), Vector2(12, 12)), Color(0.12, 0.07, 0.05, 0.75 * a))
-	draw_rect(Rect2(at + Vector2(-6, -7), Vector2(12, 12)), Color(0.95, 0.75, 0.35, a), false, 1.0)
-	_text(at + Vector2(-6, 3), "E", 8, Color(0.95, 0.75, 0.35, a), null, HORIZONTAL_ALIGNMENT_CENTER, 12)
-	if close:
-		_text(Vector2(0, page.y - 74), "[hold E]  cut him loose", 8, Color(0.95, 0.75, 0.35), null, HORIZONTAL_ALIGNMENT_RIGHT, page.x - 6)
+## What E held would do from where he stands, and how far he's got with it: the ropes
+## off a tied man, the powder set at the pier, a lantern put out. Each {at (over it, in
+## the world), near (in reach: else only a faint box, to say it's meant for him), done
+## (0 to 1: E's down and he's at it), line (told by the gun panel)}; a test reads them.
+func e_prompts() -> Array:
+	var out := []
+	var p: Player = game.player
+	if game.state != "play" or not p.alive:
+		return out
+	for r in [game.hanging, game.captive]:
+		if r == null or not r.man.alive or not r.man.bound:
+			continue
+		var close: bool = r.can_cut(p.global_position)
+		if close or p.global_position.distance_to(r.man.global_position) <= 140.0:
+			var f: float = r.cut_t / r.CUT_T if close else 0.0
+			out.append({"at": r.man.global_position + r.man.lift + Vector2(0, -36), "near": close, "done": f,
+				"line": "cutting him loose..." if f > 0.0 else "[hold E]  cut him loose"})
+	if p.box is Powder and p.box.can_set(p.global_position):
+		var f: float = p.box.set_t / Powder.SET_T
+		out.append({"at": p.global_position + Vector2(0, -42), "near": true, "done": f,
+			"line": "setting the powder..." if f > 0.0 else "[hold E]  set the powder"})
+	var n: Night = game.night
+	if n and p.knife_cand == null and n.dark_now() >= 0.3:   # (not while the knife has a man)
+		var l: Dictionary = n.douse_target(p.global_position)
+		if not l.is_empty():
+			var up := -48.0 if l["kind"] == "porch" else -14.0   # (hung under the awning, or lying in the dirt)
+			var f: float = n.douse_t / Night.DOUSE_T
+			out.append({"at": n.where(l) + Vector2(0, up), "near": true, "done": f,
+				"line": "putting the light out..." if f > 0.0 else "[hold E]  put the light out"})
+	return out
 
 
-## After dark, a lantern he could put out from where he stands: the same box as the
-## ropes', over it, and "[hold E]" by the gun panel (not while the knife has a man).
-func _draw_douse(n: Night, p: Player) -> void:
-	if game.state != "play" or not p.alive or p.knife_cand != null or n.dark_now() < 0.3:
-		return
-	var l: Dictionary = n.douse_target(p.global_position)
-	if l.is_empty():
-		return
+## The key in its box over what it's for, breathing till he presses it. Held, it's gone
+## down (lit up, the letter dark) and a bar over it fills till the thing's done.
+func _draw_e(e: Dictionary) -> void:
 	var to_local := get_global_transform_with_canvas().affine_inverse()
-	var view := get_viewport().get_canvas_transform()
-	var up := -48.0 if l["kind"] == "porch" else -14.0   # (hung under the awning, or lying in the dirt)
-	var at: Vector2 = to_local * (view * (n.where(l) + Vector2(0, up)))
-	var a := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 150.0)
-	draw_rect(Rect2(at + Vector2(-6, -7), Vector2(12, 12)), Color(0.12, 0.07, 0.05, 0.75 * a))
-	draw_rect(Rect2(at + Vector2(-6, -7), Vector2(12, 12)), Color(0.95, 0.75, 0.35, a), false, 1.0)
-	_text(at + Vector2(-6, 3), "E", 8, Color(0.95, 0.75, 0.35, a), null, HORIZONTAL_ALIGNMENT_CENTER, 12)
-	_text(Vector2(0, page.y - 74), "[hold E]  put the light out", 8, Color(0.95, 0.75, 0.35), null, HORIZONTAL_ALIGNMENT_RIGHT, page.x - 6)
+	var at: Vector2 = to_local * (get_viewport().get_canvas_transform() * e["at"])
+	var gold := Color(0.95, 0.75, 0.35)
+	var key := Rect2(at + Vector2(-6, -7), Vector2(12, 12))
+	if e["done"] > 0.0:
+		draw_rect(key, gold)
+		draw_string(small, at + Vector2(-6, 3), "E", HORIZONTAL_ALIGNMENT_CENTER, 12, 8, Color(0.12, 0.07, 0.05))
+		draw_rect(Rect2(at + Vector2(-16, -15), Vector2(32, 6)), Color(0.1, 0.06, 0.05, 0.9))
+		draw_rect(Rect2(at + Vector2(-15, -14), Vector2(30.0 * minf(e["done"], 1.0), 4)), gold)
+	else:
+		var a := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 150.0) if e["near"] else 0.4
+		draw_rect(key, Color(0.12, 0.07, 0.05, 0.75 * a))
+		draw_rect(key, Color(gold, a), false, 1.0)
+		_text(at + Vector2(-6, 3), "E", 8, Color(gold, a), null, HORIZONTAL_ALIGNMENT_CENTER, 12)
+	if e["near"]:
+		_text(Vector2(0, page.y - 74), e["line"], 8, gold, null, HORIZONTAL_ALIGNMENT_RIGHT, page.x - 6)
 
 
 ## On the machine gun: its name, and the belt as a strip of brass running out.
