@@ -145,7 +145,7 @@ func _process(delta: float) -> bool:
 	if frame == 3:
 		game.begin()
 		# (the yard has no Buntline man but the test's: his gun loaded for the stranger, as a town with him would)
-		game._up_front[game.meta["chars"]["hero"]["parts"]["buntline"]["atlas"]] = true
+		game.sprites._up_front[game.meta["chars"]["hero"]["parts"]["buntline"]["atlas"]] = true
 		var p: Player = game.player
 		p.hp = 100000
 		p.global_position = Iso.to_screen(Vector2(12, 12))

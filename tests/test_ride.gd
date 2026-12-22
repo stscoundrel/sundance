@@ -69,7 +69,7 @@ func _process(_delta: float) -> bool:
 	step = "kept"
 	var atlas: String = g.meta["chars"]["hero"]["parts"]["body"]["atlas"]
 	check(g.tex(atlas) == his_body, "the stranger's body was loaded again in %s" % ORDER[leg])
-	check(left == g.ground_strips()[0][0] or not g._textures.has(left), "%s still holds %s" % [ORDER[leg], left.get_file()])
+	check(left == g.ground_strips()[0][0] or not g.sprites._textures.has(left), "%s still holds %s" % [ORDER[leg], left.get_file()])
 	step = "ride"
 	if leg < ORDER.size() - 1:
 		_sprites(g)
@@ -107,7 +107,7 @@ func _pick(id: String) -> void:
 
 func _sprites(g: Node) -> void:
 	step = "sprites"
-	var paths: Array[String] = g.sprite_paths()
+	var paths: Array[String] = g.sprites.sprite_paths()
 	var own: Array = g.ground_strips().map(func(s): return s[0])
 	var fallen: String = g.level.get("ground", "ground") + "_fallen"   # (Puente de Plata's river where its bridge was: its own too)
 	if g.level.has("bridge") and g.meta.has(fallen):
@@ -120,12 +120,12 @@ func _sprites(g: Node) -> void:
 				grounds[f] = true
 				check(paths.has(f) == (f in own), "%s %s %s" % [g.level_entry["id"], "lacks its ground" if f in own else "loads another town's ground,", f])
 				check(_size(f).x <= 8192, "%s is %d wide, more than an older card takes" % [f.get_file(), _size(f).x])
-	check("hero" in g.town_templates(), "%s leaves out the stranger's body" % g.level_entry["id"])
+	check("hero" in g.sprites.town_templates(), "%s leaves out the stranger's body" % g.level_entry["id"])
 	var bytes := 0
 	for p in paths:
 		check(FileAccess.file_exists(p), "%s loads %s, which isn't there" % [g.level_entry["id"], p])
 		bytes += _size(p).x * _size(p).y / 2 if grounds.has(p) else _gpu_bytes(p)   # (a ground's compressed on the card: half a byte a pixel)
-	print("%-12s %d sprites, %.0f MB in video memory: %s" % [g.level_entry["id"], paths.size(), bytes / 1e6, ", ".join(g.town_templates())])
+	print("%-12s %d sprites, %.0f MB in video memory: %s" % [g.level_entry["id"], paths.size(), bytes / 1e6, ", ".join(g.sprites.town_templates())])
 	check(bytes / 1e6 <= BUDGET_MB, "%s's sprites come to %.0f MB, over the %d MB budget" % [g.level_entry["id"], bytes / 1e6, BUDGET_MB])
 	step = "ride"
 
