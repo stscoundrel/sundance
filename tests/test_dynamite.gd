@@ -227,11 +227,11 @@ func _round_corner() -> Array:
 
 func _blast() -> void:
 	var crate: Dictionary = {}
-	for prop in game.props:
+	for prop in game.breakables.props:
 		if prop["kind"] == "crate" and prop["state"] == 0:
 			crate = prop
 			break
-	var at: Vector2 = game.prop_centre(crate) + Vector2(0, 30)
+	var at: Vector2 = game.breakables.prop_centre(crate) + Vector2(0, 30)
 	game.player.global_position = at + Vector2(0, -3000)
 	var near := _take("pistolero")
 	_stand(near, at + Vector2(8, 4), false, 2)

@@ -76,7 +76,7 @@ func _walls(rec: Dictionary) -> void:
 	var g: Vector2 = rec["g"]
 	for x in [0.5, 4.0, 7.5]:
 		var foot := Iso.to_screen(g + Vector2(x, 1.0))
-		check(game.wall_hole(rec["body"], foot, 20.0, Vector2(-0.447, 0.894)), "no hole %.1f along the wall" % x)
+		check(game.breakables.wall_hole(rec["body"], foot, 20.0, Vector2(-0.447, 0.894)), "no hole %.1f along the wall" % x)
 		var i := LongSprite.strip_at(spr, (foot.x - spr.position.x) / spr.scale.x)
 		var h: Holes = spr.get_node_or_null("Holes%d" % i)
 		check(h != null, "no holes kept on strip %d" % i)

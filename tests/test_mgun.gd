@@ -78,7 +78,7 @@ func _process(delta: float) -> bool:
 			check(round_.walls.is_empty() and round_.men == 0, "the gun's round goes through walls like his Sharps'")
 			round_.free()
 			g.belt = had
-			for prop in game.props:
+			for prop in game.breakables.props:
 				if prop["kind"] in ["nest_x", "nest_y"]:
 					nest_hp[prop] = prop["hp"]
 			check(nest_hp.size() == 5, "the nest isn't round it (%d pieces)" % nest_hp.size())

@@ -3230,10 +3230,10 @@ func _watch(delta: float, p: Player) -> bool:
 func _break_cover() -> bool:
 	if lost_t < 0.3 or game.staleness() > game.FRESH * 0.5:
 		return false
-	var prop: Dictionary = game.cover_to_break(self, last_known)
-	if prop.is_empty() or not suppress(game.prop_centre(prop), 4.0):
+	var prop: Dictionary = game.breakables.cover_to_break(self, last_known)
+	if prop.is_empty() or not suppress(game.breakables.prop_centre(prop), 4.0):
 		return false
-	suppress_at = game.prop_centre(prop)   # dead on the boards, not about the spot
+	suppress_at = game.breakables.prop_centre(prop)   # dead on the boards, not about the spot
 	breaking = prop
 	_log("shoots the cover")
 	if shout_t <= 0.0 and randf() < 0.4:

@@ -38,7 +38,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _of(kind: String) -> Array:
-	return game.fragile.filter(func(i): return i["kind"] == kind)
+	return game.breakables.fragile.filter(func(i): return i["kind"] == kind)
 
 
 func _process(delta: float) -> bool:
@@ -72,13 +72,13 @@ func _yard() -> void:
 	var coops := _of("coop")
 	check(coops.size() >= 4 and _of("hencrate").size() >= 2, "too few coops (%d) or crates (%d)" % [coops.size(),
 		_of("hencrate").size()])
-	check(game.hens.size() == coops.size() * game.HENS_OUT, "%d hens about %d coops" % [game.hens.size(), coops.size()])
-	for h in game.hens:
+	check(game.breakables.hens.size() == coops.size() * game.breakables.HENS_OUT, "%d hens about %d coops" % [game.breakables.hens.size(), coops.size()])
+	for h in game.breakables.hens:
 		check(game.is_free(h.position), "a hen stands in a wall")
 		start[h] = h.position
 	queue = [[12.0, func():
 		var far := 0.0
-		for h in game.hens:
+		for h in game.breakables.hens:
 			far = maxf(far, h.position.distance_to(start[h]))
 		print("calm: the furthest a hen wandered in 12 s: %.0f px" % far)
 		check(far < 80.0, "a hen wandered %.0f px from her yard with nothing happening" % far)
@@ -88,7 +88,7 @@ func _yard() -> void:
 func _shot() -> void:
 	step = "shot"
 	coop = _of("coop")[0]
-	near = game.hens.filter(func(h): return h.position.distance_to(coop["at"]) < 60.0)
+	near = game.breakables.hens.filter(func(h): return h.position.distance_to(coop["at"]) < 60.0)
 	for h in near:
 		start[h] = h.position
 	game.make_noise(coop["at"] + Vector2(70, 0), 380.0, "shot", game.player)
@@ -107,7 +107,7 @@ func _shot() -> void:
 
 func _boots() -> void:
 	step = "boots"
-	var h: Chicken = game.hens[game.hens.size() - 1]
+	var h: Chicken = game.breakables.hens[game.breakables.hens.size() - 1]
 	var p: Player = game.player
 	p.global_position = h.position + Vector2(-20, 0)
 	p.velocity = Vector2(40, 0)   # (walking at her)
@@ -122,18 +122,18 @@ func _release() -> void:
 	step = "release"
 	var crate: Dictionary = _of("hencrate")[0]
 	var c2: Dictionary = _of("coop")[1]
-	var n0: int = game.hens.size()
+	var n0: int = game.breakables.hens.size()
 	game.hit_fragile(crate, crate["at"])
-	check(game.hens.size() == n0 + game.HENS_IN["hencrate"], "a shot crate let out %d hens" % (game.hens.size() - n0))
+	check(game.breakables.hens.size() == n0 + game.breakables.HENS_IN["hencrate"], "a shot crate let out %d hens" % (game.breakables.hens.size() - n0))
 	game.hit_fragile(crate, crate["at"])
-	check(game.hens.size() == n0 + game.HENS_IN["hencrate"], "a second round let out more")
+	check(game.breakables.hens.size() == n0 + game.breakables.HENS_IN["hencrate"], "a second round let out more")
 	game.hit_fragile(c2, c2["at"])
-	check(game.hens.size() == n0 + game.HENS_IN["hencrate"] + game.HENS_IN["coop"], "a shot coop let out %d" %
-		(game.hens.size() - n0 - game.HENS_IN["hencrate"]))
-	for h in game.hens.slice(n0):
+	check(game.breakables.hens.size() == n0 + game.breakables.HENS_IN["hencrate"] + game.breakables.HENS_IN["coop"], "a shot coop let out %d" %
+		(game.breakables.hens.size() - n0 - game.breakables.HENS_IN["hencrate"]))
+	for h in game.breakables.hens.slice(n0):
 		check(h.st == Chicken.S.BOLT, "a hen out of the crate didn't bolt")
-	check(game.stats.get("hens loose", 0) == game.HENS_IN["hencrate"] + game.HENS_IN["coop"], "hens loose: %s" %
+	check(game.stats.get("hens loose", 0) == game.breakables.HENS_IN["hencrate"] + game.breakables.HENS_IN["coop"], "hens loose: %s" %
 		game.stats.get("hens loose", 0))
 	step = "no mark"
-	for h in game.hens:
+	for h in game.breakables.hens:
 		check(h.get_children().all(func(c): return not c is CollisionObject2D), "a hen has a body to hit")

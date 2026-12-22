@@ -42,7 +42,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _props(kind: String) -> Array:
-	return game.props.filter(func(p): return p["kind"] == kind)
+	return game.breakables.props.filter(func(p): return p["kind"] == kind)
 
 
 ## A crate out in the open with a long clear view on one side: (prop, direction).
@@ -50,7 +50,7 @@ func _open_crate(skip: Array) -> Array:
 	for p in _props("crate"):
 		if p in skip:
 			continue
-		var c: Vector2 = game.prop_centre(p)
+		var c: Vector2 = game.breakables.prop_centre(p)
 		for i in 8:
 			var d := Vector2.from_angle(i * TAU / 8.0)
 			var far := c + d * 190.0
@@ -90,7 +90,7 @@ func _process(delta: float) -> bool:
 		step = "leak"
 		trough = _props("trough")[0]
 		marks = game.decals.splats.size()
-		game.hit_prop(trough, game.PROP_HP["trough"] / 2, 0, game.prop_centre(trough))
+		game.hit_prop(trough, game.breakables.PROP_HP["trough"] / 2, 0, game.breakables.prop_centre(trough))
 	if frame <= 3:
 		return false
 	t += delta
@@ -117,11 +117,11 @@ func _static_checks() -> void:
 	var covers: Array = c["covers"].duplicate()
 	var hits := 0
 	while c["state"] == 0:
-		game.hit_prop(c, 2, 0, game.prop_centre(c))
+		game.hit_prop(c, 2, 0, game.breakables.prop_centre(c))
 		hits += 1
 	check(c["state"] == 1 and c["hp"] > 0, "a crate should look shot up before it breaks")
 	while c["state"] < 2:
-		game.hit_prop(c, 2, 0, game.prop_centre(c))
+		game.hit_prop(c, 2, 0, game.breakables.prop_centre(c))
 		hits += 1
 	print("a crate takes %d Colt rounds" % hits)
 	check(hits >= 3 and hits <= 6, "a crate should take a few Colt rounds (%d)" % hits)
@@ -146,7 +146,7 @@ func _start_eyes() -> void:
 	check(not found.is_empty(), "no crate out in the open")
 	crate = found[0]
 	dir = found[1]
-	var c: Vector2 = game.prop_centre(crate)
+	var c: Vector2 = game.breakables.prop_centre(crate)
 	var p: Player = game.player
 	p.global_position = c - dir * 16.0
 	p.crouched = true
@@ -184,7 +184,7 @@ func _eyes(_delta: float) -> void:
 func _start_breakers() -> void:
 	step = "breakers"
 	t = 0.0
-	var c: Vector2 = game.prop_centre(crate)
+	var c: Vector2 = game.breakables.prop_centre(crate)
 	gang[1].global_position = c + dir * 170.0 + dir.orthogonal() * 30.0   # out of reach of the alert eyes
 	gang[2].global_position = c + dir * 170.0 - dir.orthogonal() * 30.0
 	for e in gang:
@@ -204,7 +204,7 @@ func _breakers(delta: float) -> void:
 		p.weapon.trigger()
 		game.report_sighting(p.global_position)
 	var n := 0   # the most on any one prop (there may be another crate beside his)
-	for prop in game.props:
+	for prop in game.breakables.props:
 		n = maxi(n, gang.filter(func(e): return e.suppress_t > 0.0 and e.breaking == prop).size())
 	most_breakers = maxi(most_breakers, n)
 	if crate["state"] < 2 and t < 40.0:

@@ -113,13 +113,13 @@ func _process(delta: float) -> bool:
 ## holed wagon, and a scorch mark.
 func _wreck() -> void:
 	var got := {}
-	for prop in game.props:
+	for prop in game.breakables.props:
 		if prop["kind"] in ["crate", "wagon"] and not got.has(prop["kind"]) \
-				and game.prop_centre(prop).distance_to(m.stump) < 300.0:
+				and game.breakables.prop_centre(prop).distance_to(m.stump) < 300.0:
 			got[prop["kind"]] = true
 			prop["hp"] = 1
 			prop["state"] = 1
-			game._prop_state(prop, 1)
+			game.breakables._prop_state(prop, 1)
 	check(got.size() == 2, "no crate or wagon nearby")
 	game._scar(Iso.to_screen(FIRE) + Vector2(10, 20), {})
 

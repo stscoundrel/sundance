@@ -5,7 +5,7 @@ extends Node2D
 ## just past it is standing (shooting over a crate). A crate, barrel and the like
 ## takes the hit (see game.hit_prop), and a round strong enough goes on through.
 ## Bottles, chairs, lanterns and the like break as it passes (game.hit_fragile), and
-## a window it strikes shatters (game.glass_hit). A Sharps round goes through one
+## a window it strikes shatters (game.breakables.glass_hit). A Sharps round goes through one
 ## thin wall (_through), and on through a man into the one behind him.
 
 var game: Node
@@ -101,8 +101,8 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 				return
 		var holed := false
-		if col.collision_layer & Iso.LAYER_WALL and not game.glass_hit(hp, h):
-			holed = game.wall_hole(col, hp, h, hit["normal"])
+		if col.collision_layer & Iso.LAYER_WALL and not game.breakables.glass_hit(hp, h):
+			holed = game.breakables.wall_hole(col, hp, h, hit["normal"])
 		if col.collision_layer & Iso.LAYER_WALL and _through(col, hp):
 			game.impact(hp, h, vel, true, not holed)
 			continue
@@ -147,7 +147,7 @@ func _through(col: CollisionObject2D, at: Vector2) -> bool:
 	walls = {}
 	exclude.append(col.get_rid())
 	damage = maxi(1, damage - 1)
-	game.wall_hole(col, q.position, h, dir)
+	game.breakables.wall_hole(col, q.position, h, dir)
 	game.impact(q.position, h, vel, true, false)
 	return true
 

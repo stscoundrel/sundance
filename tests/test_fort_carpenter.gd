@@ -67,7 +67,7 @@ func _process(delta: float) -> bool:
 				o.process_mode = Node.PROCESS_MODE_DISABLED
 				o.global_position += Vector2(0, -4000)   # (nobody standing where a crate goes back)
 		check(c != null and c.local, "no carpenter in the fort, or he waits on the town's quiet")
-		for p in game.props:
+		for p in game.breakables.props:
 			if p["state"] > 0:
 				worn.append(p)
 		var wrecked := worn.filter(func(p): return p["state"] == 2)
@@ -123,7 +123,7 @@ func _process(delta: float) -> bool:
 				return _done()
 		"mended":
 			if _left() == 0:
-				check(worn.all(func(p): return p["body"] != null and p["hp"] == game.PROP_HP[p["kind"]]),
+				check(worn.all(func(p): return p["body"] != null and p["hp"] == game.breakables.PROP_HP[p["kind"]]),
 					"a mended prop isn't cover again")
 				return _done()
 			elif t > 400.0:

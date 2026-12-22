@@ -40,8 +40,8 @@ func check(cond: bool, msg: String) -> void:
 func _near(kind: String, gx: float, gy: float) -> Dictionary:
 	var at := Iso.to_screen(Vector2(gx, gy))
 	var best: Dictionary = {}
-	for p in game.props:
-		if p["kind"] == kind and (best.is_empty() or game.prop_centre(p).distance_to(at) < game.prop_centre(best).distance_to(at)):
+	for p in game.breakables.props:
+		if p["kind"] == kind and (best.is_empty() or game.breakables.prop_centre(p).distance_to(at) < game.breakables.prop_centre(best).distance_to(at)):
 			best = p
 	return best
 
@@ -88,7 +88,7 @@ func _plan() -> void:
 	queue = [
 		[0.2, func():
 			step = "keg"
-			var c: Vector2 = game.prop_centre(west)
+			var c: Vector2 = game.breakables.prop_centre(west)
 			for off in [Vector2(20, 6), Vector2(-14, 18), Vector2(30, -4)]:
 				men.append(_man("revolucionario", c + off))
 			check(game.hit_prop(west, 2, 0, c, game.player) == false, "the round went through the keg")
@@ -100,20 +100,20 @@ func _plan() -> void:
 			check(men.all(func(e): return not e.alive), "%d lived through it" % men.filter(func(e): return e.alive).size())
 			check(beside["state"] >= 1, "the barrel beside it is untouched")
 			step = "officer"
-			var c: Vector2 = game.prop_centre(south)
+			var c: Vector2 = game.breakables.prop_centre(south)
 			officer = _man("coronel", c + Vector2(64, -16))
 			private = _man("revolucionario", c + Vector2(40, -8))
 			officer_from = officer.global_position.distance_to(c)
 			game.hit_prop(south, 2, 0, c, game.player)],
 		[1.3, func():
-			var c: Vector2 = game.prop_centre(south)
+			var c: Vector2 = game.breakables.prop_centre(south)
 			print("  the coronel %.0f px off when it went (from %.0f); the private %s" % [
 				officer.global_position.distance_to(c), officer_from, "alive" if private.alive else "dead"])
 			check(officer.alive, "the coronel didn't get clear")
 			check(officer.global_position.distance_to(c) > officer_from + 20.0, "the coronel never ran")
 			check(private.reaction != "clear", "the private ran too: he's meant to blunder")
 			step = "chain"
-			game.hit_prop(north_crate, 2, 0, game.prop_centre(north_crate), game.player)],
+			game.hit_prop(north_crate, 2, 0, game.breakables.prop_centre(north_crate), game.player)],
 		[2.5, func():
 			check(north_crate["state"] == 0, "the dynamite went up before it had burnt")],
 		[0.7, func():
@@ -122,7 +122,7 @@ func _plan() -> void:
 		[0.5, func():
 			check(north_keg["state"] == 2, "the north keg didn't follow")
 			step = "stray"
-			var c: Vector2 = game.prop_centre(east)
+			var c: Vector2 = game.breakables.prop_centre(east)
 			var shooter := _man("revolucionario", c + Vector2(-70, 0))
 			var dir := (c + Vector2(0, -2) - shooter.global_position).normalized()
 			game.spawn_bullet(shooter.global_position, dir * 650.0, 380.0, 2, shooter, shooter.gun_height(), false, 0)],

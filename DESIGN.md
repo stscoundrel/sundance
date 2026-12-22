@@ -3486,6 +3486,8 @@ seconds. A body dragged away leaves it behind.
     the runner who goes for it.
   - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,
     and `game.tex`, which hands them out.
+  - `scripts/breakables.gd` (`game.breakables`): the cover that wears away, and the glass,
+    lanterns, signs, washing and coops that break.
   - `scripts/endings.gd` (`game.endings`): won, lost or buried: the end screen's words
     and the tally, why he died, the town's record kept for the funeral, the credits.
 

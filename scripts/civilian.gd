@@ -1473,7 +1473,7 @@ func _sweep(delta: float) -> void:
 ## Round behind the stray, broom up, and on towards the coop she goes.
 func _herd(delta: float) -> void:
 	work_t -= delta
-	if hen == null or not is_instance_valid(hen) or not hen in game.hens or work_t <= 0.0:
+	if hen == null or not is_instance_valid(hen) or not hen in game.breakables.hens or work_t <= 0.0:
 		_drop_job()
 		st = St.IDLE
 		wait = 0.5
