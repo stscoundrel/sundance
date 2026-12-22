@@ -299,6 +299,15 @@ def jaw_harp(m, dur, sweep, vel=1.0):
     return out * e * vel
 
 
+def ring_out(x, part=0.3):
+    """The last `part` of a struck note let die away: it's still ringing where its
+    samples run out, and cut dead there it ticks, plain to hear when little else plays."""
+    k = int(x.shape[-1] * part)
+    x = x.copy()
+    x[..., -k:] *= (1 + np.cos(np.linspace(0, np.pi, k))) / 2
+    return x
+
+
 def bell(m, length=7.0, vel=1.0):
     """A church bell; m is its strike note, the hum an octave under it."""
     base = float(hz(m)) / 2.0
@@ -314,7 +323,7 @@ def bell(m, length=7.0, vel=1.0):
             out += 0.5 * a * np.exp(-t / (tau * length * 0.5)) * np.sin(2 * np.pi * (fr + split * r) * t + rng.uniform(0, 6.3))
     out /= sum(amps)
     out += 0.15 * noise(n, lambda fr: hp(fr, 1500)) * np.exp(-t / 0.008)
-    return out * vel * np.minimum(1.0, t / 0.001)
+    return ring_out(out * vel * np.minimum(1.0, t / 0.001))
 
 
 def timp(m, vel=1.0, length=1.6):
@@ -328,7 +337,7 @@ def timp(m, vel=1.0, length=1.6):
         out += a * np.exp(-t / (tau * length / 1.6)) * np.sin(r * ph)
     out /= 2.1
     out += 0.35 * noise(n, lambda fr: lp(fr, 600, 2)) * np.exp(-t / 0.02)
-    return out * vel * np.minimum(1.0, t / 0.001)
+    return ring_out(out * vel * np.minimum(1.0, t / 0.001))
 
 
 def snare(vel=1.0):
@@ -1121,7 +1130,7 @@ def anvil(vel=1.0):
         out += a * np.exp(-t / tau) * np.sin(2 * np.pi * 1100 * r * t + rng.uniform(0, 6.3))
     out /= 2.15
     out += 0.4 * noise(n, lambda f: hp(f, 2000)) * np.exp(-t / 0.004)
-    return out * vel
+    return ring_out(out * vel)
 
 
 # Another bugle answering from another side: down from the top.
