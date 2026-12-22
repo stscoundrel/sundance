@@ -4,6 +4,7 @@ extends SceneTree
 ##            imported to loop, not played again each time they've ended.
 ##   bell   - both strokes of the church bell die away, neither cut dead with a click,
 ##            and the file ends on silence.
+##   guitar - the same for every string in the win, the loss, the sting and the twang.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_sounds.gd
 
 const CLICK := 3.0   # times the sound around it: a note cut dead stood out 4 to 150 times, one let ring about 1
@@ -24,6 +25,10 @@ func _initialize() -> void:
 		check(absf(s.loop_end - s.get_length() * s.mix_rate) < 2.0, "the %s turns round at %d of %d samples" % [name, s.loop_end, int(s.get_length() * s.mix_rate)])
 	# where each note's samples run out
 	_rings("bell", [5.0, 6.4])
+	_rings("twang", [2.2])
+	_rings("sting", [2.4])
+	_rings("win", [3.0, 3.06, 3.12, 3.18])
+	_rings("lose", [2.6, 3.0, 3.4])
 	print("sounds test: %s" % ("OK" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures else 0)
 
