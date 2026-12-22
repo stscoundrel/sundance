@@ -37,14 +37,14 @@ func _key(k: Key) -> void:
 	var e := InputEventKey.new()
 	e.keycode = k
 	e.pressed = true
-	game._loadout_input(e)
+	game.front._loadout_input(e)
 
 
 ## A click on a gun's name on the loadout screen.
 func _click(k: String) -> void:
 	var i := Player.ORDER.find(Player.SLOT[k])
 	var at: Vector2 = game.hud._option(i, Player.choices(Player.SLOT[k]).find(k)).get_center()
-	game._loadout_pick(game.hud.loadout_hit(at))
+	game.front._loadout_pick(game.hud.loadout_hit(at))
 
 
 func _process(_delta: float) -> bool:
@@ -52,28 +52,28 @@ func _process(_delta: float) -> bool:
 	var p: Player = game.player
 	if frame == 3:
 		game.level_entry["budget"] = 20   # (points enough for any choice: test_budget has the prices)
-		game.picked.assign(["colt", "coach"])
+		game.front.picked.assign(["colt", "coach"])
 		game._to_loadout()
 		check(game.state == "loadout", "the title should lead to the loadout screen")
 		_key(KEY_3)
-		check(game.picked == ["colt", "coach", "rifle"], "all three should go (%s)" % [game.picked])
+		check(game.front.picked == ["colt", "coach", "rifle"], "all three should go (%s)" % [game.front.picked])
 		_key(KEY_2)
-		check(game.picked == ["colt", "champion", "rifle"], "2 should go on to the Champion, in the coach gun's place (%s)" % [game.picked])
+		check(game.front.picked == ["colt", "champion", "rifle"], "2 should go on to the Champion, in the coach gun's place (%s)" % [game.front.picked])
 		_key(KEY_2)
-		check(game.picked == ["colt", "sawnoff", "rifle"], "and on to the sawn-off (%s)" % [game.picked])
+		check(game.front.picked == ["colt", "sawnoff", "rifle"], "and on to the sawn-off (%s)" % [game.front.picked])
 		_key(KEY_2)
-		check(game.picked == ["colt", "escopeta", "rifle"], "and on to the escopeta (%s)" % [game.picked])
+		check(game.front.picked == ["colt", "escopeta", "rifle"], "and on to the escopeta (%s)" % [game.front.picked])
 		_key(KEY_2)
-		check(game.picked == ["colt", "rifle"], "and then to no shotgun at all (%s)" % [game.picked])
+		check(game.front.picked == ["colt", "rifle"], "and then to no shotgun at all (%s)" % [game.front.picked])
 		_key(KEY_1)
-		check(game.picked == ["schofield", "rifle"], "1 should go on from the Colt to the Schofield (%s)" % [game.picked])
+		check(game.front.picked == ["schofield", "rifle"], "1 should go on from the Colt to the Schofield (%s)" % [game.front.picked])
 		for i in 5:
 			_key(KEY_1)
-		check(game.picked == ["pistola", "rifle"], "and on through the Walker, the Navy, the howdah and the derringer to the horse pistol (%s)" % [game.picked])
+		check(game.front.picked == ["pistola", "rifle"], "and on through the Walker, the Navy, the howdah and the derringer to the horse pistol (%s)" % [game.front.picked])
 		_click("spencer")
 		_click("colt")
-		check(game.picked == ["colt", "spencer"], "a click on a gun's name should take it for its slot (%s)" % [game.picked])
-		p.arm(game.picked)
+		check(game.front.picked == ["colt", "spencer"], "a click on a gun's name should take it for its slot (%s)" % [game.front.picked])
+		p.arm(game.front.picked)
 		check(p.weapons["rifle"].kind == "spencer" and p.weapons["rifle"].reserve == Player.RESERVE["spencer"],
 			"riding in with a Spencer, he hasn't one, or its rounds")
 		_click("spencer")

@@ -85,7 +85,7 @@ func _process(_delta: float) -> bool:
 ## Number `id` on the picker pressed, as a player would press it.
 func _pick(id: String) -> void:
 	step = "ride"
-	game._to_levels()
+	game.front._to_levels()
 	var i: int = game.levels.map(func(l): return l["id"]).find(id)
 	check(i >= 0, "%s isn't on the picker" % id)
 	var ev := InputEventKey.new()
@@ -102,7 +102,7 @@ func _pick(id: String) -> void:
 	esc.physical_keycode = KEY_ESCAPE
 	esc.pressed = true
 	root.push_input(esc)
-	check(game.state == "riding" and game.menu.is_empty(), "Esc turned him back on the way to %s (%s)" % [id, game.state])
+	check(game.state == "riding" and game.front.menu.is_empty(), "Esc turned him back on the way to %s (%s)" % [id, game.state])
 
 
 func _sprites(g: Node) -> void:

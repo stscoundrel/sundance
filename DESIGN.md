@@ -143,7 +143,7 @@ he's up against, under the town's name on the briefing ("15 revolutionaries.  On
 stranger."; "The army on its way"; Silencio counts its two gangs: `hud.odds()`).
 `tests/test_levels.gd` checks every town has a job and that it fits the page.
 
-**The briefing** (`game._to_brief`, `hud._draw_brief`; `tests/test_briefing.gd`). A
+**The briefing** (`Front._to_brief`, `hud._draw_brief`; `tests/test_briefing.gd`). A
 town picked on the picker, or ridden on to after a win, comes up on a card before
 the guns, so the job is known before the guns are picked. Starting it over, or trying
 again after a loss, goes straight to the guns: he's heard it. Esc goes back to the
@@ -241,7 +241,7 @@ the title to the picker, the guns to the picker, the picker to "Leave the territ
 offer (quitting would only stop the page; closing the tab does it), so neither the
 picker nor the menu has the row, and Esc on the picker stays where it is
 (`Game.in_browser()`, the `web` meta in tests). **What's kept between sittings**
-(`game._recall`, once a sitting, and `_remember`): his guns and kit as he rode in last,
+(`Front._recall`, once a sitting, and `_remember`): his guns and kit as he rode in last,
 the towns won "quiet now", and the town he rode to last, which the game opens on, all
 in `user://settings.json` beside the full-screen setting (a browser's IndexedDB), so
 a reload of the page or a new start of the game picks up where he left off. A gun
@@ -3480,6 +3480,8 @@ seconds. A body dragged away leaves it behind.
   with rules of their own have scripts of their own, each handed the game to work on:
   - `scripts/effects.gd` (`game.effects`): muzzle smoke, blood, splinters and dirt,
     broken glass, feathers, flying brass, a blast's cloud. Looks only.
+  - `scripts/front.gd` (`game.front`): the picker, the briefing, the guns and kit he
+    chooses, Esc's menu, and what's kept of his choices between sittings.
   - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,
     and `game.tex`, which hands them out.
   - `scripts/endings.gd` (`game.endings`): won, lost or buried: the end screen's words

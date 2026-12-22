@@ -21,8 +21,8 @@ func _init(g: Node) -> void:
 ## The last of the gang down, and nothing else in this town to be won.
 func town_quiet() -> void:
 	game.state = "won"
-	game.ridden[game.level_entry["id"]] = true
-	game._remember()
+	game.front.ridden[game.level_entry["id"]] = true
+	game.front._remember()
 	_keep_record()
 	end_time = Time.get_ticks_msec()
 	game.hud.show_message("THE TOWN IS QUIET" if not game.player.down else "FROM THE DIRT", _tally().trim_suffix("   -   "), onward())
@@ -37,8 +37,8 @@ func end_level(won: bool, title: String, sub := "") -> void:
 	game.state = "won" if won else "lost"
 	end_time = Time.get_ticks_msec()
 	if won:
-		game.ridden[game.level_entry["id"]] = true
-		game._remember()
+		game.front.ridden[game.level_entry["id"]] = true
+		game.front._remember()
 		_keep_record()
 	else:
 		Engine.time_scale = 0.35
@@ -163,9 +163,9 @@ func onward() -> String:
 		return "Enter: the credits      Esc: the menu"
 	if game.state == "lost":
 		return "Enter: ride it again      Esc: the menu"
-	if game.next_level().is_empty():
+	if game.front.next_level().is_empty():
 		return "Enter: choose where to ride      Esc: the menu"
-	return "Enter: ride on to %s      Esc: the menu" % game.next_level()["name"]
+	return "Enter: ride on to %s      Esc: the menu" % game.front.next_level()["name"]
 
 
 ## The funeral's over, one way or the other: he broke out and every one of them is
@@ -185,7 +185,7 @@ func roll_credits(how := "") -> void:
 		game.music.fade_away()
 		game.music = null
 	credits_music = Music.credits(game)
-	game.menu.clear()
+	game.front.menu.clear()
 	game.hud.show_message("", "")
 	game.sfx("close", null, -8.0)
 

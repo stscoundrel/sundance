@@ -55,8 +55,8 @@ func _process(_delta: float) -> bool:
 		"start":
 			_esc()
 			_budgets()
-			game._ride_in()
-			game.open_menu()
+			game.front._ride_in()
+			game.front.open_menu()
 			clock_at = game.clock
 			phase = "paused"
 			waited = 0
@@ -66,8 +66,8 @@ func _process(_delta: float) -> bool:
 				return false
 			step = "esc"
 			check(paused and game.clock == clock_at, "the town should stand still under the menu (%.2f, %.2f)" % [clock_at, game.clock])
-			game.menu_input(_key(KEY_ESCAPE))
-			check(not paused and game.menu.is_empty(), "Esc again should let the town go on")
+			game.front.menu_input(_key(KEY_ESCAPE))
+			check(not paused and game.front.menu.is_empty(), "Esc again should let the town go on")
 			phase = "running"
 			waited = 0
 		"running":
@@ -82,11 +82,11 @@ func _process(_delta: float) -> bool:
 			if not _arrived("cruz_verde", "brief"):
 				return false
 			step = "onward"
-			check(game.ridden.has("san_miguel"), "San Miguel won, but not marked on the picker")
-			game.brief_at = 0
+			check(game.front.ridden.has("san_miguel"), "San Miguel won, but not marked on the picker")
+			game.front.brief_at = 0
 			game._unhandled_input(_key(KEY_ENTER))
 			check(game.state == "loadout", "Enter on the briefing should go on to the guns (%s)" % game.state)
-			game._ride_in()
+			game.front._ride_in()
 			game.end_level(false, "THE CAPTIVE IS DEAD")
 			step = "retry"
 			check(game.state == "lost" and game.hud.hint.contains("again"), "a loss should offer the town again (%s)" % game.hud.hint)
@@ -125,42 +125,42 @@ func _esc() -> void:
 	game._unhandled_input(_key(KEY_ESCAPE))
 	check(game.state == "levels", "Esc on the title should go to the picker (%s)" % game.state)
 	game._unhandled_input(_key(KEY_ESCAPE))
-	check(game.state == "levels" and game.level_pick == game.way_out(),
-		"Esc on the picker should go to its way out (%d)" % game.level_pick)
-	var out: Rect2 = game.hud._pick_rect(game.way_out())
-	check(game.hud.level_hit(out.get_center() + game.hud.menu_at()) == game.way_out(), "the way out should take a click")
+	check(game.state == "levels" and game.front.level_pick == game.front.way_out(),
+		"Esc on the picker should go to its way out (%d)" % game.front.level_pick)
+	var out: Rect2 = game.hud._pick_rect(game.front.way_out())
+	check(game.hud.level_hit(out.get_center() + game.hud.menu_at()) == game.front.way_out(), "the way out should take a click")
 	var forget: Rect2 = game.hud._pick_rect(game.levels.size())
 	check(game.hud.level_hit(forget.get_center() + game.hud.menu_at()) == game.levels.size(), "forgetting his record should take a click")
-	game.pick_level(0)   # (the town already loaded: its briefing, then the guns)
+	game.front.pick_level(0)   # (the town already loaded: its briefing, then the guns)
 	check(game.state == "brief", "picking San Miguel should tell him the job (%s)" % game.state)
 	game._unhandled_input(_key(KEY_ESCAPE))
 	check(game.state == "levels", "Esc on the briefing should go back to the picker (%s)" % game.state)
-	game.pick_level(0)
+	game.front.pick_level(0)
 	game._unhandled_input(_key(KEY_ENTER))
 	check(game.state == "brief", "the click that picked it shouldn't read past the briefing too (%s)" % game.state)
-	game.brief_at = 0
+	game.front.brief_at = 0
 	game._unhandled_input(_key(KEY_ENTER))
 	check(game.state == "loadout", "Enter on the briefing should go on to the guns (%s)" % game.state)
 	game._unhandled_input(_key(KEY_ESCAPE))
 	check(game.state == "levels", "Esc on the guns should go back to the picker (%s)" % game.state)
-	game.pick_level(0)
+	game.front.pick_level(0)
 	game._to_loadout()
-	game._ride_in()
+	game.front._ride_in()
 	check(game.state == "play", "he should ride in (%s)" % game.state)
 	game._unhandled_input(_key(KEY_ESCAPE))
-	check(not game.menu.is_empty() and paused, "Esc in town should bring the menu up, paused")
-	check(game.menu == ["resume", "keys", "again", "levels", "quit"], "the menu in town: %s" % [game.menu])
+	check(not game.front.menu.is_empty() and paused, "Esc in town should bring the menu up, paused")
+	check(game.front.menu == ["resume", "keys", "again", "levels", "quit"], "the menu in town: %s" % [game.front.menu])
 	_keys()
-	game.menu_input(_key(KEY_ESCAPE))
-	check(game.menu.is_empty() and not paused, "Esc should close it")
+	game.front.menu_input(_key(KEY_ESCAPE))
+	check(game.front.menu.is_empty() and not paused, "Esc should close it")
 
 
 ## THE KEYS: its page over the paused town, back to the menu on any key; every input
 ## the game sets up is on it, and every line fits its column.
 func _keys() -> void:
 	step = "keys"
-	game.menu_choose("keys")
-	check(game.keys_open and paused, "THE KEYS should open its page, the town still paused")
+	game.front.menu_choose("keys")
+	check(game.front.keys_open and paused, "THE KEYS should open its page, the town still paused")
 	var listed := {}
 	for g in game.hints["keys"]["groups"]:
 		for r in g["rows"]:
@@ -177,8 +177,8 @@ func _keys() -> void:
 			check(w <= room, "'%s' runs out of its column (%d px)" % [r[1], w])
 			check(r[3] <= 330.0, "'%s' runs into the foot of the page" % r[1])
 	check(game.e_also().is_empty(), "with no hanging here, E should say nothing more: %s" % [game.e_also()])
-	game.menu_input(_key(KEY_ESCAPE))
-	check(not game.keys_open and not game.menu.is_empty() and paused, "Esc on the keys should go back to the menu, still paused")
+	game.front.menu_input(_key(KEY_ESCAPE))
+	check(not game.front.keys_open and not game.front.menu.is_empty() and paused, "Esc on the keys should go back to the menu, still paused")
 	step = "esc"
 
 
@@ -189,19 +189,19 @@ func _budgets() -> void:
 		b[l["id"]] = int(l.get("budget", game.BUDGET))
 	check(b["silencio"] < b["san_miguel"] and b["san_miguel"] < b["cruz_verde"] and b["cruz_verde"] < b["train"],
 		"the towns' points should run Silencio, San Miguel, Cruz Verde, Paso Esperanza (%s)" % [b])
-	check(game.budget() == b["san_miguel"], "San Miguel's loadout gives %d" % game.budget())
+	check(game.front.budget() == b["san_miguel"], "San Miguel's loadout gives %d" % game.front.budget())
 
 
 func _onward() -> void:
 	step = "onward"
-	check(game.next_level()["id"] == "cruz_verde", "after San Miguel, Cruz Verde (%s)" % [game.next_level()])
+	check(game.front.next_level()["id"] == "cruz_verde", "after San Miguel, Cruz Verde (%s)" % [game.front.next_level()])
 	var last: Dictionary = game.level_entry
 	game.level_entry = game.levels[-1]
-	check(game.next_level().is_empty(), "Silencio is the last")
+	check(game.front.next_level().is_empty(), "Silencio is the last")
 	game.level_entry = last
 	game.end_level(true, "THE TOWN IS QUIET")
 	check(game.state == "won" and game.hud.hint.contains("Cruz Verde"), "the win should offer Cruz Verde (%s)" % game.hud.hint)
-	game.open_menu()
-	check(game.menu == ["resume", "next", "keys", "again", "levels", "quit"], "the menu after a win: %s" % [game.menu])
+	game.front.open_menu()
+	check(game.front.menu == ["resume", "next", "keys", "again", "levels", "quit"], "the menu after a win: %s" % [game.front.menu])
 	Engine.remove_meta("level")
-	game.menu_choose("next")
+	game.front.menu_choose("next")

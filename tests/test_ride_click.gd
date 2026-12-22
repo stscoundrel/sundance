@@ -30,13 +30,13 @@ func _process(_delta: float) -> bool:
 	frame += 1
 	var p: Player = game.player
 	if frame == 3:
-		game.picked.assign(["colt"])
+		game.front.picked.assign(["colt"])
 		game._to_loadout()
 		# the button pressed down on RIDE IN, as a click on it is
 		_button(true)
 		Input.flush_buffered_events()
 		check(Input.is_action_pressed("fire"), "the click should be the trigger too, or this proves nothing")
-		game._ride_in()
+		game.front._ride_in()
 		check(game.state == "play", "the click should ride in (%s)" % game.state)
 		loaded = p.weapon.loaded()
 	if frame > 3 and frame < 31:
