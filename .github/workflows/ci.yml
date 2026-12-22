@@ -45,13 +45,16 @@ jobs:
         run: echo "$HOME/godot" >> "$GITHUB_PATH"
 
       # The import turns every baked sprite into Godot's own textures; it only needs
-      # redoing for what changed, so the last run's is kept, keyed on the assets.
+      # redoing for what changed, so the last run's is kept, keyed on the assets. Godot
+      # only looks for a changed file, not for changed settings beside it (a sound now
+      # imported to loop kept its old import, and didn't), so only an import made with the
+      # same .import files is ever picked up again. Keep with web.yml.
       - name: Cache the import
         uses: actions/cache@v6
         with:
           path: .godot/imported
-          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'project.godot') }}
-          restore-keys: import-${{ env.GODOT_VERSION }}-
+          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**/*.import') }}-${{ hashFiles('assets/**', 'project.godot') }}
+          restore-keys: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**/*.import') }}-
 
       - name: Import assets
         timeout-minutes: 10

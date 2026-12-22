@@ -78,12 +78,13 @@ jobs:
       - name: Put Godot on the path
         run: echo "$HOME/godot" >> "$GITHUB_PATH"
 
+      # (Keyed on the import settings too: see ci.yml.)
       - name: Cache the import
         uses: actions/cache@v6
         with:
           path: .godot/imported
-          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'project.godot') }}
-          restore-keys: import-${{ env.GODOT_VERSION }}-
+          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**/*.import') }}-${{ hashFiles('assets/**', 'project.godot') }}
+          restore-keys: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**/*.import') }}-
 
       - name: Import assets
         timeout-minutes: 10
