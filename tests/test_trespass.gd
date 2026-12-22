@@ -1,5 +1,5 @@
 extends SceneTree
-## Silencio's misunderstanding (game._trespass_tick): the other gang's men on a gang's
+## Silencio's misunderstanding (game.truce._trespass_tick): the other gang's men on a gang's
 ## ground with their guns out, and the gang hasn't seen the stranger they're after.
 ##   idle     - a hunter just standing on the outlaws' ground, in the chief's sight:
 ##              no war (the truce lets a man stand where he likes).
@@ -70,27 +70,27 @@ func _plan() -> void:
 				if e.kind == "outlaw_chief":
 					chief = e
 			var at := Iso.to_screen(Vector2(20.8, 30.4))
-			check(game.on_turf(at, "outlaws"), "the spot before the chief is the outlaws' ground")
+			check(game.truce.on_turf(at, "outlaws"), "the spot before the chief is the outlaws' ground")
 			hunter = game._add_enemy("manhunter", at, PackedVector2Array(), 0.0, {"gang": "hunters"})
 			return true],
 		[1.5, func():
 			check(chief.visibility_of(hunter.global_position, false) > 0.0, "the chief sees him")
-			check(not game.war, "a hunter standing about is no attack")
+			check(not game.truce.war, "a hunter standing about is no attack")
 			step = "seen"
 			game.gang_alarm.gangs["outlaws"]["seen"] = true
 			hunter.start_investigate(Iso.to_screen(Vector2(20.4, 31.0)), true)
 			return true],
 		[1.5, func():
 			check(hunter.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH, Enemy.St.RETURN, Enemy.St.GUARD], "he went to look (st %d)" % hunter.st)
-			check(not game.war, "they've seen the stranger: they know who he's after")
+			check(not game.truce.war, "they've seen the stranger: they know who he's after")
 			step = "attack"
 			game.gang_alarm.gangs["outlaws"]["seen"] = false
 			hunter.start_investigate(Iso.to_screen(Vector2(21.0, 30.0)), true)
 			return true],
 		[0.0, func():
-			if not game.war and waited < 3.0:
+			if not game.truce.war and waited < 3.0:
 				return false
-			check(game.war, "hunters hunting on their ground, and nobody else in town: war")
+			check(game.truce.war, "hunters hunting on their ground, and nobody else in town: war")
 			check(game.stats.get("blamed", "") == "trespass", "blamed on the trespass (%s)" % game.stats.get("blamed", ""))
 			check(game.enemies.any(func(e): return e.gang == "outlaws" and e.foe == hunter), "an outlaw has him for his foe")
 			return true],

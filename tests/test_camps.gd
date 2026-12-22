@@ -1,5 +1,5 @@
 extends SceneTree
-## Silencio's camps and the street war's flanks (Director: camps; game.war_line):
+## Silencio's camps and the street war's flanks (Director: camps; game.truce.war_line):
 ##   runner  - the hunters down to their last three: the one nearest their camp
 ##             runs for it, a banner says so, and he goes off the map there.
 ##   camp    - their five come back in by the same way, new blood: the gang's no
@@ -80,7 +80,7 @@ func _plan() -> void:
 			for g in ["hunters", "outlaws"]:
 				var seen := {}
 				for i in 3:
-					seen[Iso.to_grid(game.war_line(g)).y] = true
+					seen[Iso.to_grid(game.truce.war_line(g)).y] = true
 				check(seen.size() == 3, "%s should push by turns to three lines (%s)" % [g, seen.keys()])
 			step = "runner"
 			_thin("hunters", 3, d.camps["hunters"]["at"])

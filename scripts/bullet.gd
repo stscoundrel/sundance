@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 					return
 				exclude.append(col.get_rid())   # (and the man at the pole: it goes past him)
 				continue
-			if (a.alive or (a is Enemy and a.downed)) and not (not any_side and a is Enemy and shooter is Enemy and not game.at_war(a, shooter)):
+			if (a.alive or (a is Enemy and a.downed)) and not (not any_side and a is Enemy and shooter is Enemy and not game.truce.at_war(a, shooter)):
 				a.take_hit(damage, vel.normalized(), shooter)
 				if men > 0:   # (the Sharps: on through him, into whoever's behind)
 					men -= 1

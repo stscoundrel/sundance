@@ -1,5 +1,5 @@
 extends SceneTree
-## Silencio's truce, and breaking it (game.weigh_death, game.start_war, Enemy._feuding):
+## Silencio's truce, and breaking it (game.truce.weigh_death, game.truce.start_war, Enemy._feuding):
 ##   truce   - while it holds, the hunter and the trapper face to face on the saloon's
 ##             porch leave each other be.
 ##   found   - a hunter finds a comrade knifed, nobody else in town that he knows of:
@@ -87,16 +87,16 @@ func _plan() -> void:
 			check(pair.size() == 2 and pair[0].gang != pair[1].gang, "the porch pair: %s" % [pair.map(func(e): return e.kind)])
 			hp0 = pair.map(func(e): return e.hp).reduce(func(a, b): return a + b, 0)],
 		[3.0, func():
-			check(not game.war and pair.all(func(e): return e.alive and e.foe == null), "they fell out with the truce on")
+			check(not game.truce.war and pair.all(func(e): return e.alive and e.foe == null), "they fell out with the truce on")
 			step = "found"
 			# a hunter knifed in front of one of his own, nobody else in town that they know of
 			var guard: Enemy = game.enemies.filter(func(e): return e.gang == "hunters" and e.kind == "manhunter" \
 				and e.st == Enemy.St.GUARD and Iso.to_grid(e.global_position).x > 40.0)[0]
 			_dead("manhunter", "hunters", guard.global_position + guard.facing * 40.0, "knife")],
 		[0.0, func():
-			if not game.war and waited < 5.0:
+			if not game.truce.war and waited < 5.0:
 				return false
-			check(game.war, "nobody blamed anybody")
+			check(game.truce.war, "nobody blamed anybody")
 			check(String(game.stats.get("blamed", "")).contains("Nobody else"), "the reason: %s" % game.stats.get("blamed", ""))
 			check(game.hud.banner_text.contains("blame the outlaws"), "the banner: %s" % game.hud.banner_text)
 			step = "war"],
@@ -131,13 +131,13 @@ func _plan() -> void:
 				[Vector2(33, 33), "knife", true, {}, false, ""],
 			]
 			for c in cases:
-				game.war = false
+				game.truce.war = false
 				game.stats.erase("blamed")
 				hs["seen"] = c[2]
 				hs["his_guns"] = c[3]
 				var d := _dead("manhunter", "hunters", Iso.to_screen(c[0]), c[1])
-				game.weigh_death(guard, d)
-				check(game.war == c[4], "%s, %s, seen %s: war %s" % [c[0], c[1], c[2], game.war])
+				game.truce.weigh_death(guard, d)
+				check(game.truce.war == c[4], "%s, %s, seen %s: war %s" % [c[0], c[1], c[2], game.truce.war])
 				if c[4]:
 					check(String(game.stats.get("blamed", "")).contains(c[5]), "the reason: %s" % game.stats.get("blamed", ""))],
 	]

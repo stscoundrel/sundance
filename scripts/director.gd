@@ -468,8 +468,8 @@ func _walk_in(q: Array) -> void:
 		en.nerve *= 0.7
 		game.stats["arrive headless"] = game.stats.get("arrive headless", 0) + 1
 	if entry.has("gang"):   # from a gang's camp: into its war, or after the stranger
-		if game.war:
-			en.start_investigate(game.war_line(entry["gang"], rng), true)
+		if game.truce.war:
+			en.start_investigate(game.truce.war_line(entry["gang"], rng), true)
 		elif game.staleness() < 20.0:
 			en.enter_combat(game.seen_pos, false, false)
 		else:

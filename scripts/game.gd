@@ -49,6 +49,7 @@ var sprites := TownSprites.new(self)   # the bodies, guns and small things this 
 var breakables := Breakables.new(self)   # cover that wears, glass, signs, washing, hens let out of their coops
 var tidying := Tidying.new(self)   # what's broken or bled on, and whose job it is to put it right
 var gang_alarm := GangAlarm.new(self)   # each gang's nerves, its losses, its holdout
+var truce := Truce.new(self)   # Silencio's two gangs: the truce, the blame and the street war
 var saloon := Saloon.new(self)   # the gang's reserve in the den, and the runner who fetches them
 var front := Front.new(self)   # the picker, the briefing, his guns and kit, Esc's menu: all he sees that isn't the town
 var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
@@ -1409,176 +1410,6 @@ var rescue_cd := 0.0
 var alarm_cd := 0.0
 
 
-# ------------------------------------------------------------------ the truce
-
-# Silencio's two gangs keep a truce till the thaw. Break it and they're at war: each
-# shoots the other's men on sight and pushes for the middle of town (see
-# Enemy._feuding), till a gang that's lost a third of its men falls back to its
-# holdout and digs in. The stranger's still everyone's enemy. It isn't only a fight
-# down main street: each gang's "lines" are its own edge of nobody's ground on main
-# street and, round the backs, a flank on the north and the south streets, pushed
-# deep towards the other gang's end; a gang sends its pushes up each in turn, so
-# the fighting spreads, and one flank getting round can turn it.
-#
-# What breaks it: the outlaws missing their gold (it can only be the hunters), or a
-# gang finding one of its own dead with a reason to think the others did it: he's
-# lying on their ground (the map's "turf"), or he was shot with a gun only they
-# carry and the gang hasn't seen the stranger with one, or nobody else is in town
-# to have done it (they haven't seen the stranger at all). Seen, and with nothing
-# pointing elsewhere, it's the stranger they blame. Trigger happy: once is enough.
-# And the other gang's men seen on their ground with guns out (chasing the stranger
-# in there, say): if the gang hasn't seen him, it can only be an attack.
-var war := false
-const DIG_IN := 0.33        # of a gang down: it falls back to its holdout and holds it
-const PUSH_EVERY := 12.0    # s between a gang sending men up to the middle
-const PUSH_MEN := 3
-
-
-## Where a gang pushes up to, by turns: main street, then each flank (the map's
-## "lines": one [x, y] or a list of them). `dice` picks one at random instead.
-func war_line(g: String, dice: RandomNumberGenerator = null) -> Vector2:
-	var lines: Array = level.get("lines", {}).get(g, [level["center"]["x"], level["center"]["y"]])
-	if not lines[0] is Array:
-		lines = [lines]
-	var i := 0
-	if dice:
-		i = dice.randi_range(0, lines.size() - 1)
-	else:
-		i = gang_alarm.gangs[g].get("push_i", 0) % lines.size()
-		gang_alarm.gangs[g]["push_i"] = i + 1
-	return Iso.to_screen(Vector2(lines[i][0], lines[i][1]))
-
-
-## Would these two shoot each other? Only at war, and of different gangs.
-func at_war(a: Actor, b: Actor) -> bool:
-	return war and is_instance_valid(a) and is_instance_valid(b) and a is Enemy and b is Enemy \
-		and a.gang != b.gang and a.gang != "" and b.gang != ""
-
-
-func other_gang(g: String) -> String:
-	for o in level.get("gangs", []):
-		if o != g:
-			return o
-	return ""
-
-
-## Guns only this gang carries (what its men took the field with), not the other.
-func gang_guns(g: String) -> Array:
-	var mine := {}
-	var theirs := {}
-	for e in enemies:
-		for k in e.loadout:
-			if e.gang == g:
-				mine[k] = true
-			elif e.gang != "":
-				theirs[k] = true
-	return mine.keys().filter(func(k): return not theirs.has(k))
-
-
-func on_turf(at: Vector2, g: String) -> bool:
-	var r: Array = level.get("turf", {}).get(g, [])
-	if r.is_empty():
-		return false
-	var gp := Iso.to_grid(at)
-	return gp.x >= r[0] and gp.y >= r[1] and gp.x <= r[2] and gp.y <= r[3]
-
-
-## A man of this gang has the stranger in sight: they know there's someone else in
-## town now, and what he's carrying.
-func gang_sees_him(g: String) -> void:
-	var gs: Dictionary = gang_alarm.gangs[g]
-	gs["seen"] = true
-	if player and player.weapon:
-		gs["his_guns"][player.weapon.kind] = true
-
-
-## One of their own found dead: whose doing was it?
-func weigh_death(finder: Enemy, dead: Enemy) -> void:
-	if war or not level.has("turf") or dead.gang == "" or finder.gang != dead.gang:
-		return
-	var g := dead.gang
-	var them := other_gang(g)
-	var gs: Dictionary = gang_alarm.gangs[g]
-	var why := ""
-	if on_turf(dead.global_position, them):
-		why = "the %s find their man dead on the %s' ground!  They blame the %s!" % [g, them, them]
-	elif dead.killed_with in gang_guns(them) and not gs["his_guns"].has(dead.killed_with):
-		why = "Shot with %s gun!  The %s blame the %s for murder!" % [
-			"a hunter's" if them == "hunters" else "an outlaw's", g, them]
-	elif not gs["seen"]:
-		why = "Nobody else in town to do it!  The %s blame the %s for murder!" % [g, them]
-	if why != "":
-		stats["blamed"] = why
-		start_war(why[0].to_upper() + why.substr(1))
-
-
-## Men of one gang on the other's ground, hunting (fighting, searching, going to look,
-## in a hurry about something), seen there by one of the other gang: if that gang
-## hasn't seen the stranger, they've no idea who it is they're after. It's an attack.
-func _trespass_tick() -> void:
-	for h in enemies:
-		if not h.alive or h.gang == "" or not (h.st in [Enemy.St.COMBAT, Enemy.St.SEARCH, Enemy.St.INVESTIGATE] or h.reaction != ""):
-			continue
-		var them := other_gang(h.gang)
-		if them == "" or gang_alarm.gangs[them]["seen"] or not on_turf(h.global_position, them):
-			continue
-		for o in enemies:
-			if o.alive and o.gang == them and o.visibility_of(h.global_position, false) > 0.0:
-				stats["blamed"] = "trespass"
-				o.foe = h
-				start_war("%s on the %s' ground, guns out!  The %s take it for an attack!" % [
-					h.gang[0].to_upper() + h.gang.substr(1), them, them])
-				return
-
-
-func start_war(why: String) -> void:
-	if war:
-		return
-	war = true
-	stats["war"] = 1
-	hud.banner(why)
-	hud.toast("The truce is broken: the street war is on!")
-	sfx("sting", null, -6.0, 0.0, Enemy.feud_rng)
-	for g in gang_alarm.gangs:
-		gang_alarm.gangs[g]["push_cd"] = 2.0
-	var named: Array = level.get("gangs", [])
-	for i in named.size():
-		gang_alarm.gangs[named[i]]["push_i"] = 1 + i   # (round a flank first, each gang its own: then main street)
-
-
-## The war, every half second: a gang that's lost too many digs in; one that hasn't
-## sends a few men up towards the middle of town.
-func _war_tick(delta: float) -> void:
-	for g in level.get("gangs", []):
-		var gs: Dictionary = gang_alarm.gangs[g]
-		var men: Array = enemies.filter(func(e): return e.gang == g)
-		var up: Array = men.filter(func(e): return e.alive and not e.downed and e.st != Enemy.St.COMBAT)
-		if not gs["dug_in"] and gs["fallen"] >= maxi(3, ceili(men.size() * DIG_IN)):
-			gs["dug_in"] = true
-			var holdouts: Array = level.get("holdouts", []).filter(func(h): return h.get("gang", "") == g)
-			if gs["holdout"].is_empty() and not holdouts.is_empty():
-				var h: Dictionary = holdouts[0]
-				gs["holdout"] = {"name": h["name"], "at": Iso.to_screen(Vector2(h["x"], h["y"])), "taken": []}
-			if not gs["holdout"].is_empty():
-				hud.banner("The %s fall back to the %s and dig in!" % [g, gs["holdout"]["name"]])
-				for e in up:
-					if e.alarm_role != "fortified":
-						e.fortify(gang_alarm._holdout_spot(e, gs["holdout"]), Iso.to_screen(Vector2(level["center"]["x"], level["center"]["y"])))
-			continue
-		if gs["dug_in"]:
-			continue
-		gs["push_cd"] -= delta
-		if gs["push_cd"] > 0.0:
-			continue
-		gs["push_cd"] = PUSH_EVERY
-		var line := war_line(g)   # (where it goes up to: main street, or round a flank)
-		var free: Array = up.filter(func(e): return e.foe == null and e.reaction == "" and e.alarm_role == "" \
-			and not e.tdata.get("boss", false) and not e.kind in ["sharpshooter", "woodsman"])
-		free.sort_custom(func(a, b): return a.global_position.distance_to(line) < b.global_position.distance_to(line))
-		for e in free.slice(0, PUSH_MEN):
-			e.start_investigate(free_point_near(line, 50.0, Enemy.feud_rng), true)
-
-
 func alive_in(g: String) -> int:
 	return gang_alarm.alive_in(g)
 
@@ -1939,10 +1770,10 @@ func _physics_process(delta: float) -> void:
 	if alarm_cd <= 0.0:
 		alarm_cd = 0.5
 		gang_alarm._gang_alarm(0.5)
-		if war:
-			_war_tick(0.5)
+		if truce.war:
+			truce._war_tick(0.5)
 		elif level.has("turf"):
-			_trespass_tick()
+			truce._trespass_tick()
 	if player.down:
 		finish_cd -= delta
 		if finish_cd <= 0.0:
@@ -2483,10 +2314,10 @@ func _on_enemy_died(e: Actor) -> void:
 	for o in witnesses:
 		if o.alive:
 			o.witness_death(e.global_position, e.killer.global_position if is_instance_valid(e.killer) and e.killer is Enemy else player.global_position, e)
-	if e is Enemy and level.has("turf") and not war:   # one of theirs saw him go down: whose doing?
+	if e is Enemy and level.has("turf") and not truce.war:   # one of theirs saw him go down: whose doing?
 		for o in witnesses:
 			if o.alive and o.gang == e.gang and line_of_sight(o.global_position, e.global_position, false):
-				weigh_death(o, e)
+				truce.weigh_death(o, e)
 				break
 	for c in civilians:
 		c.witness_death(e.global_position)
@@ -3050,7 +2881,7 @@ func _send_rescuers() -> void:
 		var best_d := Enemy.RESCUE_NEAR
 		for e in enemies:
 			if not e.alive or e.reaction != "" or e.runner_to != Vector2.INF or e.stick or not e.revealed \
-					or e.posted() or e.gang != d.gang or war:   # (his place is at the gallows, or the pole; the other gang leaves him there; the street war's too hot to go out into)
+					or e.posted() or e.gang != d.gang or truce.war:   # (his place is at the gallows, or the pole; the other gang leaves him there; the street war's too hot to go out into)
 				continue
 			var dist := e.global_position.distance_to(d.global_position)
 			if dist < best_d:

@@ -83,7 +83,7 @@ func _process(_delta: float) -> bool:
 				sb.holder = null   # (staged: set down out in the snow, well away from home)
 				sb.global_position = sb.horse
 				check(_has("THE GOLD: LYING IN THE SNOW"), "the gold set down: %s" % [_lines()])
-				game.start_war("(staged)")
+				game.truce.start_war("(staged)")
 				check(_has("THE TRUCE IS BROKEN"), "the truce broken: %s" % [_lines()])
 				return _next()
 		"funeral":

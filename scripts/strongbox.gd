@@ -150,7 +150,7 @@ func _missed(by: Enemy) -> void:
 	game.stats["gold missed"] = 1
 	by._say("The gold! It's gone!")
 	if game.level.has("turf"):   # (who else would take it but the hunters?)
-		game.start_war("The gold's gone!  The outlaws blame the hunters!")
+		game.truce.start_war("The gold's gone!  The outlaws blame the hunters!")
 	else:
 		game.hud.banner("The gold's gone!  The outlaws turn out to look for it!")
 	game.gang_alarm.raise_alarm(game.gang_alarm.SEND + 10.0, home, "outlaws")
