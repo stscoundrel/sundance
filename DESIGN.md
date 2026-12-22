@@ -1538,7 +1538,8 @@ restarts, and between sittings (see Getting about). He rides in with those and t
 sharing powder and ball add theirs to the one belt). Cartridges for a gun he hasn't
 got still go in his belt, ready for when he finds one. Three small slots over the
 gun panel show which he has (the one in hand outlined), and a line there says what
-he picked up. `tests/test_loadout.gd` covers the screen, the switching, and picking
+he picked up. What his hands are at ("LOADING", "GATE CLOSED, COCKING") is told to the
+left of the slots, ending short of them (`Hud.step_at`). `tests/test_loadout.gd` covers the screen, the switching, and picking
 guns up.
 
 **Points.** Each choice costs points, out of the level's `budget` in
