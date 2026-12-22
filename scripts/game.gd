@@ -1930,6 +1930,7 @@ func fit_view() -> void:
 	var fit := view_fit(px)
 	camera.zoom = Vector2.ONE * fit.x
 	hud_layer.scale = Vector2.ONE * fit.y
+	get_viewport().oversampling_override = fit.y   # (the lettering drawn at the screen's own pixels, not blown up from the page's)
 	hud.page = (px / fit.y).floor()
 	(post.material as ShaderMaterial).set_shader_parameter("grain", hud.page)
 

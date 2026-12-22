@@ -43,8 +43,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sf := SystemFont.new()
 	sf.font_names = PackedStringArray(["Rockwell", "American Typewriter", "Georgia", "Serif"])
-	sf.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	sf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	sf.hinting = TextServer.HINTING_NONE
+	sf.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO   # (or each letter's width is rounded, and the words run together)
 	font = sf
 	small = ThemeDB.fallback_font
 

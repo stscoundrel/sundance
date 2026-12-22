@@ -3475,7 +3475,10 @@ seconds. A body dragged away leaves it behind.
   The HUD is laid out on a 640x360 page at the largest whole scale that fits. The
   portrait and health keep to the bottom-left corner, the gun panel to the
   bottom-right, the counts to the top middle. The menus and title sit in the middle,
-  and the eyes close-up is letterboxed. The film grain is a HUD pixel big. Headless
+  and the eyes close-up is letterboxed. The lettering is the one thing not in the art's
+  big pixels: laid out on the page, but drawn smooth at the screen's own
+  (`oversampling_override`, set with the HUD's scale), since at 8 px and blown up it
+  couldn't be read. The film grain is a HUD pixel big. Headless
   runs (the tests) set the window to 1280x720.
 - Full screen: Alt+Enter, F11, or on a Mac Cmd+Ctrl+F (the window's green button works
   too), from any screen, paused or not (`scripts/screen.gd`). Borderless, not
