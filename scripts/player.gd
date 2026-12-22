@@ -358,6 +358,12 @@ func say(s: String, t := 3.5) -> void:
 	shout_t = t
 
 
+## On the machine gun, none of his own: they're put by, and its rounds are only its own
+## (no Sharps' way through a wall, no scattergun's blast).
+func shooting_with() -> Weapon:
+	return null if gun else weapon
+
+
 ## On the machine gun: down behind it, his hands on the grips.
 func get_on(g: MGun) -> void:
 	gun = g

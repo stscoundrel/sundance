@@ -506,6 +506,11 @@ func chain_burn() -> void:
 	play_action("hit_l")
 
 
+## The gun his rounds come out of: the one in his hands (see Player's, on the machine gun).
+func shooting_with() -> Weapon:
+	return weapon
+
+
 func die(from_dir: Vector2, shooter: Actor = null, how := "") -> void:
 	alive = false
 	killer = shooter
@@ -534,7 +539,8 @@ func die(from_dir: Vector2, shooter: Actor = null, how := "") -> void:
 func _pick_death(shooter: Actor) -> String:
 	if blasted:
 		return "death_back"   # flung off his feet
-	if shooter and shooter.weapon and shooter.weapon.is_shotgun() \
+	var with := shooter.shooting_with() if shooter else null
+	if with and with.is_shotgun() \
 			and shooter.global_position.distance_to(global_position) < 90.0:
 		return "death_back"
 	var w := {"death_knees": 0.3, "death_spin": 0.25, "death_slump": 0.25, "death_back": 0.2}
