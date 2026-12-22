@@ -286,6 +286,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_buntline.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_kegs.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_laststand.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_wheel.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_slow_win.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_rally.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_returnfire.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_pickups.gd
