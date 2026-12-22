@@ -440,7 +440,8 @@ func _draw_weapon(p: Player) -> void:
 	# his guns by key: the one in hand outlined, ones he hasn't got dark
 	for i in Player.ORDER.size():
 		var k: String = Player.ORDER[i]
-		var r := Rect2(Vector2(592 + i * 14, 290) + page - PAGE, Vector2(11, 11))
+		var r := slot_box(i)
+		r.position += page - PAGE
 		var have: bool = k in p.owned
 		draw_rect(r, PANEL if have else Color(0.08, 0.05, 0.04, 0.35))
 		draw_rect(r, BRASS if k == p.current else (Color(0.5, 0.36, 0.2) if have else Color(0.3, 0.24, 0.18, 0.5)), false, 1.0)
@@ -487,10 +488,22 @@ func _draw_weapon(p: Player) -> void:
 	_text(Vector2(box.position.x + at, box.position.y + 47), "+%d" % w.reserve, 8, INK)
 	var st := w.status()
 	if st != "":
-		_text(Vector2(box.position.x, box.position.y - 4), st, 8, Color(1, 0.8, 0.4), null, HORIZONTAL_ALIGNMENT_RIGHT, box.size.x)
+		_text(step_at(st), st, 8, Color(1, 0.8, 0.4))
 	if w.kind == "colt" and w.fanning:
 		_text(Vector2(box.position.x + 66, box.position.y + 34), "FANNING", 8, Color(1, 0.5, 0.3))
 	draw_set_transform(Vector2.ZERO)
+
+
+## The little box for his gun in slot `i`, over the panel's right end (on the page).
+static func slot_box(i: int) -> Rect2:
+	return Rect2(592 + i * 14, 290, 11, 11)
+
+
+## Where the line for what his hands are at ("LOADING") starts: over the panel, ending
+## short of the slot boxes, however long it is.
+static func step_at(line: String) -> Vector2:
+	var wide := ThemeDB.fallback_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	return Vector2(slot_box(0).position.x - 5 - ceilf(wide), 300)
 
 
 ## What's to be seen down a barrel: a "shell" or the "spent" one, or in a gun loaded

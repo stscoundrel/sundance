@@ -230,6 +230,17 @@ func _init() -> void:
 	check(top_up < sch_t, "topping up two, the Colt should beat the Schofield (%.1f vs %.1f s)" % [top_up, sch_t])
 	print("  reload six: colt %.1f s, schofield %.1f s; two: colt %.1f s, schofield %.1f s" % [colt_t, sch_t, top_up, sch_t])
 
+	# Whatever his hands are at, the line for it over the gun panel stops short of the
+	# slot boxes (and starts on the right half of the page, clear of the hints).
+	var lines := ["EJECTING", "LOADING"]
+	for k in Weapon.DATA:
+		lines.append_array(Weapon.DATA[k]["status"].values())
+	for line in lines:
+		var from := Hud.step_at(line).x
+		var to: float = from + ThemeDB.fallback_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		check(to < Hud.slot_box(0).position.x, "\"%s\" runs into the slot boxes" % line)
+		check(from > Hud.PAGE.x / 2, "\"%s\" starts too far left (%.0f)" % [line, from])
+
 	a.free()
 	g.free()
 	print("weapons: ", "OK" if failures == 0 else "%d failures" % failures)
