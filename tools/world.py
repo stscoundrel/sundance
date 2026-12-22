@@ -618,6 +618,21 @@ def bank():
     return m
 
 
+def mud_roof(W, D, z, color):
+    """An adobe's flat roof, inside its parapet. It stops under the parapet, short of the
+    walls' outer faces: run out flush with them, its sunlit edge shows through as a
+    dotted line along the wall."""
+    return quad((0.1, 0.1, z + 0.01), (W - 0.2, 0, 0), (0, D - 0.2, 0), color, BSP)
+
+
+def wall_top(W, D, z, color):
+    """The top of a wall something else stands on, flush with its face (merlons, a bell
+    wall): a hair in from the two faces we see, or its sunlit rim shows through along the
+    foot of them. (Not from the far ones: the back wall would peek over it.)"""
+    e = 0.02
+    return quad((0, 0, z), (W - e, 0, 0), (0, D - e, 0), color, BSP)
+
+
 def adobe_house(w, h, base, height, seed):
     W, D = w * T, h * T
     wall = adobe(base, seed)
@@ -629,8 +644,7 @@ def adobe_house(w, h, base, height, seed):
     ]
     fn = decorate(wall, W, D, ops)
     m = box((0, 0, 0), (W, D, height), fn, BSP, skip=("-z", "+z"))
-    m += box((0, 0, height), (W, D, height + 0.01), adobe(tuple(c * 0.85 for c in base), seed + 1), BSP,
-             skip=("-z", "-x", "-y", "+x", "+y"))
+    m += mud_roof(W, D, height, adobe(tuple(c * 0.85 for c in base), seed + 1))
     for (a, b) in (((0, 0), (W, 0.2)), ((0, D - 0.2), (W, D)), ((0, 0), (0.2, D)), ((W - 0.2, 0), (W, D))):
         m += box((a[0], a[1], height), (b[0], b[1], height + 0.35), wall, 0.03, skip=("-z",))
     # vigas
@@ -1359,7 +1373,8 @@ def fort_wall(L, along_x=True, seed=51, height=3.4):
     crenellated, with drain spouts, too tall to see over."""
     W, D = (L * T, T) if along_x else (T, L * T)
     wall = adobe(FORT_ADOBE, seed)
-    m = box((0, 0, 0), (W, D, height), wall, BSP, skip=("-z",))
+    m = box((0, 0, 0), (W, D, height), wall, BSP, skip=("-z", "+z"))
+    m += wall_top(W, D, height, wall)
     run = W if along_x else D
     for i in range(int(run / 0.9)):
         a = i * 0.9 + 0.2
@@ -1406,7 +1421,8 @@ def bastion():
     ops = [dict(face="+x", u=(W / 2 - 0.12, W / 2 + 0.12), z=(2.6, 3.3), kind="dark"),
            dict(face="+y", u=(W / 2 - 0.12, W / 2 + 0.12), z=(2.6, 3.3), kind="dark")]
     fn = decorate(wall, W, W, ops)
-    m = box((0, 0, 0), (W, W, 4.6), fn, BSP, skip=("-z",))
+    m = box((0, 0, 0), (W, W, 4.6), fn, BSP, skip=("-z", "+z"))
+    m += wall_top(W, W, 4.6, fn)
     for i in range(4):
         a = i * 0.65 + 0.12
         for lo, hi in (((a, 0), (a + 0.4, 0.3)), ((a, W - 0.3), (a + 0.4, W)), ((0, a), (0.3, a + 0.4)),
@@ -1436,7 +1452,8 @@ def chapel():
            dict(face="+x", u=(2.0, 2.5), z=(2.2, 3.3), kind="arch", color=(30, 24, 22)),
            dict(face="+x", u=(5.0, 5.5), z=(2.2, 3.3), kind="arch", color=(30, 24, 22))]
     fn = decorate(white, W, D, ops)
-    m = box((0, 0, 0), (W, D, Hh), fn, BSP, skip=("-z",))
+    m = box((0, 0, 0), (W, D, Hh), fn, BSP, skip=("-z", "+z"))
+    m += wall_top(W, D, Hh, fn)
     # the espadana: a wall rising over the front, two openings with their bells
     y0, y1 = D - 0.35, D
     def bellwall(P, N):
@@ -1466,13 +1483,15 @@ def barracks():
     ops += [dict(face="+x", u=(D / 2 - 0.35, D / 2 + 0.35), z=(1.2, 1.9), kind="dark")]
     fn = decorate(wall, W, D, ops)
     m = box((0, 0, 0), (W, D, Hh), fn, BSP, skip=("-z", "+z"))
-    m += box((0, 0, Hh), (W, D, Hh + 0.01), adobe((170, 136, 100), 74), BSP, skip=("-z", "-x", "-y", "+x", "+y"))
+    m += mud_roof(W, D, Hh, adobe((170, 136, 100), 74))
     for (a, b) in (((0, 0), (W, 0.2)), ((0, D - 0.2), (W, D)), ((0, 0), (0.2, D)), ((W - 0.2, 0), (W, D))):
         m += box((a[0], a[1], Hh), (b[0], b[1], Hh + 0.35), wall, 0.03, skip=("-z",))
-    # a raised parapet over the middle, CUARTEL painted on it above the portal's shade
-    front = decorate(wall, W, D, [dict(face="+y", u=(W / 2 - 3.0, W / 2 + 3.0), z=(Hh + 0.05, Hh + 0.85), kind="sign",
-                                       text="CUARTEL", color=(190, 158, 116), ink=(120, 40, 30), frame=(190, 158, 116))])
-    m += box((W / 2 - 3.2, D - 0.25, Hh), (W / 2 + 3.2, D, Hh + 0.95), front, BSP, skip=("-z",))
+    # a raised parapet over the middle, CUARTEL painted on it above the portal's shade;
+    # it stands a hair proud of the low parapet, or the two share a face and the wall eats the letters
+    proud = D + 0.03
+    front = decorate(wall, W, proud, [dict(face="+y", u=(W / 2 - 3.0, W / 2 + 3.0), z=(Hh + 0.05, Hh + 0.85), kind="sign",
+                                           text="CUARTEL", color=(190, 158, 116), ink=(120, 40, 30), frame=(190, 158, 116))])
+    m += box((W / 2 - 3.2, D - 0.25, Hh), (W / 2 + 3.2, proud, Hh + 0.95), front, BSP, skip=("-z",))
     # the portal: posts, a beam, a shade of poles and brush
     for x in np.linspace(0.2, W - 0.35, 6):
         m += box((x, D + 1.0, 0), (x + 0.15, D + 1.15, 2.7), solid((112, 80, 54)), 0.02)
@@ -1494,7 +1513,7 @@ def casa_grande():
             ops.append(dict(face="+x", u=(y - 0.45, y + 0.45), z=(z0, z0 + 1.3), kind="barred"))
     fn = decorate(wall, W, D, ops)
     m = box((0, 0, 0), (W, D, Hh), fn, BSP, skip=("-z", "+z"))
-    m += box((0, 0, Hh), (W, D, Hh + 0.01), adobe((176, 128, 84), 78), BSP, skip=("-z", "-x", "-y", "+x", "+y"))
+    m += mud_roof(W, D, Hh, adobe((176, 128, 84), 78))
     for (a, b) in (((0, 0), (W, 0.25)), ((0, D - 0.25), (W, D)), ((0, 0), (0.25, D)), ((W - 0.25, 0), (W, D))):
         m += box((a[0], a[1], Hh), (b[0], b[1], Hh + 0.5), wall, 0.03, skip=("-z",))
     # the balcony

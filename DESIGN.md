@@ -3524,6 +3524,10 @@ seconds. A body dragged away leaves it behind.
   front, with no gable on that side (`fronted_roof` in `tools/world.py`). The front
   hides the gable anyway, and the roof's eave used to come out through the board, so
   the signs painted up there read broken or not at all.
+- Two surfaces of a model never share a plane where they can be seen: the baker can't
+  tell which is in front, and mixes them pixel by pixel. So an adobe's flat roof stops
+  under its parapet (`mud_roof`), a wall's top stops a hair short of its face under
+  merlons (`wall_top`), and the barracks' CUARTEL board stands 3 cm proud of the parapet.
 - Performance (a big fight, measured with `tests/profile.gd`): paths are
   string-pulled in one pass over the grid path's turns (not a ray to every later
   point), and at most two hunts are planned a frame; a bandit checks for cover to
