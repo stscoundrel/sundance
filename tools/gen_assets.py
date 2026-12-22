@@ -1234,6 +1234,15 @@ def place(total, parts):
     return out
 
 
+def ring_out(x, sec):
+    """Its last `sec` seconds let die away, so a string or a bell still ringing where
+    its samples run out isn't cut dead with a click."""
+    k = min(len(x), int(SR * sec))
+    x = x.copy()
+    x[-k:] *= (1 + np.cos(np.linspace(0, np.pi, k))) / 2
+    return x
+
+
 def karplus(rng, f, dur, decay=0.996, bright=0.5):
     n = int(SR * dur)
     p = int(SR / f)
@@ -1346,9 +1355,9 @@ def gen_sfx(meta):
                                 (2.0, 0.5, 1.5), (2.52, 0.25, 1.0), (3.0, 0.2, 0.8), (4.2, 0.12, 0.5)):
             s += amp * np.sin(2 * np.pi * f0 * ratio * t + rng.uniform(0, 6)) * np.exp(-t / tau)
         s += lowpass(rng.uniform(-1, 1, len(t)), 2000) * np.exp(-t / 0.01) * 0.6
-        return s
+        return ring_out(s, 2.0)
     tolls = place(6.5, [(0, bell(196, 5)), (1.9, bell(196, 4.5))])
-    write("bell", room(tolls, rng, 0.8, 0.35)[:int(SR * 7)], meta, 0.7)
+    write("bell", ring_out(room(tolls, rng, 0.8, 0.35)[:int(SR * 7)], 0.6), meta, 0.7)
 
     # wind loop
     dur = 8.0
