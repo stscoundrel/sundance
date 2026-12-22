@@ -261,6 +261,7 @@ godot --headless --path . --fixed-fps 60 -s tests/test_snow.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_war.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_snowbound.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_music.gd
+godot --headless --path . --fixed-fps 60 -s tests/test_sounds.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_camps.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_trespass.gd
 godot --headless --path . --fixed-fps 60 -s tests/test_funeral.gd
