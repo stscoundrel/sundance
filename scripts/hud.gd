@@ -471,9 +471,9 @@ func _draw_weapon(p: Player) -> void:
 				for i in range(h, w.chambers.size(), 2):
 					mine.append(w.chambers[i])
 				var nxt := w.cur if w.cur % 2 == h else (w.cur + 1) % w.chambers.size()
-				_draw_cylinder(c + Vector2(26 if h == 0 else -8, 0), mine, nxt / 2, w.cocked and w.cur % 2 == h)
+				_draw_cylinder(c + Vector2(26 if h == 0 else -8, 1), mine, nxt / 2, w.cocked and w.cur % 2 == h)
 		"revolver":
-			_draw_cylinder(c, w.chambers, w.cur, w.cocked)
+			_draw_cylinder(c + Vector2(0, 1), w.chambers, w.cur, w.cocked)
 		"breech":
 			var n := w.barrels.size()
 			for i in n:
@@ -556,7 +556,7 @@ func _draw_cylinder(c: Vector2, chambers: Array[int], top: int, cocked: bool) ->
 			_:
 				draw_circle(pos, 3.5, Color(0.04, 0.04, 0.04))
 	var hammer := Color(0.8, 0.8, 0.82) if cocked else Color(0.35, 0.35, 0.38)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -21), c + Vector2(3, -21), c + Vector2(0, -17)]), hammer)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -18), c + Vector2(3, -18), c + Vector2(0, -14)]), hammer)   # (its nose in the rim, clear of the gun's name above)
 
 
 ## What the town asks of him, and how it stands, a line each under the count (stacked
