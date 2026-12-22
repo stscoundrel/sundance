@@ -35,7 +35,7 @@ var foe: Enemy = null    # the other gang's man he's shooting at, the truce brok
 var feud_look := 0.0
 var feud_cd := 0.0
 var silent_death := false   # knifed unawares: no one hears it (game._on_enemy_died)
-var killed_with := ""    # the gun (or "knife", "dynamite") that did for him: who did it? (game.weigh_death)
+var killed_with := ""    # the gun (or "knife", "dynamite") that did for him: who did it? (game.truce.weigh_death)
 static var feud_rng := RandomNumberGenerator.new()   # (the street war: its own dice)
 # Between the gangs the shooting is slow and wild: they keep their heads down and
 # blaze away from cover, so the war drags on and the street stays full of guns.
@@ -834,7 +834,7 @@ func _perceive(delta: float) -> void:
 	if sees_player:
 		game.report_sighting(p.global_position)
 		if gang != "":
-			game.gang_sees_him(gang)
+			game.truce.gang_sees_him(gang)
 	if st == St.COMBAT:
 		if sees_player:
 			last_known = p.global_position
@@ -936,10 +936,10 @@ func hear(pos: Vector2, radius: float, k: String, source: Node) -> void:
 					start_investigate(pos, true)
 		"enemy_shot":
 			if st != St.COMBAT and source is Enemy:
-				if game.war and (source.gang != gang or source.foe != null):
+				if game.truce.war and (source.gang != gang or source.foe != null):
 					if foe == null and revealed and reaction == "":
 						# the street war: close by, he goes to it; further off he stays where he
-						# is, wary (the gang's pushes do the moving: see game._war_tick)
+						# is, wary (the gang's pushes do the moving: see game.truce._war_tick)
 						if d < WAR_EAR:
 							start_investigate(pos, true)
 						else:
@@ -1177,7 +1177,7 @@ func _look_at_pools() -> void:
 
 
 func _found_corpse(e: Enemy) -> void:
-	game.weigh_death(self, e)   # (one of theirs? whose doing?)
+	game.truce.weigh_death(self, e)   # (one of theirs? whose doing?)
 	if game.turnout and tdata.get("follows_up", false):
 		if game.turnout.found(self, e):   # (the detective: he's off to the party with it)
 			return
@@ -1185,7 +1185,7 @@ func _found_corpse(e: Enemy) -> void:
 		game.turnout.body_found(e.global_position)   # (among the guests: the party turns out)
 	if st == St.COMBAT or on_the_rocket():
 		return
-	if game.war and is_instance_valid(e.killer) and e.killer is Enemy and e.killer.gang != gang:
+	if game.truce.war and is_instance_valid(e.killer) and e.killer is Enemy and e.killer.gang != gang:
 		wary = true   # the street war's: nothing to go and look at, out there in their sights
 		return
 	wary = true
@@ -1445,7 +1445,7 @@ func near_miss(from: Vector2) -> void:
 func witness_death(at: Vector2, killer: Vector2, dead: Enemy = null) -> void:
 	if not alive:
 		return
-	if dead and game.at_war(self, dead.killer) or (dead and is_instance_valid(dead.killer) and dead.killer is Enemy and dead.killer.gang == gang):
+	if dead and game.truce.at_war(self, dead.killer) or (dead and is_instance_valid(dead.killer) and dead.killer is Enemy and dead.killer.gang == gang):
 		# the street war: the other gang's doing (or his own side's, at one of them),
 		# nothing to do with the stranger; his man to shoot back at, if it's theirs
 		if dead.killer is Enemy and dead.killer.gang != gang and dead.killer.alive:
@@ -2734,7 +2734,7 @@ func _think_shelter() -> void:
 	var i: int = game.snowfall.squall_at(game.clock)
 	if i < 0 or i == shelter_rolled or game.snowfall.storm < 0.3:
 		return
-	if not can_be_lured() or game.war or suspicion > 0.3 or alarm_role != "" or smoke_t >= 0.0:
+	if not can_be_lured() or game.truce.war or suspicion > 0.3 or alarm_role != "" or smoke_t >= 0.0:
 		return
 	shelter_rolled = i
 	if shelter_rng.randf() >= shelter_chance():
@@ -3702,12 +3702,12 @@ func _rescue(delta: float) -> void:
 
 # ------------------------------------------------------------------ the street war
 
-## The truce broken (Silencio: see game.war): the nearest of the other gang he can
+## The truce broken (Silencio: see game.truce.war): the nearest of the other gang he can
 ## see is his to shoot, up to his range and in; further, he closes on him. Not while
 ## he's fighting the stranger (that comes first), and dug in at his gang's holdout
 ## only at those who come near it.
 func _feuding(delta: float) -> bool:
-	if not game.war or gang == "" or st == St.COMBAT:
+	if not game.truce.war or gang == "" or st == St.COMBAT:
 		foe = null
 		return false
 	feud_look -= delta

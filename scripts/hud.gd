@@ -595,12 +595,12 @@ func status_lines() -> Array:
 		else:
 			out.append(["LOADED  %d / %d     CARRIERS  %d" % [c.loaded, c.goal, c.carriers_alive()], Color(INK, 0.85)])
 	if game.level.has("gangs"):   # (Silencio: the truce, then the gold, on one line)
-		var truce := "THE TRUCE IS BROKEN" if game.war else "THE TRUCE HOLDS"
+		var truce := "THE TRUCE IS BROKEN" if game.truce.war else "THE TRUCE HOLDS"
 		var gold: Array = game.strongbox.status() if game.strongbox else []
 		if gold.is_empty():
-			out.append([truce, Color(1, 0.45, 0.35) if game.war else Color(INK, 0.8)])
+			out.append([truce, Color(1, 0.45, 0.35) if game.truce.war else Color(INK, 0.8)])
 		else:
-			out.append([truce + "     " + gold[0], Color(1, 0.8, 0.45, pulse) if gold[1] else (Color(1, 0.45, 0.35) if game.war else Color(INK, 0.8))])
+			out.append([truce + "     " + gold[0], Color(1, 0.8, 0.45, pulse) if gold[1] else (Color(1, 0.45, 0.35) if game.truce.war else Color(INK, 0.8))])
 	var d: Director = game.director
 	if d:
 		var t := d.next_in()

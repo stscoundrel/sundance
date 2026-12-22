@@ -680,7 +680,7 @@ saloon's porch across from one another: nobody's ground. The HUD counts each gan
 (the map's `"gangs"`), and the old timer, who'd fit either side, comes in winter
 colours with no Spanish (the map entry's own `"gang"`, `"tongue"`, `"palettes"`).
 
-Each gang has its own alarm (`game.gangs`, by a type's `"gang"`): gunfire, a man
+Each gang has its own alarm (`game.gang_alarm.gangs`, by a type's `"gang"`): gunfire, a man
 down, a lost scout or news build it for the gang it happens to (the nearest, or the
 dead man's), while the other only gets uneasy over it (`OTHER_END`, under what sends
 men out): on edge, watching its own ground, never coming to help. Each counts its
@@ -749,7 +749,7 @@ one's coming. It's what everyone sees by: `game.sight`, 0.85 of a man's sight in
 the steady snow and 0.55 in a squall's worst (every bandit's view range, so the
 cones shrink too).
 
-**The truce** (the map's `"turf"` and `"lines"`; `game.weigh_death`, `game.start_war`,
+**The truce** (the map's `"turf"` and `"lines"`; `Truce.weigh_death`, `Truce.start_war`,
 `Enemy._feuding`). The two gangs keep a truce till the thaw; break it and it's war.
 What breaks it: the outlaws missing their gold (it can only be the hunters), or a
 gang finding one of its own dead, or seeing him go down, with a reason to think the
@@ -1817,7 +1817,7 @@ carried, which you collect by walking over them.
   an edge). Into someone else's light he's dazzled like anyone, his own or not. So a
   carrier is a light the stranger sees coming from far off, and gives a wider berth;
   his cone's strong band is drawn the longer for it.
-  - *The lights*: the lanterns out front of the porches (`game.fragile`'s: shot, out
+  - *The lights*: the lanterns out front of the porches (`game.breakables.fragile`'s: shot, out
     for good), the campfires (by their fuel), and the lanterns the men on their rounds
     carry (every patrol's by default; a placement's `"lantern"` says otherwise). It's
     baked into his left arm (`tools/chars.py`'s "lantern" upper set, his gun put up
@@ -3484,6 +3484,8 @@ seconds. A body dragged away leaves it behind.
     chooses, Esc's menu, and what's kept of his choices between sittings.
   - `scripts/gang_alarm.gd` (`game.gang_alarm`): the gang's alarm and its stages, each
     gang's losses and holdout.
+  - `scripts/truce.gd` (`game.truce`): Silencio's truce between its two gangs, whose doing a
+    death was, and the street war.
   - `scripts/saloon.gd` (`game.saloon`): the gang's reserve in the den, what rouses it and
     the runner who goes for it.
   - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,
