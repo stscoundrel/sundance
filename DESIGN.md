@@ -2049,7 +2049,8 @@ carried, which you collect by walking over them.
     post. A scout cut down is a scout who never comes back: +10 more.
   - *Falling back* (a third of the gang down): the far men abandon their posts for
     the holdout furthest from the fight (cantina, bank, church or stable, from
-    `town.json`), "¡Al cantina, muchachos!", run there and dig in behind its cover,
+    `town.json`), "¡Al cantina, muchachos!" (Puente de Plata's company men, with no
+    Spanish: "To the bunkhouse, boys!"), run there and dig in behind its cover,
     facing the way he'll come. The stranger then has a held position to crack.
   News travels with people: a man who runs from the fight runs to his comrades if
   there are any not back towards the stranger, and when he reaches them ("He's

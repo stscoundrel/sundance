@@ -151,6 +151,7 @@ func _fallback() -> void:
 		e.die(Vector2.RIGHT, game.player)
 	queue.append([1.0, func():
 		print("holdout: %s" % game.holdout.get("name", "-"))
+		check(game.hud.banner_text.begins_with("¡Al cantina, muchachos!"), "San Miguel's gang not called back in its own words: '%s'" % game.hud.banner_text)
 		check(game.holdout.get("name", "") == "cantina", "they should fall back to the cantina, furthest from the fight (%s)" %
 			game.holdout.get("name", "-"))
 		check(game.stats.get("falls back", 0) >= 3, "too few fell back (%d)" % game.stats.get("falls back", 0))])

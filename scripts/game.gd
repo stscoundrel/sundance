@@ -4594,11 +4594,19 @@ func _pick_holdout(g: String, gs: Dictionary, holdouts: Array) -> void:
 		if best.is_empty() or at.distance_to(seen_pos) > best["at"].distance_to(seen_pos):
 			best = {"name": h["name"], "at": at, "taken": []}
 	gs["holdout"] = best
-	if g == "":
+	if g == "" and _english(g):
+		hud.banner("To the %s, boys!  They're falling back to the %s!" % [best["name"], best["name"]])
+	elif g == "":
 		hud.banner("¡Al %s, muchachos!  The gang falls back to the %s!" % [best["name"], best["name"]])
 	else:
 		hud.banner("The %s fall back to the %s!" % [g, best["name"]])
 	stats["holdout"] = best["name"]
+
+
+## Whether a gang calls out in English: most of its men have no Spanish (the silver company).
+func _english(g: String) -> bool:
+	var men := enemies.filter(func(e): return e.gang == g)
+	return men.filter(func(e): return e.tdata.get("tongue", "") == "english").size() * 2 > men.size()
 
 
 ## A place at the holdout for him: cover near it nobody's taken, else open ground.
