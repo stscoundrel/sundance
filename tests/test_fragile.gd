@@ -36,7 +36,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _of(kind: String) -> Array:
-	return game.fragile.filter(func(i): return i["kind"] == kind)
+	return game.breakables.fragile.filter(func(i): return i["kind"] == kind)
 
 
 ## A round from 60 px off straight through `at`, at standing height.
@@ -75,7 +75,7 @@ func _process(delta: float) -> bool:
 func _town() -> void:
 	step = "town"
 	var n := {}
-	for i in game.fragile:
+	for i in game.breakables.fragile:
 		n[i["kind"]] = n.get(i["kind"], 0) + 1
 	print("fragile about town: ", n)
 	for k in ["table", "chair", "olla", "lantern", "glass"]:
@@ -84,7 +84,7 @@ func _town() -> void:
 		check(game.meta["objects"][k]["collide"] == "none", "a %s blocks the way" % k)
 		for i in _of(k):
 			check(i["body"].collision_layer == Iso.LAYER_FRAGILE, "a %s stops more than rounds" % k)
-			check(not game.props.any(func(p): return p["sprite"] == i["sprite"]), "a %s counts as cover" % k)
+			check(not game.breakables.props.any(func(p): return p["sprite"] == i["sprite"]), "a %s counts as cover" % k)
 
 
 ## One of these with a clear line for a round from that side.
@@ -158,7 +158,7 @@ func _window() -> void:
 func _blast(pane: Dictionary) -> void:
 	step = "blast"
 	var at: Vector2 = pane["at"] + Vector2(0, 30)
-	var near: Array = game.fragile.filter(func(i): return i["state"] < i["last"] and i["at"].distance_to(at) < 50.0 \
+	var near: Array = game.breakables.fragile.filter(func(i): return i["state"] < i["last"] and i["at"].distance_to(at) < 50.0 \
 		and (i.get("shutter") == null or not i["shutter"].shut))
 	game.blast(at, game.enemies[0])
 	for i in near:

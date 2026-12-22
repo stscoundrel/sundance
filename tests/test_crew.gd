@@ -48,7 +48,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _of(kind: String) -> Array:
-	return game.fragile.filter(func(i): return i["kind"] == kind)
+	return game.breakables.fragile.filter(func(i): return i["kind"] == kind)
 
 
 func _process(delta: float) -> bool:
@@ -98,7 +98,7 @@ func _wreck(item: Dictionary, n: int) -> void:
 	if item.has("hp"):
 		if n >= 2:
 			item["hp"] = 0
-		game._prop_state(item, n)
+		game.breakables._prop_state(item, n)
 	else:
 		while item["state"] < n:
 			game.hit_fragile(item, game.job_at(item))
@@ -107,13 +107,13 @@ func _wreck(item: Dictionary, n: int) -> void:
 func _mend() -> void:
 	step = "mend"
 	var cp := carpenter.global_position
-	var crates: Array = game.props.filter(func(p): return p["kind"] == "crate")
-	crates.sort_custom(func(a, b): return game.prop_centre(a).distance_to(cp) < game.prop_centre(b).distance_to(cp))
+	var crates: Array = game.breakables.props.filter(func(p): return p["kind"] == "crate")
+	crates.sort_custom(func(a, b): return game.breakables.prop_centre(a).distance_to(cp) < game.breakables.prop_centre(b).distance_to(cp))
 	crate = crates[0]
-	var barrels: Array = game.props.filter(func(p): return p["kind"] == "barrel")
-	barrels.sort_custom(func(a, b): return game.prop_centre(a).distance_to(cp) < game.prop_centre(b).distance_to(cp))
-	var crate_d: float = game.prop_centre(crate).distance_to(cp)
-	barrel = barrels.filter(func(b): return game.prop_centre(b).distance_to(cp) > crate_d + 150.0)[0]   # (well past the crate, no further)
+	var barrels: Array = game.breakables.props.filter(func(p): return p["kind"] == "barrel")
+	barrels.sort_custom(func(a, b): return game.breakables.prop_centre(a).distance_to(cp) < game.breakables.prop_centre(b).distance_to(cp))
+	var crate_d: float = game.breakables.prop_centre(crate).distance_to(cp)
+	barrel = barrels.filter(func(b): return game.breakables.prop_centre(b).distance_to(cp) > crate_d + 150.0)[0]   # (well past the crate, no further)
 	var chairs: Array = _of("chair").filter(func(c): return c["at"].distance_to(keeper.home) > game.KEEPS)
 	chairs.sort_custom(func(a, b): return a["at"].distance_to(cp) < b["at"].distance_to(cp))
 	chair = chairs[0]
@@ -137,7 +137,7 @@ func _mend() -> void:
 			check(item["state"] == 0, "the %s wasn't mended" % item["kind"])
 		var mine: Array = order.filter(func(i): return i in [crate, barrel, chair])
 		check(not mine.is_empty() and mine[0] == barrel, "the mayor's barrel should come first")
-		check(crate["body"] != null and cells.all(func(c): return game.astar.is_point_solid(c)) and crate["hp"] == game.PROP_HP["crate"],
+		check(crate["body"] != null and cells.all(func(c): return game.astar.is_point_solid(c)) and crate["hp"] == game.breakables.PROP_HP["crate"],
 			"the mended crate isn't solid")
 		check(crate["covers"].any(func(p): return p in game.cover_points), "the mended crate isn't cover")
 		check(table in by_keeper and schair in by_keeper, "the keeper didn't see to his own table and chair")
@@ -171,21 +171,21 @@ func _hens() -> void:
 	var c: Dictionary = crates[0]
 	game.hit_fragile(c, c["at"])
 	queue.append([120.0, func():
-		var strays: Array = game.hens.filter(func(h): return h.position.distance_to(game.coop_for(h.position)["at"]) >= game.STRAY)
+		var strays: Array = game.breakables.hens.filter(func(h): return h.position.distance_to(game.coop_for(h.position)["at"]) >= game.STRAY)
 		print("hens: %d strays left; %s cooped, %s home" % [strays.size(), game.stats.get("hens cooped", 0),
 			game.stats.get("hens home", 0)])
 		check(strays.size() <= 1, "%d hens still astray" % strays.size())
 		check(game.stats.get("hens cooped", 0) + game.stats.get("hens home", 0) >= 2, "nobody shooed the hens home")
 		_scare(),
 		func(): return game.stats.get("hens cooped", 0) + game.stats.get("hens home", 0) >= 2 \
-			and game.hens.filter(func(h): return h.position.distance_to(game.coop_for(h.position)["at"]) >= game.STRAY).size() <= 1])
+			and game.breakables.hens.filter(func(h): return h.position.distance_to(game.coop_for(h.position)["at"]) >= game.STRAY).size() <= 1])
 
 
 func _scare() -> void:
 	step = "scare"
-	var crates: Array = game.props.filter(func(p): return p["kind"] == "crate" and p["state"] == 0)
-	crates.sort_custom(func(a, b): return game.prop_centre(a).distance_to(carpenter.home) \
-		< game.prop_centre(b).distance_to(carpenter.home))   # (he's on his way home by now)
+	var crates: Array = game.breakables.props.filter(func(p): return p["kind"] == "crate" and p["state"] == 0)
+	crates.sort_custom(func(a, b): return game.breakables.prop_centre(a).distance_to(carpenter.home) \
+		< game.breakables.prop_centre(b).distance_to(carpenter.home))   # (he's on his way home by now)
 	crate = crates[0]
 	_wreck(crate, 2)
 	queue.append([0.2, func(): _wait_fixing(0.0)])

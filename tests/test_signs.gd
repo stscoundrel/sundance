@@ -38,7 +38,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _of(kind: String) -> Array:
-	return game.fragile.filter(func(i): return i["kind"] == kind)
+	return game.breakables.fragile.filter(func(i): return i["kind"] == kind)
 
 
 ## A round from `from` (tiles) at `to` (screen), from the stranger or a bandit.
@@ -64,7 +64,7 @@ func _process(delta: float) -> bool:
 	if frame <= 3:
 		return false
 	t += delta
-	if sign and sign["sprite"].frame != game.SIGN_REST and sign["state"] == 0:
+	if sign and sign["sprite"].frame != game.breakables.SIGN_REST and sign["state"] == 0:
 		swung = true
 	if queue.is_empty():
 		print("stats: ", game.stats)
@@ -95,11 +95,11 @@ func _sign() -> void:
 			check(swung and sign["hits"] == 1, "one round didn't set it swinging (hits %d)" % sign["hits"])
 			check(sign["state"] == 0 and sign["body"] != null, "one round broke it")],
 		[6.0, func():
-			check(sign["sprite"].frame == game.SIGN_REST and not sign in game.swinging, "it never settled")
+			check(sign["sprite"].frame == game.breakables.SIGN_REST and not sign in game.breakables.swinging, "it never settled")
 			_fire(g + Vector2(0, 4), sign["at"])],
 		[0.4, func(): _fire(g + Vector2(0, 4), sign["at"])],
 		[0.6, func():
-			check(sign["state"] == 1 and sign["sprite"].frame == game.SIGN_REST + 4, "three rounds and it's still on both chains")
+			check(sign["state"] == 1 and sign["sprite"].frame == game.breakables.SIGN_REST + 4, "three rounds and it's still on both chains")
 			check(sign["body"] == null and game.stats.get("broken", 0) > n0, "it should be done with")   # (the rounds fly on: a pane behind may go too)
 			_washing()],
 	]
@@ -159,10 +159,10 @@ func _mended() -> void:
 	queue.append([120.0, func():
 		print("sign: state %d; washing: %d and %d; %s" % [sign["state"], cloth["state"], cloth2["state"],
 			game.stats.get("repaired", 0)])
-		check(sign["state"] == 0 and sign["sprite"].frame == game.SIGN_REST and sign["body"] != null,
+		check(sign["state"] == 0 and sign["sprite"].frame == game.breakables.SIGN_REST and sign["body"] != null,
 			"the carpenter didn't hang the sign straight")
 		check(cloth["state"] == 0 and cloth2["state"] == 0 and cloth["sprite"].frame in [0, 1, 2],
 			"the washing wasn't pegged out again")
 		check(cloth["body"] != null, "pegged out again, it can't be hit"),
-		func(): return sign["state"] == 0 and sign["sprite"].frame == game.SIGN_REST and sign["body"] != null \
+		func(): return sign["state"] == 0 and sign["sprite"].frame == game.breakables.SIGN_REST and sign["body"] != null \
 			and cloth["state"] == 0 and cloth2["state"] == 0 and cloth["body"] != null])

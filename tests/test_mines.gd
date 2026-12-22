@@ -113,13 +113,13 @@ func _process(delta: float) -> bool:
 					e.reaction_t = 99.0
 					_unload(e)   # (none of his rounds into the bags: only the mines, here)
 					near_men.append(e)
-			for prop in game.props:
+			for prop in game.breakables.props:
 				if prop.get("ours", false):
 					ours_hp.append([prop, prop["hp"]])
 				elif theirs.is_empty() and prop["state"] < 2:
 					for run in m.runs:
 						for c in run:
-							if game.prop_centre(prop).distance_to(c["at"]) < 40.0:
+							if game.breakables.prop_centre(prop).distance_to(c["at"]) < 40.0:
 								theirs = prop
 			check(ours_hp.size() >= 8, "only %d pieces of the breastwork marked ours" % ours_hp.size())
 			check(not theirs.is_empty(), "nothing of the army's cover near a charge")

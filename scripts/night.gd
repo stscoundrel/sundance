@@ -11,7 +11,7 @@ extends Node2D
 ## by. It steers the game, so it all runs on game time and
 ## where things are; the flicker of a flame is only a look.
 ##
-## The lights: the lanterns hung out front of the porches (game.fragile's, shot out
+## The lights: the lanterns hung out front of the porches (game.breakables.fragile's, shot out
 ## for good), the campfires, the lanterns the men on their rounds carry (a patrol's
 ## by default; a placement's "lantern" says otherwise), and the short ones: a muzzle
 ## flash, a blast, a match struck for a cigar or to light a lantern again. A carrier
@@ -173,7 +173,7 @@ func setup(g: Node, cfg: Dictionary) -> void:
 	_show.set_shader_parameter("lightmap", _map.get_texture())
 	material = _show
 	_map_buildings()
-	for item in game.fragile:
+	for item in game.breakables.fragile:
 		if item["kind"] == "lantern":
 			_add({"kind": "porch", "at": item["at"], "r": PORCH, "item": item})
 	for f in game.fires:

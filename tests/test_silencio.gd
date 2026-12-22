@@ -56,13 +56,13 @@ func _map() -> void:
 			check(path.contains("/snow/"), "%s isn't snowed on: %s" % [rec["type"], path])
 	check(snowy > 100, "only %d things under snow" % snowy)
 	var crate: Dictionary = {}
-	for p in game.props:
+	for p in game.breakables.props:
 		if p["kind"] == "crate":
 			crate = p
 			break
 	check(not crate.is_empty(), "no crate to shoot up")
 	if not crate.is_empty():
-		game._prop_state(crate, 1, true)
+		game.breakables._prop_state(crate, 1, true)
 		check((crate["sprite"] as Sprite2D).texture.resource_path.contains("/snow/crate_1"),
 			"a shot-up crate loses its snow: %s" % (crate["sprite"] as Sprite2D).texture.resource_path)
 	var ice: Array = game.level["ice"][0]
