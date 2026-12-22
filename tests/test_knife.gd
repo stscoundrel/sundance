@@ -95,7 +95,7 @@ func _next() -> void:
 				other.home_facing = east
 				other.patrol = PackedVector2Array()
 				other.process_mode = Node.PROCESS_MODE_INHERIT
-				alarm0 = game.alarm
+				alarm0 = game.gang_alarm.alarm
 		"ready":
 			victim = _take("cowboy")
 			_stand(victim, at, -east, true)
@@ -151,7 +151,7 @@ func _process(delta: float) -> bool:
 			check(p.hp == hp0, "a takedown cost him blood")
 			check(other.st == Enemy.St.GUARD and other.reaction == "" and other.pending == "",
 				"the bandit with his back to it heard it (%s, %s)" % [Enemy.St.keys()[other.st], other.reaction])
-			check(game.alarm <= alarm0, "the alarm went up %.1f for a quiet killing" % (game.alarm - alarm0))
+			check(game.gang_alarm.alarm <= alarm0, "the alarm went up %.1f for a quiet killing" % (game.gang_alarm.alarm - alarm0))
 		"seen":
 			check(not victim.alive, "the takedown failed")
 			check(other.st == Enemy.St.COMBAT or other.reaction != "" or other.pending != "",

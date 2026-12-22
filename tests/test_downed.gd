@@ -210,7 +210,7 @@ func _once() -> void:
 	a = _take("cowboy")
 	_put(a, _here(180))
 	var count := func() -> Array:
-		return [game.stats.get("his kills", 0), game.stats.get("kills while down", 0), game.fallen, game.deaths.size()]
+		return [game.stats.get("his kills", 0), game.stats.get("kills while down", 0), game.gang_alarm.fallen, game.deaths.size()]
 	var before: Array = count.call()
 	game.player.down = true   # (one from the dirt)
 	a.take_hit(5, Vector2.RIGHT, game.player)

@@ -77,14 +77,14 @@ func _plan() -> void:
 			check(chief.visibility_of(hunter.global_position, false) > 0.0, "the chief sees him")
 			check(not game.war, "a hunter standing about is no attack")
 			step = "seen"
-			game.gangs["outlaws"]["seen"] = true
+			game.gang_alarm.gangs["outlaws"]["seen"] = true
 			hunter.start_investigate(Iso.to_screen(Vector2(20.4, 31.0)), true)
 			return true],
 		[1.5, func():
 			check(hunter.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH, Enemy.St.RETURN, Enemy.St.GUARD], "he went to look (st %d)" % hunter.st)
 			check(not game.war, "they've seen the stranger: they know who he's after")
 			step = "attack"
-			game.gangs["outlaws"]["seen"] = false
+			game.gang_alarm.gangs["outlaws"]["seen"] = false
 			hunter.start_investigate(Iso.to_screen(Vector2(21.0, 30.0)), true)
 			return true],
 		[0.0, func():

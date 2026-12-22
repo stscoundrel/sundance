@@ -120,10 +120,10 @@ func _process(delta: float) -> bool:
 ## The rules, fed by hand: what each layer heads for, and how long it stays.
 func _layers(m: Music) -> void:
 	step = "unease"
-	var g: String = game.gangs.keys().filter(func(k): return k != "")[0]
-	game.gangs[g]["alarm"] = game.UNEASY + 1.0
+	var g: String = game.gang_alarm.gangs.keys().filter(func(k): return k != "")[0]
+	game.gang_alarm.gangs[g]["alarm"] = game.gang_alarm.UNEASY + 1.0
 	check(m.sense()[0] and not m.sense()[1], "a gang on edge isn't uneasy: %s" % [m.sense()])
-	game.gangs[g]["alarm"] = 0.0
+	game.gang_alarm.gangs[g]["alarm"] = 0.0
 	m.decide(0.25, true, false, "play")
 	check(m.want["unease"] == 1.0 and m.want["fight"] == 0.0, "unease isn't coming: %s" % m.want)
 	m.fade(2.0)

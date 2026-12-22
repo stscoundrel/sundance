@@ -389,7 +389,7 @@ var gasp_rolls := 0          # (he makes up his mind once, and once more when it
 var gasp_close_rolled := false   # (and once more if the stranger comes right up on him)
 var gasp_lost := 0.0
 var work_t := 0.0
-# The gang's alarm (see game._gang_alarm): how he's answering it, if he is.
+# The gang's alarm (see game.gang_alarm._gang_alarm): how he's answering it, if he is.
 const UNEASY_LINES := ["¿Qué pasa allá?", "That's a lot of shooting...", "Hear that?", "Something's wrong."]
 const SCOUT_LINES := ["Vamos a ver.", "Come on, let's go look.", "I'll go see."]
 const FALLBACK_LINES := ["¡Al refugio!", "Fall back!", "Dig in, boys!", "¡Atrás, todos!"]
@@ -1121,7 +1121,7 @@ func _tell_news() -> bool:
 			bearing_news = false
 			velocity = Vector2.ZERO
 			_say(_line("news", NEWS_LINES))
-			game.news(self, threat)
+			game.gang_alarm.news(self, threat)
 			_log("brings the news")
 			reaction_t = minf(reaction_t, 1.5)
 			return true
@@ -1583,7 +1583,7 @@ func start_reaction(r: String) -> void:
 		"flee":
 			reaction_t = randf_range(8.0, 12.0)
 			# away from him, to the others if he can: they'll want to know
-			var to: Vector2 = game.comrades_to_tell(self, threat)
+			var to: Vector2 = game.gang_alarm.comrades_to_tell(self, threat)
 			bearing_news = to != Vector2.INF
 			if bearing_news:
 				reaction_t = 25.0

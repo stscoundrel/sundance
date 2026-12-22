@@ -163,8 +163,8 @@ func _process(delta: float) -> void:
 func sense() -> Array:
 	var uneasy := false
 	var fighting: bool = game.clock - game.last_gunfire < SHOTS_HEARD   # (the first shot brings it at once)
-	for gs in game.gangs.values():
-		if gs["alarm"] >= game.UNEASY:
+	for gs in game.gang_alarm.gangs.values():
+		if gs["alarm"] >= game.gang_alarm.UNEASY:
 			uneasy = true
 	var box: Strongbox = game.strongbox
 	if box and (box.missed or box.holder == game.player):

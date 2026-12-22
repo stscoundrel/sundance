@@ -48,6 +48,7 @@ var effects := Effects.new(self)   # smoke, blood, splinters, brass, a blast's c
 var sprites := TownSprites.new(self)   # the bodies, guns and small things this town loads, up front
 var breakables := Breakables.new(self)   # cover that wears, glass, signs, washing, hens let out of their coops
 var tidying := Tidying.new(self)   # what's broken or bled on, and whose job it is to put it right
+var gang_alarm := GangAlarm.new(self)   # each gang's nerves, its losses, its holdout
 var saloon := Saloon.new(self)   # the gang's reserve in the den, and the runner who fetches them
 var front := Front.new(self)   # the picker, the briefing, his guns and kit, Esc's menu: all he sees that isn't the town
 var endings := Endings.new(self)   # won, lost or buried: the end screen's words, the record kept, the credits
@@ -103,13 +104,6 @@ var deaths: PackedFloat32Array = []   # game.clock at each of the gang's dead, f
 # reach so far and throw so wide of what they would (the stranger's don't: he's seen
 # it all before).
 var haze := Vector2.ONE
-# A gang with a coordinator (El General: "coordinator" in his type) fights to his
-# orders while he lives: the alarm sends men out and falls back on a holdout. Down
-# he goes, and it's over: no more orders, every man shaken, the faint-hearted run.
-# (Each gang's own: see `gangs`. This is the one gang's, or the unnamed one's.)
-var leaderless: bool:
-	get: return gangs[""]["leaderless"]
-	set(v): gangs[""]["leaderless"] = v
 var flags: Array[Dictionary] = []   # colours lying in the dirt: {at, rec}
 var said_line := false   # the level's line, said
 const FLAG_SEEN := 300.0    # px: men this near see the colours go down (or up again)
@@ -883,8 +877,8 @@ func _add_enemy(kind: String, pos: Vector2, patrol: PackedVector2Array, facing_d
 	var en := Enemy.new()
 	world.add_child(en)
 	en.setup(self, kind, pos, patrol, facing_deg, overrides)
-	if not gangs.has(en.gang):
-		gangs[en.gang] = _gang_state()
+	if not gang_alarm.gangs.has(en.gang):
+		gang_alarm.gangs[en.gang] = gang_alarm._gang_state()
 	en.died.connect(_on_enemy_died)
 	enemies.append(en)
 	return en
@@ -1412,62 +1406,7 @@ var _fade_frame := 0
 const PLANS_A_FRAME := 2   # hunts planned in one frame; the rest wait their turn (a frame or two)
 var plans_left := PLANS_A_FRAME
 var rescue_cd := 0.0
-# The gang's alarm: sustained gunfire, men going down and survivors' news build it
-# up, and the men far from the fight (who can't know where the stranger is) answer
-# by stages: uneasy at their posts; then each group sends a pair to look (and more
-# later); then, once a third of the gang is down, the rest fall back to a holdout
-# away from the fight and dig in.
-const UNEASY := 12.0
-const SEND := 35.0
-const SEND_EVERY := 30.0       # s before each group sends another pair
-const FORTIFY_LOSS := 0.33     # of the gang down: time to fall back
-const GROUP := 220.0           # px: men this close together are one post
-const FAR := 350.0             # px from the fight: out of it
-# Two gangs in one town (Silencio's hunters and outlaws: a type's "gang") keep
-# each their own alarm, their own losses, their own holdout and their own head.
-# Trouble at the other end of town puts a gang on edge, no more: it watches its
-# own ground (OTHER_END: uneasy, never sending men out or falling back), and a
-# leader's death breaks only his own. Everywhere else there's the one gang, "",
-# whose state these names below are.
-const OTHER_END := SEND - 5.0
-var gangs := {"": _gang_state()}
 var alarm_cd := 0.0
-var alarm: float:
-	get: return gangs[""]["alarm"]
-	set(v): gangs[""]["alarm"] = v
-var alarm_stage: int:
-	get: return gangs[""]["stage"]
-	set(v): gangs[""]["stage"] = v
-var send_cd: float:
-	get: return gangs[""]["send_cd"]
-	set(v): gangs[""]["send_cd"] = v
-var fallen: int:               # dead or downed
-	get: return gangs[""]["fallen"]
-	set(v): gangs[""]["fallen"] = v
-var holdout: Dictionary:
-	get: return gangs[""]["holdout"]
-	set(v): gangs[""]["holdout"] = v
-
-
-static func _gang_state() -> Dictionary:
-	return {"alarm": 0.0, "stage": 0, "send_cd": 0.0, "fallen": 0, "holdout": {}, "leaderless": false,
-		"seen": false, "his_guns": {}, "dug_in": false, "push_cd": 0.0}
-
-
-## The gang a man's in ("" if the level has the one).
-static func gang_of(a: Node) -> String:
-	return a.gang if a is Enemy else ""
-
-
-## The gang whose men are nearest this spot: whose trouble it is.
-func gang_near(at: Vector2) -> String:
-	var best := ""
-	var best_d := INF
-	for e in enemies:
-		if e.alive and e.global_position.distance_to(at) < best_d:
-			best_d = e.global_position.distance_to(at)
-			best = e.gang
-	return best
 
 
 # ------------------------------------------------------------------ the truce
@@ -1505,8 +1444,8 @@ func war_line(g: String, dice: RandomNumberGenerator = null) -> Vector2:
 	if dice:
 		i = dice.randi_range(0, lines.size() - 1)
 	else:
-		i = gangs[g].get("push_i", 0) % lines.size()
-		gangs[g]["push_i"] = i + 1
+		i = gang_alarm.gangs[g].get("push_i", 0) % lines.size()
+		gang_alarm.gangs[g]["push_i"] = i + 1
 	return Iso.to_screen(Vector2(lines[i][0], lines[i][1]))
 
 
@@ -1547,7 +1486,7 @@ func on_turf(at: Vector2, g: String) -> bool:
 ## A man of this gang has the stranger in sight: they know there's someone else in
 ## town now, and what he's carrying.
 func gang_sees_him(g: String) -> void:
-	var gs: Dictionary = gangs[g]
+	var gs: Dictionary = gang_alarm.gangs[g]
 	gs["seen"] = true
 	if player and player.weapon:
 		gs["his_guns"][player.weapon.kind] = true
@@ -1559,7 +1498,7 @@ func weigh_death(finder: Enemy, dead: Enemy) -> void:
 		return
 	var g := dead.gang
 	var them := other_gang(g)
-	var gs: Dictionary = gangs[g]
+	var gs: Dictionary = gang_alarm.gangs[g]
 	var why := ""
 	if on_turf(dead.global_position, them):
 		why = "the %s find their man dead on the %s' ground!  They blame the %s!" % [g, them, them]
@@ -1581,7 +1520,7 @@ func _trespass_tick() -> void:
 		if not h.alive or h.gang == "" or not (h.st in [Enemy.St.COMBAT, Enemy.St.SEARCH, Enemy.St.INVESTIGATE] or h.reaction != ""):
 			continue
 		var them := other_gang(h.gang)
-		if them == "" or gangs[them]["seen"] or not on_turf(h.global_position, them):
+		if them == "" or gang_alarm.gangs[them]["seen"] or not on_turf(h.global_position, them):
 			continue
 		for o in enemies:
 			if o.alive and o.gang == them and o.visibility_of(h.global_position, false) > 0.0:
@@ -1600,18 +1539,18 @@ func start_war(why: String) -> void:
 	hud.banner(why)
 	hud.toast("The truce is broken: the street war is on!")
 	sfx("sting", null, -6.0, 0.0, Enemy.feud_rng)
-	for g in gangs:
-		gangs[g]["push_cd"] = 2.0
+	for g in gang_alarm.gangs:
+		gang_alarm.gangs[g]["push_cd"] = 2.0
 	var named: Array = level.get("gangs", [])
 	for i in named.size():
-		gangs[named[i]]["push_i"] = 1 + i   # (round a flank first, each gang its own: then main street)
+		gang_alarm.gangs[named[i]]["push_i"] = 1 + i   # (round a flank first, each gang its own: then main street)
 
 
 ## The war, every half second: a gang that's lost too many digs in; one that hasn't
 ## sends a few men up towards the middle of town.
 func _war_tick(delta: float) -> void:
 	for g in level.get("gangs", []):
-		var gs: Dictionary = gangs[g]
+		var gs: Dictionary = gang_alarm.gangs[g]
 		var men: Array = enemies.filter(func(e): return e.gang == g)
 		var up: Array = men.filter(func(e): return e.alive and not e.downed and e.st != Enemy.St.COMBAT)
 		if not gs["dug_in"] and gs["fallen"] >= maxi(3, ceili(men.size() * DIG_IN)):
@@ -1624,7 +1563,7 @@ func _war_tick(delta: float) -> void:
 				hud.banner("The %s fall back to the %s and dig in!" % [g, gs["holdout"]["name"]])
 				for e in up:
 					if e.alarm_role != "fortified":
-						e.fortify(_holdout_spot(e, gs["holdout"]), Iso.to_screen(Vector2(level["center"]["x"], level["center"]["y"])))
+						e.fortify(gang_alarm._holdout_spot(e, gs["holdout"]), Iso.to_screen(Vector2(level["center"]["x"], level["center"]["y"])))
 			continue
 		if gs["dug_in"]:
 			continue
@@ -1640,9 +1579,8 @@ func _war_tick(delta: float) -> void:
 			e.start_investigate(free_point_near(line, 50.0, Enemy.feud_rng), true)
 
 
-## Living men of this gang.
 func alive_in(g: String) -> int:
-	return enemies.filter(func(e): return e.alive and e.gang == g).size()
+	return gang_alarm.alive_in(g)
 
 # (for tools/profile: how hard the queries are worked)
 
@@ -2000,7 +1938,7 @@ func _physics_process(delta: float) -> void:
 	alarm_cd -= delta
 	if alarm_cd <= 0.0:
 		alarm_cd = 0.5
-		_gang_alarm(0.5)
+		gang_alarm._gang_alarm(0.5)
 		if war:
 			_war_tick(0.5)
 		elif level.has("turf"):
@@ -2196,7 +2134,7 @@ func in_hand(a: Actor) -> bool:
 
 ## Their general down: the gang's lost its head.
 func lose_the_head(who: Enemy) -> void:
-	var gs: Dictionary = gangs[who.gang]
+	var gs: Dictionary = gang_alarm.gangs[who.gang]
 	if gs["leaderless"]:
 		return
 	gs["leaderless"] = true
@@ -2429,7 +2367,7 @@ func make_noise(pos: Vector2, radius: float, kind: String, source: Node) -> void
 		covered = true   # (the fireworks' bangs: a man close by who saw him fire knows better, and fights: see Fireworks)
 		stats["shots under fireworks"] = stats.get("shots under fireworks", 0) + 1
 	if not covered:
-		raise_alarm({"shot": 1.0, "enemy_shot": 0.3, "blast": 6.0}.get(kind, 0.0), pos)
+		gang_alarm.raise_alarm({"shot": 1.0, "enemy_shot": 0.3, "blast": 6.0}.get(kind, 0.0), pos)
 	if kind == "shot":
 		player_fired = true
 		if not covered:
@@ -2502,8 +2440,8 @@ func recent_deaths(secs: float) -> int:
 
 
 func _on_enemy_died(e: Actor) -> void:
-	var side := gang_of(e)
-	gangs[side]["fallen"] += 1
+	var side := gang_alarm.gang_of(e)
+	gang_alarm.gangs[side]["fallen"] += 1
 	deaths.append(clock)
 	e.set_meta("fell", deaths[-1])
 	if battle():
@@ -2528,7 +2466,7 @@ func _on_enemy_died(e: Actor) -> void:
 					if o.alive and o.global_position.distance_to(e.global_position) < 200.0:
 						o.shaken = minf(1.0, o.shaken + 0.4)
 	if not silent or not witnesses.is_empty():
-		raise_alarm(5.0, e.global_position, side)
+		gang_alarm.raise_alarm(5.0, e.global_position, side)
 	if e is Enemy and e.tdata.get("coordinator", false):
 		lose_the_head(e)
 	elif e is Enemy and e.tdata.get("commander", false):
@@ -2538,7 +2476,7 @@ func _on_enemy_died(e: Actor) -> void:
 	if e is Enemy and e.killer == player and player.gun:
 		_gun_fright(e.global_position)
 	if e.has_meta("scout") and e.alarm_role == "scout":
-		raise_alarm(10.0, e.global_position, side)   # sent to look, and never came back
+		gang_alarm.raise_alarm(10.0, e.global_position, side)   # sent to look, and never came back
 		stats["scouts lost"] = stats.get("scouts lost", 0) + 1
 	if e.killer == player and not spot_at(player.global_position).is_empty():
 		spot_at(player.global_position)["kills"] += 1
@@ -2576,7 +2514,7 @@ func _on_enemy_died(e: Actor) -> void:
 ## Down but not dead, and on his feet again: he's not one of the fallen after all, nor
 ## one the stranger's put down, till he falls for good.
 func not_dead_yet(e: Enemy) -> void:
-	var gs: Dictionary = gangs[gang_of(e)]
+	var gs: Dictionary = gang_alarm.gangs[gang_alarm.gang_of(e)]
 	gs["fallen"] = maxi(0, gs["fallen"] - 1)   # (none, if a camp's men coming in started the count again)
 	var i := deaths.find(e.get_meta("fell", -1.0))
 	if i >= 0:
@@ -3088,154 +3026,7 @@ func drip(a: Actor, at: Vector2) -> void:
 		trails.pop_front()
 
 
-# ------------------------------------------------------------------ the gang's alarm
-
-## `at`: where it happened, and `own`: whose trouble it is (else the gang nearest
-## it); the other gang only gets uneasy over it.
-func raise_alarm(amount: float, at := Vector2.INF, own := "?") -> void:
-	if amount <= 0.0 or Engine.has_meta("no_alarm"):
-		return
-	if gangs.size() == 1:
-		alarm += amount
-		return
-	var theirs := own if own != "?" else (gang_near(at) if at != Vector2.INF else "?")
-	for g in gangs:
-		var gs: Dictionary = gangs[g]
-		if theirs == "?" or g == theirs:
-			gs["alarm"] += amount
-		elif gs["alarm"] < OTHER_END:
-			gs["alarm"] = minf(gs["alarm"] + amount, OTHER_END)
-
-
-## Men of this gang out of the fight, at their posts (or on their rounds) well away from it.
-func _far_from_fight(g := "") -> Array:
-	var out := []
-	for e in enemies:
-		if e.alive and e.gang == g and e.revealed and not e.in_posse and e.st in [Enemy.St.GUARD, Enemy.St.PATROL, Enemy.St.RETURN, Enemy.St.ERRAND] \
-				and e.global_position.distance_to(seen_pos) > FAR:
-			out.append(e)
-	return out
-
-
-func _gang_alarm(delta: float) -> void:
-	for g in gangs:
-		_one_gang_alarm(g, gangs[g], delta)
-
-
-func _one_gang_alarm(g: String, gs: Dictionary, delta: float) -> void:
-	if gs["leaderless"]:
-		return   # nobody giving the orders now: every man for himself
-	if quiet_for() > 30.0:
-		gs["alarm"] = maxf(0.0, gs["alarm"] - 0.2 * delta)   # a long quiet: the nerves settle (a little)
-	if gs["alarm"] < UNEASY or seen_pos == Vector2.ZERO:
-		return
-	var far := _far_from_fight(g)
-	gs["stage"] = maxi(gs["stage"], 1)
-	for e in far:
-		e.get_uneasy(seen_pos)
-	# losing badly: the rest fall back to a holdout away from the fight
-	var holdouts: Array = level.get("holdouts", []).filter(func(h): return h.get("gang", g) == g)
-	var men := enemies.filter(func(e): return e.gang == g).size()
-	if gs["fallen"] >= maxi(3, ceili(men * FORTIFY_LOSS)) and not holdouts.is_empty():
-		if gs["holdout"].is_empty():
-			_pick_holdout(g, gs, holdouts)
-		for e in far:
-			if e.alarm_role != "fortified":   # (scouts back at their posts too)
-				e.fortify(_holdout_spot(e, gs["holdout"]), seen_pos)
-		gs["stage"] = 3
-		return
-	# a long fight: each post sends a pair to see what's going on
-	gs["send_cd"] -= delta
-	if gs["alarm"] >= SEND and gs["send_cd"] <= 0.0:
-		gs["send_cd"] = SEND_EVERY
-		gs["stage"] = 2
-		for group in _posts(far.filter(func(e): return e.alarm_role != "turnout")):   # (a search party's sent already)
-			if group.size() < 2:
-				continue   # a man alone holds his post
-			group.sort_custom(func(a, b): return a.global_position.distance_to(seen_pos) < b.global_position.distance_to(seen_pos))
-			for e in group.slice(0, 2):
-				e.scout(seen_pos + Vector2(randf_range(-50, 50), randf_range(-25, 25)))
-
-
-## The men grouped by post: each with whoever's within GROUP of him.
-func _posts(men: Array) -> Array:
-	var left := men.duplicate()
-	var out := []
-	while not left.is_empty():
-		var g := [left.pop_back()]
-		var i := 0
-		while i < g.size():
-			for o in left.duplicate():
-				if o.global_position.distance_to(g[i].global_position) < GROUP:
-					g.append(o)
-					left.erase(o)
-			i += 1
-		out.append(g)
-	return out
-
-
-func _pick_holdout(g: String, gs: Dictionary, holdouts: Array) -> void:
-	var best: Dictionary = {}
-	for h in holdouts:
-		var at := Iso.to_screen(Vector2(h["x"], h["y"]))
-		if best.is_empty() or at.distance_to(seen_pos) > best["at"].distance_to(seen_pos):
-			best = {"name": h["name"], "at": at, "taken": []}
-	gs["holdout"] = best
-	if g == "" and _english(g):
-		hud.banner("To the %s, boys!  They're falling back to the %s!" % [best["name"], best["name"]])
-	elif g == "":
-		hud.banner("¡Al %s, muchachos!  The gang falls back to the %s!" % [best["name"], best["name"]])
-	else:
-		hud.banner("The %s fall back to the %s!" % [g, best["name"]])
-	stats["holdout"] = best["name"]
-
-
-## Whether a gang calls out in English: most of its men have no Spanish (the silver company).
-func _english(g: String) -> bool:
-	var men := enemies.filter(func(e): return e.gang == g)
-	return men.filter(func(e): return e.tdata.get("tongue", "") == "english").size() * 2 > men.size()
-
-
-## A place at the holdout for him: cover near it nobody's taken, else open ground.
-func _holdout_spot(e: Enemy, ho: Dictionary) -> Vector2:
-	var at: Vector2 = ho["at"]
-	var best := Vector2.INF
-	for c in cover_points:
-		if c.distance_to(at) < 150.0 and not c in ho["taken"] \
-				and (best == Vector2.INF or c.distance_to(at) < best.distance_to(at)):
-			best = c
-	if best == Vector2.INF:
-		best = free_point_near(at, 60.0)
-	ho["taken"].append(best)
-	return best
-
-
-## A man running from the fight: the nearest of his comrades not in it (and not
-## back towards the stranger) to run to with the news; or INF.
-func comrades_to_tell(e: Enemy, threat: Vector2) -> Vector2:
-	var away := (e.global_position - threat).normalized()
-	var best := Vector2.INF
-	var best_d := 700.0
-	for o in enemies:
-		if o == e or not o.alive or not o.revealed or o.st == Enemy.St.COMBAT or o.gang != e.gang:
-			continue   # (the news is for his own: the other gang can find out for itself)
-		var to: Vector2 = o.global_position - e.global_position
-		var d := to.length()
-		if d < best_d and d > 60.0 and to.normalized().dot(away) > -0.2:
-			best_d = d
-			best = o.global_position
-	return best
-
-
-## He's made it to them: they all know now.
-func news(from: Enemy, threat: Vector2) -> void:
-	raise_alarm(8.0, from.global_position, from.gang)
-	for o in enemies:
-		if o != from and o.alive and o.revealed and o.st != Enemy.St.COMBAT and o.gang == from.gang \
-				and o.global_position.distance_to(from.global_position) < 160.0:
-			o.get_uneasy(threat)
-	stats["news brought"] = stats.get("news brought", 0) + 1
-
+# ------------------------------------------------------------------ their own in the dirt
 
 ## A downed man's own gun, back in his hand (if it's still lying by him).
 func take_back_gun(e: Enemy) -> void:

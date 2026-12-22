@@ -149,7 +149,7 @@ func _process(delta: float) -> bool:
 			cap.die(Vector2.RIGHT, game.player)
 			for m in men:
 				check(m.shaken >= 1.0, "a man on the field unshaken by his capitán's death")
-			check(not game.leaderless, "the companies still to come are leaderless too")
+			check(not game.gang_alarm.leaderless, "the companies still to come are leaderless too")
 			print("federales test: %s" % ("OK" if failures == 0 else "%d FAILURES" % failures))
 			quit(failures)
 			return true
