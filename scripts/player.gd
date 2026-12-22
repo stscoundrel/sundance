@@ -778,6 +778,18 @@ func _knife_done(cd: float) -> void:
 	velocity = Vector2.ZERO
 
 
+## The wheel, a notch: the next of his guns, where a number key would give it him. Not
+## from the dirt, off the machine gun, in the coffin or mid-lunge; and with his arms
+## full (a body, the box) a stray notch does nothing, where a key pressed for a gun
+## lets them fall. Bandaging, it's broken off for the gun, as with the keys.
+func wheel(step: int) -> void:
+	if owned.size() < 2 or down or gun or in_coffin or rising_t >= 0.0 or knife_t >= 0.0 \
+			or stick or box or lift_t >= 0.0 or dragging:
+		return
+	stop_bandage()
+	cycle_weapon(step)
+
+
 func cycle_weapon(step: int) -> void:
 	switch_to(owned[posmod(owned.find(current) + step, owned.size())])
 

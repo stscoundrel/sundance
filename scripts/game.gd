@@ -1041,9 +1041,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			ride_to(level_entry["id"], "levels")   # the last of them: choose where to ride
 	elif event is InputEventMouseButton and event.pressed and player and state == "play":
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			player.cycle_weapon(1)
+			player.wheel(1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			player.cycle_weapon(-1)
+			player.wheel(-1)
 
 
 func begin() -> void:
