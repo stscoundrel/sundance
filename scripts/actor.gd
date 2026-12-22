@@ -133,7 +133,7 @@ func _sync_ghost() -> void:
 	ghost.visible = occluded and alive and dark_seen > 1.0   # (a shape in the dark has no outline through a wall)
 	if not ghost.visible:
 		return
-	ghost.modulate.a = minf(dark_seen - 1.0, 1.0)
+	(ghost.get_child(0) as Sprite2D).material.set_shader_parameter("fade", minf(dark_seen - 1.0, 1.0))   # (the one paint on both halves of him)
 	ghost.position = global_position
 	var src := [legs_spr, upper_spr]
 	for i in 2:

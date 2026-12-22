@@ -9,7 +9,7 @@ extends SceneTree
 ##   (the man drawn: off the screen nobody's eased, so the bands are made small to
 ##   keep him on it)
 ##   drawn    - eased into the band he's in: as a shape (half there halfway out), no cone and no outline through
-##              a wall; gone, nothing; seen, all of him; his cigar's ember over the dark.
+##              a wall (it comes up as he's made out); gone, nothing; seen, all of him; his cigar's ember over the dark.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_night_sight.gd
 
 var game: Node
@@ -159,6 +159,11 @@ func _process(delta: float) -> bool:
 				man.occluded = true
 				man._sync_ghost()
 				check(not man.ghost.visible, "a shape's outline through a wall")
+				man.dark_seen = 1.4   # (on his way into sight: the outline comes up with him)
+				man._sync_ghost()
+				var outline := (man.ghost.get_child(0) as Sprite2D).material as ShaderMaterial
+				check(man.ghost.visible and is_equal_approx(float(outline.get_shader_parameter("fade")), 0.4), "his outline not as faint as he is")
+				man.dark_seen = 0.5
 				man.occluded = false
 				man._sync_ghost()
 			mark = t
