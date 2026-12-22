@@ -2674,8 +2674,9 @@ func _nature_errand(delta: float) -> void:
 		_go_back()
 
 
-## A mate of his post off on a call of nature: back, and that's that; gone too long
-## (or he's heard him go quiet for good), and he goes to see where he's got to.
+## A mate of his post off on a call of nature: back, and that's that; gone too long,
+## and he goes to see where he's got to: to the wall the man went off to, which is all
+## he knows, wherever he (or his body) may be by then.
 func _count_the_minutes() -> void:
 	var m := waiting_on
 	if not is_instance_valid(m) or (m.alive and not (m.st == St.ERRAND and m.errand == "nature")):
@@ -2685,7 +2686,7 @@ func _count_the_minutes() -> void:
 		return   # (and the walk there and back: further at a party, slower for a drunk)
 	waiting_on = null
 	_say(_line("missed", MISSED_LINES, habit_rng))
-	start_investigate(m.errand_at if m.alive else m.global_position, false)
+	start_investigate(m.errand_at, false)
 	_log("missed mate")
 
 

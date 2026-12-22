@@ -2346,7 +2346,8 @@ carried, which you collect by walking over them.
   then back. His post stands empty meanwhile and he's a knife's chance at the wall. A
   mate of his post keeps count: gone over 40 s and the walk there and back (the knife
   found him), and the mate
-  goes to see ("¿Pepe?"), and finds what there is to find. Anything that calls him off
+  goes to see ("¿Pepe?"), to the wall the man went off to (not wherever his body's been
+  hauled), and finds what there is to find. Anything that calls him off
   ends it. Their own dice (`Enemy.habit_rng`).
 - **A party's habits** (the map's `"party"`: a spot and a reach, Puente de Plata's
   yard and forecourt; `tests/test_party.gd`). Knobs, not one town's code, so another

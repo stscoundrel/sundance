@@ -23,6 +23,7 @@ var used: Array[Enemy] = []
 var cut := 1.0
 var lit := false
 var at_wall := false
+var wall := Vector2.ZERO   # where the missed man had gone
 var posed := false
 
 
@@ -159,10 +160,15 @@ func _process(delta: float) -> bool:
 				man.silent_death = true
 				man.die(Vector2.RIGHT, game.player, "death_slump")   # (the knife's quiet takedown)
 				man.killed_with = "knife"
+				wall = man.errand_at
+				man.global_position = game.free_point_near(man.home + (man.home - wall) * 1.5, 60.0)   # (hauled off, and hidden)
+				game.blood_pools.clear()   # (and nothing at the wall to draw his mate there but the wall)
 				man.errand_since -= Enemy.NATURE_MISSED - 3.0   # (he's been gone a while already)
 			elif not man.alive:
 				if mate.st == Enemy.St.INVESTIGATE:
-					check(mate.global_position.distance_to(mate.home) > 4.0 or mate.path.size() > 0, "he isn't going to look")
+					check(game.stats.get("missed mate", 0) == 1, "off to look, but not for his mate")
+					check(mate.path.size() > 0 and mate.path[-1].distance_to(wall) < 24.0,
+						"he isn't going to the wall the man went off to (%s, the wall %s, the body %s)" % [mate.path, wall, man.global_position])
 					_next()
 				elif t > 30.0:
 					check(false, "his mate never went to look (st %d)" % mate.st)
