@@ -1160,8 +1160,10 @@ func _follow_blood(lead: Dictionary) -> void:
 ## Not the alarm a body is, but he goes and looks.
 func _look_at_pools() -> void:
 	for pl in game.blood_pools:
+		if not is_instance_valid(pl["body"]):   # (got up again, and since run off the map: asked before he's anyone's Enemy)
+			continue
 		var b: Enemy = pl["body"]
-		if self in pl["known"] or b == self or not is_instance_valid(b) or b.has_meta("buried") \
+		if self in pl["known"] or b == self or b.has_meta("buried") \
 				or b.global_position.distance_to(pl["at"]) < 40.0:
 			continue
 		if game.blood_seen(pl["at"]) and visibility_of(pl["at"], true, false) > 0.0:

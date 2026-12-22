@@ -6,7 +6,8 @@ extends SceneTree
 ##             the bandits can read as the stranger's trail; his pool stays put.
 ##   drop    - letting go of E drops him; so does going for a gun (and no shot goes
 ##             off); the undertaker won't claim a body the stranger has hold of.
-##   pool    - a guard who sees the pool with nobody in it goes to look.
+##   pool    - a guard who sees the pool with nobody in it goes to look; one whose man
+##             got up and ran off the map is nobody's to look for, only the sweepers'.
 ##   scream  - townsfolk who see him at it mostly cry murder, the rest slip away
 ##             (and once one cries out, the others run); a bandit in earshot of the
 ##             cry goes to see.
@@ -175,7 +176,15 @@ func _pool() -> void:
 	g.patrol = PackedVector2Array()
 	g.st = Enemy.St.GUARD
 	g.process_mode = Node.PROCESS_MODE_INHERIT
+	var ran := _take("cowboy")   # (his pool's looked at first)
+	var mark := Sprite2D.new()
+	mark.position = Iso.to_screen(Vector2(-60, -60))
+	game.decals.add_child(mark)
+	var pool := {"at": mark.position, "body": ran, "known": [], "sprite": mark}
+	game.blood_pools.push_front(pool)
+	game.gone_off(ran)
 	queue.append([1.5, func():
+		check(not is_instance_valid(pool["body"]) and not game._pool_waits(mark), "the sweepers wait on a man who's run off")
 		check(game.stats.get("finds a pool", 0) == 1, "the guard never noticed the empty pool")
 		check(g.st in [Enemy.St.INVESTIGATE, Enemy.St.SEARCH], "he didn't go to look (%s)" % Enemy.St.keys()[g.st])
 		g.process_mode = Node.PROCESS_MODE_DISABLED
