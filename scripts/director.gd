@@ -288,7 +288,7 @@ func _wake() -> void:
 		var hurry := {} if game.enemy_type(sl["kind"]).get("boss", false) else {"pistols_only": true}
 		var en: Enemy = game._add_enemy(sl["kind"], at, PackedVector2Array(), 90.0, hurry)
 		game.stats["out of doors"] = game.stats.get("out of doors", 0) + 1
-		if game.leaderless:
+		if game.gang_alarm.leaderless:
 			en.lose_heart()
 		if quiet:   # nobody about, and no answer: they go and look
 			en.wary = true
@@ -308,7 +308,7 @@ func _camps() -> void:
 		match c["state"]:
 			"":
 				var left: int = game.alive_in(g)
-				var low: bool = game.gangs[g]["fallen"] >= c["losses"] if c["losses"] > 0 else left <= RUNNER_AT
+				var low: bool = game.gang_alarm.gangs[g]["fallen"] >= c["losses"] if c["losses"] > 0 else left <= RUNNER_AT
 				if left > 0 and (low or sure and _last_out(g)):
 					_send_runner(g, c)
 				elif left == 0 and sure:   # (all of them down before a man could run: the shooting's heard anyway)
@@ -390,7 +390,7 @@ func _send_camp(g: String, c: Dictionary) -> void:
 	for i in c["count"]:
 		queue.append([entry, pool[rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else "bandido", [], EVERY])
 	spawn_t = 0.0
-	var gs: Dictionary = game.gangs[g]
+	var gs: Dictionary = game.gang_alarm.gangs[g]
 	gs["dug_in"] = false   # (new blood: they push again, and dig in again only after losing a third of the lot)
 	gs["fallen"] = 0
 	game.hud.banner("%d %s come in from %s!" % [c["count"], g, c["name"]])
@@ -463,7 +463,7 @@ func _walk_in(q: Array) -> void:
 	var en: Enemy = game._add_enemy(q[1], at, PackedVector2Array(), rad_to_deg((entry["into"] - entry["at"]).angle()), over)
 	arrived += 1
 	game.stats["arrivals"] = game.stats.get("arrivals", 0) + 1
-	if game.leaderless:   # word on the road: their general's dead
+	if game.gang_alarm.leaderless:   # word on the road: their general's dead
 		en.shaken = 0.7
 		en.nerve *= 0.7
 		game.stats["arrive headless"] = game.stats.get("arrive headless", 0) + 1

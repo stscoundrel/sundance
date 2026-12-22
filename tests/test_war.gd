@@ -112,16 +112,16 @@ func _plan() -> void:
 			check(at_him.is_empty(), "%d went for the stranger over the war's dead: %s" % [at_him.size(), at_him.map(func(e): return e.kind)])],
 		[0.1, func():
 			step = "dig in"
-			game.gangs["outlaws"]["fallen"] += 10],
+			game.gang_alarm.gangs["outlaws"]["fallen"] += 10],
 		[1.0, func():
-			check(game.gangs["outlaws"]["dug_in"], "the outlaws didn't dig in")
+			check(game.gang_alarm.gangs["outlaws"]["dug_in"], "the outlaws didn't dig in")
 			var back: Array = game.enemies.filter(func(e): return e.gang == "outlaws" and e.alarm_role == "fortified")
 			check(back.size() >= 3, "%d outlaws fell back" % back.size())
-			check(not game.gangs["hunters"]["dug_in"], "the hunters dug in too")],
+			check(not game.gang_alarm.gangs["hunters"]["dug_in"], "the hunters dug in too")],
 		[0.1, func():
 			step = "blame"
 			var guard: Enemy = game.enemies.filter(func(e): return e.gang == "hunters" and e.alive)[0]
-			var hs: Dictionary = game.gangs["hunters"]
+			var hs: Dictionary = game.gang_alarm.gangs["hunters"]
 			var cases := [
 				# [where, killed with, seen him, his guns, war?, words]
 				[Vector2(10, 33), "knife", true, {}, true, "outlaws' ground"],

@@ -113,10 +113,10 @@ func _dazzle() -> void:
 
 func _leader() -> void:
 	step = "leader"
-	check(not game.leaderless, "leaderless before he's down")
+	check(not game.gang_alarm.leaderless, "leaderless before he's down")
 	var s: Enemy = _of("silverhand")[0]
 	s.die(Vector2.RIGHT, game.player)
-	check(game.leaderless, "Silverhand down, and still they've a leader")
+	check(game.gang_alarm.leaderless, "Silverhand down, and still they've a leader")
 
 
 func _process(_delta: float) -> bool:

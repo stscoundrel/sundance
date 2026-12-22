@@ -3482,6 +3482,8 @@ seconds. A body dragged away leaves it behind.
     broken glass, feathers, flying brass, a blast's cloud. Looks only.
   - `scripts/front.gd` (`game.front`): the picker, the briefing, the guns and kit he
     chooses, Esc's menu, and what's kept of his choices between sittings.
+  - `scripts/gang_alarm.gd` (`game.gang_alarm`): the gang's alarm and its stages, each
+    gang's losses and holdout.
   - `scripts/saloon.gd` (`game.saloon`): the gang's reserve in the den, what rouses it and
     the runner who goes for it.
   - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,

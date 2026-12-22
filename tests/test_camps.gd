@@ -100,14 +100,14 @@ func _plan() -> void:
 			check(not is_instance_valid(runner) or not runner in game.enemies, "off the map")
 			check(game.alive_in("hunters") == 2, "two left in town, got %d" % game.alive_in("hunters"))
 			step = "camp"
-			game.gangs["hunters"]["dug_in"] = true
+			game.gang_alarm.gangs["hunters"]["dug_in"] = true
 			d.camps["hunters"]["due"] = d.clock + 0.5   # (no need to sit out the whole wait)
 			return true],
 		[0.0, func():
 			if game.alive_in("hunters") < 7 and waited < 15.0:
 				return false
 			check(game.alive_in("hunters") == 7, "five more hunters in from the camp, got %d" % game.alive_in("hunters"))
-			check(not game.gangs["hunters"]["dug_in"], "new blood: no longer dug in")
+			check(not game.gang_alarm.gangs["hunters"]["dug_in"], "new blood: no longer dug in")
 			check(d.camps["hunters"]["state"] == "sent", "sent")
 			step = "stopped"
 			_thin("outlaws", 3, d.camps["outlaws"]["at"])

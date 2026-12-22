@@ -133,8 +133,8 @@ func _plan() -> void:
 			# already; start them all again from not knowing)
 			box.missed = false
 			game.stats.erase("gold missed")
-			for g in game.gangs:
-				game.gangs[g]["alarm"] = 0.0
+			for g in game.gang_alarm.gangs:
+				game.gang_alarm.gangs[g]["alarm"] = 0.0
 			# an outlaw by the hideout, looking at the empty doorway
 			var e: Enemy = game.enemies.filter(func(o): return o.kind == "mountainman")[0]
 			e.process_mode = Node.PROCESS_MODE_INHERIT
@@ -145,8 +145,8 @@ func _plan() -> void:
 			p.process_mode = Node.PROCESS_MODE_DISABLED],
 		[1.0, func():
 			check(box.missed and game.stats.get("gold missed", 0) == 1, "nobody missed it")
-			check(game.gangs["outlaws"]["alarm"] >= game.SEND, "the outlaws' alarm only %.0f" % game.gangs["outlaws"]["alarm"])
-			check(game.gangs["hunters"]["alarm"] <= game.OTHER_END, "the hunters' alarm %.0f" % game.gangs["hunters"]["alarm"])
+			check(game.gang_alarm.gangs["outlaws"]["alarm"] >= game.gang_alarm.SEND, "the outlaws' alarm only %.0f" % game.gang_alarm.gangs["outlaws"]["alarm"])
+			check(game.gang_alarm.gangs["hunters"]["alarm"] <= game.gang_alarm.OTHER_END, "the hunters' alarm %.0f" % game.gang_alarm.gangs["hunters"]["alarm"])
 			var out: Array = game.enemies.filter(func(o): return o.alarm_role == "scout" and o.gang == "outlaws")
 			check(out.size() >= 3, "%d outlaws sent to look for it" % out.size())
 			step = "fetch"

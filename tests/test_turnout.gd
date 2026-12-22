@@ -129,7 +129,7 @@ func _with_foreman() -> Array:
 			check(turnout.stand != Vector2.INF and turnout.spots.size() >= 4, "no rocket stand, or no spots to search")
 			check(game.band != null and game.band.playing, "no band playing")
 			check(not turnout.out, "turned out already")
-			game._pick_holdout("", {}, game.level["holdouts"])   # (the call alone: nobody sent)
+			game.gang_alarm._pick_holdout("", {}, game.level["holdouts"])   # (the call alone: nobody sent)
 			game.stats.erase("holdout")
 			check(game.hud.banner_text.begins_with("To the ") and not "muchachos" in game.hud.banner_text,
 				"the company calls its men back in Spanish: '%s'" % game.hud.banner_text)],

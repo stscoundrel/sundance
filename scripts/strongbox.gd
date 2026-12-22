@@ -153,7 +153,7 @@ func _missed(by: Enemy) -> void:
 		game.start_war("The gold's gone!  The outlaws blame the hunters!")
 	else:
 		game.hud.banner("The gold's gone!  The outlaws turn out to look for it!")
-	game.raise_alarm(game.SEND + 10.0, home, "outlaws")
+	game.gang_alarm.raise_alarm(game.gang_alarm.SEND + 10.0, home, "outlaws")
 	var near: Array = game.enemies.filter(func(e): return e.alive and not e.downed and e.gang == "outlaws" \
 		and e.reaction == "" and e.st != Enemy.St.COMBAT and not e.tdata.get("boss", false))
 	near.sort_custom(func(a, b): return a.global_position.distance_to(home) < b.global_position.distance_to(home))

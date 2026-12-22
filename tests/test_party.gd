@@ -195,7 +195,7 @@ func _plan() -> void:
 			if drunks.is_empty():
 				return true
 			shooter = drunks[0]
-			alarm_was = game.alarm
+			alarm_was = game.gang_alarm.alarm
 			sky_was = game.stats.get("rounds at the sky", 0)
 			shooter.sky_at = game.clock
 			],
@@ -209,7 +209,7 @@ func _plan() -> void:
 			if shooter == null:
 				return true
 			check(shooter.weapon.loaded() < 6 or shooter.weapon.kind == "colts", "no round gone")
-			check(game.alarm <= alarm_was + 0.01, "the alarm stirred (%.1f)" % game.alarm)
+			check(game.gang_alarm.alarm <= alarm_was + 0.01, "the alarm stirred (%.1f)" % game.gang_alarm.alarm)
 			var roused: Array = game.enemies.filter(func(e): return e.alive and e.st in [Enemy.St.COMBAT, Enemy.St.INVESTIGATE] and e != mate)
 			check(roused.is_empty(), "%d roused by a round at the sky" % roused.size())
 			step = "sky"

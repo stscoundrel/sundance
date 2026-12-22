@@ -93,9 +93,9 @@ func _news() -> void:
 	queue = [[25.0, func():
 		check(game.stats.get("news brought", 0) == 1, "the news never got there")
 		check(game.enemies.any(func(e): return e.alarm_role == "uneasy"), "the men he ran to didn't take it in")
-		print("news: alarm %.0f" % game.alarm)
+		print("news: alarm %.0f" % game.gang_alarm.alarm)
 		# start the rest from a clean slate
-		game.alarm = 0.0
+		game.gang_alarm.alarm = 0.0
 		for e in game.enemies:
 			e.alarm_role = ""
 		far.erase(fleer)
@@ -117,7 +117,7 @@ func _uneasy() -> void:
 	_shots(10)
 	queue.append([2.0, func():
 		var uneasy: int = far.filter(func(e): return e.alarm_role == "uneasy").size()
-		print("uneasy: %d of %d far men (alarm %.0f)" % [uneasy, far.size(), game.alarm])
+		print("uneasy: %d of %d far men (alarm %.0f)" % [uneasy, far.size(), game.gang_alarm.alarm])
 		check(uneasy >= far.size() - 2, "the far side should be on edge (%d of %d)" % [uneasy, far.size()])
 		# (off his rounds: on edge, or pulled into the fight by the gang's own shooting)
 		check(patrollers.all(func(e): return e.patrol.size() <= 1 or e.st == Enemy.St.COMBAT), "someone's still on his rounds")
@@ -136,9 +136,9 @@ func _scouts() -> void:
 	queue.append([10.0, func():
 		for s in scouts:
 			check(s.global_position.distance_to(Iso.to_screen(FIGHT)) < s.get_meta("d0") - 60.0, "a scout isn't heading for the fight")
-		var before: float = game.alarm
+		var before: float = game.gang_alarm.alarm
 		scouts[0].die(Vector2.RIGHT, game.player)
-		check(game.alarm >= before + 14.0, "a lost scout should raise it (%.0f -> %.0f)" % [before, game.alarm])
+		check(game.gang_alarm.alarm >= before + 14.0, "a lost scout should raise it (%.0f -> %.0f)" % [before, game.gang_alarm.alarm])
 		_fallback()])
 
 
@@ -150,18 +150,18 @@ func _fallback() -> void:
 	for e in near.slice(0, 8):
 		e.die(Vector2.RIGHT, game.player)
 	queue.append([1.0, func():
-		print("holdout: %s" % game.holdout.get("name", "-"))
+		print("holdout: %s" % game.gang_alarm.holdout.get("name", "-"))
 		check(game.hud.banner_text.begins_with("¡Al cantina, muchachos!"), "San Miguel's gang not called back in its own words: '%s'" % game.hud.banner_text)
-		check(game.holdout.get("name", "") == "cantina", "they should fall back to the cantina, furthest from the fight (%s)" %
-			game.holdout.get("name", "-"))
+		check(game.gang_alarm.holdout.get("name", "") == "cantina", "they should fall back to the cantina, furthest from the fight (%s)" %
+			game.gang_alarm.holdout.get("name", "-"))
 		check(game.stats.get("falls back", 0) >= 3, "too few fell back (%d)" % game.stats.get("falls back", 0))])
 	queue.append([60.0, func():
 		var back: Array = game.enemies.filter(func(e): return e.alive and e.alarm_role == "fortified")
-		var there: int = back.filter(func(e): return e.global_position.distance_to(game.holdout["at"]) < 170.0).size()
+		var there: int = back.filter(func(e): return e.global_position.distance_to(game.gang_alarm.holdout["at"]) < 170.0).size()
 		print("at the holdout: %d of %d who fell back" % [there, back.size()])
-		check(back.all(func(e): return e.home.distance_to(game.holdout["at"]) < 170.0), "someone fell back somewhere else")
+		check(back.all(func(e): return e.home.distance_to(game.gang_alarm.holdout["at"]) < 170.0), "someone fell back somewhere else")
 		# (the latest to fall back are still on their way)
 		check(there >= back.size() * 0.7, "too few got there (%d of %d)" % [there, back.size()]),
 		func():
 			var back: Array = game.enemies.filter(func(e): return e.alive and e.alarm_role == "fortified")
-			return not back.is_empty() and back.filter(func(e): return e.global_position.distance_to(game.holdout["at"]) < 170.0).size() >= back.size() * 0.7])
+			return not back.is_empty() and back.filter(func(e): return e.global_position.distance_to(game.gang_alarm.holdout["at"]) < 170.0).size() >= back.size() * 0.7])

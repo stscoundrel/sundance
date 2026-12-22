@@ -269,7 +269,7 @@ func _physics_process(delta: float) -> void:
 	_tick = TICK
 	_tell()
 	if not out:
-		if game.alarm >= ALARM_AT:
+		if game.gang_alarm.alarm >= ALARM_AT:
 			trouble(game.seen_pos, "alarm")
 		return
 	if game.clock >= folk_at:

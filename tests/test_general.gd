@@ -67,14 +67,14 @@ func _orders() -> void:
 		if e.kind == "general":
 			general = e
 	check(general != null and general.tdata.get("coordinator", false), "no general, or he gives no orders")
-	check(not game.leaderless, "headless with the general alive")
+	check(not game.gang_alarm.leaderless, "headless with the general alive")
 	_head()
 
 
 func _head() -> void:
 	step = "head"
 	general.take_hit(10, Vector2.RIGHT, game.player)
-	check(game.leaderless and game.stats.get("lost its head", 0) == 1, "the garrison didn't lose its head")
+	check(game.gang_alarm.leaderless and game.stats.get("lost its head", 0) == 1, "the garrison didn't lose its head")
 	check(game.hud.banner_text.contains("general"), "no word of it: %s" % game.hud.banner_text)
 	var others: Array = game.enemies.filter(func(e): return e.alive)
 	check(others.all(func(e): return e.shaken >= 1.0), "not all shaken")
@@ -82,11 +82,11 @@ func _head() -> void:
 	print("of %d left: %d ran, %d wavered" % [others.size(), ran, game.stats.get("wavers at the news", 0)])
 	check(ran >= 1 and ran + game.stats.get("wavers at the news", 0) == others.size(), "nobody ran, or some took no notice")
 	# going badly as it could: no holdout, no men sent out
-	var stage: int = game.alarm_stage
-	game.fallen += 20
-	game.raise_alarm(200.0)
+	var stage: int = game.gang_alarm.alarm_stage
+	game.gang_alarm.fallen += 20
+	game.gang_alarm.raise_alarm(200.0)
 	queue.append([2.0, func():
-		check(game.alarm_stage == stage and game.holdout.is_empty(), "orders given with nobody to give them")
+		check(game.gang_alarm.alarm_stage == stage and game.gang_alarm.holdout.is_empty(), "orders given with nobody to give them")
 		check(not game.enemies.any(func(e): return e.alive and e.alarm_role == "fortified"), "men fell back on a holdout")
 		game.director.clock += 28.0])   # (on to the next wave)
 	queue.append([6.0, func():

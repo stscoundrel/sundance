@@ -103,16 +103,16 @@ func _alarm() -> void:
 		if e.kind == "outlaw_chief":
 			chief = e
 	for i in 30:
-		game.raise_alarm(6.0, out.global_position)
-	var gs: Dictionary = game.gangs
-	check(gs["outlaws"]["alarm"] >= game.SEND, "the outlaws' own trouble only got them to %.0f" % gs["outlaws"]["alarm"])
-	check(gs["hunters"]["alarm"] >= game.UNEASY and gs["hunters"]["alarm"] <= game.OTHER_END,
+		game.gang_alarm.raise_alarm(6.0, out.global_position)
+	var gs: Dictionary = game.gang_alarm.gangs
+	check(gs["outlaws"]["alarm"] >= game.gang_alarm.SEND, "the outlaws' own trouble only got them to %.0f" % gs["outlaws"]["alarm"])
+	check(gs["hunters"]["alarm"] >= game.gang_alarm.UNEASY and gs["hunters"]["alarm"] <= game.gang_alarm.OTHER_END,
 		"the hunters over it: %.0f" % gs["hunters"]["alarm"])
 	chief.hp = 1
 	chief.take_hit(5, Vector2.RIGHT, game.player)
 	check(not chief.alive, "the chief's still alive")
 	if not chief.alive:
-		check(gs["outlaws"]["leaderless"] and not gs["hunters"]["leaderless"] and not game.leaderless,
+		check(gs["outlaws"]["leaderless"] and not gs["hunters"]["leaderless"] and not game.gang_alarm.leaderless,
 			"leaderless: outlaws %s, hunters %s" % [gs["outlaws"]["leaderless"], gs["hunters"]["leaderless"]])
 		check(gs["outlaws"]["fallen"] == 1 and gs["hunters"]["fallen"] == 0, "the fallen counted on the wrong side")
 		for e in game.enemies:

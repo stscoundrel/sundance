@@ -99,8 +99,8 @@ func _by(e: Enemy, d: float, behind: bool) -> Vector2:
 
 func _alarm() -> float:
 	var a := 0.0
-	for g in game.gangs:
-		a += game.gangs[g]["alarm"]
+	for g in game.gang_alarm.gangs:
+		a += game.gang_alarm.gangs[g]["alarm"]
 	return a
 
 
