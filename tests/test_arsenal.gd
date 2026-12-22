@@ -80,6 +80,19 @@ func _guns() -> void:
 		check(w.can_fire() and took > 6.0 and took < 9.0, "%s loaded in %.1f s" % [k, took])
 		print("  %s: a charge rammed home in %.1f s" % [k, took])
 	check(g.shots == 8 + 1 + 8, "%d shots, pellets and all" % g.shots)
+	# the gun panel: lead in the bore while there's a charge in it, a bare one once it's
+	# gone, and never the brass of a spent case (a Champion's shell leaves one)
+	for k in ["escopeta", "springfield", "pistola", "champion"]:
+		var w := Weapon.new(k, a)
+		w.reserve = 5
+		var full: String = {"escopeta": "shot", "champion": "shell"}.get(k, "ball")
+		check(Hud.bore(w, 0) == full, "%s loaded, the panel shows %s" % [k, Hud.bore(w, 0)])
+		w.trigger()
+		check(Hud.bore(w, 0) == ("spent" if k == "champion" else "empty"), "%s fired, the panel shows %s" % [k, Hud.bore(w, 0)])
+		_time(w, func(): return w.state == Weapon.S.READY)
+		w.start_reload()
+		_time(w, func(): return w.state == Weapon.S.READY)
+		check(Hud.bore(w, 0) == full, "%s loaded again, the panel shows %s" % [k, Hud.bore(w, 0)])
 	a.free()
 	g.free()
 
