@@ -7,6 +7,9 @@ extends SceneTree
 ##             the most whole scale its 640x360 page fits.
 ##   window  - the game opens at 1280x720 as it always has; resized, the camera and
 ##             the HUD follow (the page grows, the corners go with it).
+##   letters - drawn at the screen's own pixels at every size of window, not blown up
+##             from the page's (at 8 px an "r" and a "t" lose their arms), smooth, and
+##             each letter as wide as it is, so the words don't run together.
 ##   menus   - on a wider screen the menus' page sits in the middle, and a click on
 ##             a gun's name or a town's row still lands on it.
 ##   fright  - the machine gun's rout reaches as far whatever the window: a man off
@@ -65,6 +68,16 @@ func _window() -> void:
 	check(game.hud.page == Vector2(853, 360), "2560x1080's HUD page should be 853x360 (%s)" % game.hud.page)
 
 
+func _letters() -> void:
+	step = "letters"
+	for px in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(3840, 2160), Vector2i(2560, 1080)]:
+		root.size = px
+		check(root.get_oversampling() == game.hud_layer.scale.x, "%s: lettering drawn at %s, the HUD at %s" % [px, root.get_oversampling(), game.hud_layer.scale.x])
+	for f in [game.hud.small, game.hud.font]:
+		check(f.antialiasing == TextServer.FONT_ANTIALIASING_GRAY, "%s isn't smooth" % f)
+		check(f.subpixel_positioning != TextServer.SUBPIXEL_POSITIONING_DISABLED, "%s rounds its letters' widths" % f)
+
+
 func _menus() -> void:
 	step = "menus"
 	check(game.hud.menu_at() == Vector2(106, 0), "the menus should sit in the middle (%s)" % game.hud.menu_at())
@@ -96,6 +109,7 @@ func _process(_delta: float) -> bool:
 	if frame == 3:
 		_fit()
 		_window()
+		_letters()
 	if frame == 5:
 		_menus()
 		_fright()
