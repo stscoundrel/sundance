@@ -1959,13 +1959,13 @@ func _process(delta: float) -> void:
 			_to_levels()
 	if down_slow > 0.0:
 		down_slow -= delta / maxf(Engine.time_scale, 0.01)
-		if down_slow <= 0.0 and state == "play":
+		if down_slow <= 0.0 and state != "lost":   # (won while it was slowed, it ends all the same; his death's slowness is its own)
 			Engine.time_scale = 1.0
 	if closeup_left > 0.0:
 		closeup_left -= delta / maxf(Engine.time_scale, 0.01)
 		if closeup_left <= 0.0:
 			closeup_left = 0.0
-			if state == "play":
+			if state != "lost":
 				Engine.time_scale = 1.0
 			hud.hide_eyes()
 
