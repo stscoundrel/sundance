@@ -439,11 +439,10 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		for path in _up_front:   # the town's sprites too, for the same reason (a crate's wreck, a pool of blood...)
 			tex(path)
-	var wind := AudioStreamPlayer.new()
+	var wind := AudioStreamPlayer.new()   # (it and the rain are imported to loop: played again each time they ended, there was a hole in the air at every turn)
 	wind.stream = load(meta["sfx"]["rain" if snowfall and snowfall.rain else "wind"])   # (the funeral's rain takes the wind's place)
 	wind.volume_db = -12.0
 	add_child(wind)
-	wind.finished.connect(wind.play)
 	wind.process_mode = Node.PROCESS_MODE_ALWAYS   # (it blows on under the menu)
 	wind.play()
 	wind_player = wind
@@ -452,7 +451,6 @@ func _ready() -> void:
 		sun_wind.stream = load(meta["sfx"]["wind"])
 		sun_wind.volume_db = -80.0
 		add_child(sun_wind)
-		sun_wind.finished.connect(sun_wind.play)
 		sun_wind.process_mode = Node.PROCESS_MODE_ALWAYS
 		sun_wind.play()
 	music = Music.make(self, level_entry.get("music", ""))
