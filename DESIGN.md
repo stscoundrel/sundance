@@ -3374,7 +3374,8 @@ palettes or `palettes_from` a bandit type, `speed`, `nerve`, `snitch`, `wander`,
   end card counts them ("innocents shot: 2"). No other penalty yet.
 - **His tally**: every end card, won or lost, counts the gang he put down ("12 of
   the gang by your hand", "(3 from the dirt)" for any shot from his last stand).
-  A man downed counts when he drops.
+  A man downed counts when he drops, and stops counting if he's patched up, till he
+  falls for good.
 - **Bandits passing as townsfolk**: types marked `concealed` (the armed saloon girl
   and the gambler) look like the unarmed ones: hands empty (they're baked with the
   unarmed set too), no vision cone, no suspicion bar, and a neutral silhouette.
