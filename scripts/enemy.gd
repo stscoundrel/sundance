@@ -3605,6 +3605,7 @@ func revive() -> void:
 		return
 	downed = false
 	alive = true
+	game.not_dead_yet(self)
 	hp = 1
 	rescuer = null
 	medic = null

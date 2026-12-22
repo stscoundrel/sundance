@@ -9,7 +9,8 @@ extends SceneTree
 ##             stops while he's got him, and he gets up with 1 HP, gun in hand.
 ##   dropped - the rescuer shot dead mid-drag: he's left there, the clock running.
 ##   knife   - the knife finishes a downed man, quietly.
-##   once    - a man who's been down and got up dies from the next one.
+##   once    - a man who's been down and got up dies from the next one, and he's
+##             counted the once: not at all while he's up.
 ##   body    - however he fell and whichever way he lies, a round aimed at his body as
 ##             drawn hits him (not just one at his boots), and the cursor finds him there.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_downed.gd
@@ -208,10 +209,18 @@ func _once() -> void:
 	_away()
 	a = _take("cowboy")
 	_put(a, _here(180))
+	var count := func() -> Array:
+		return [game.stats.get("his kills", 0), game.stats.get("kills while down", 0), game.fallen, game.deaths.size()]
+	var before: Array = count.call()
+	game.player.down = true   # (one from the dirt)
 	a.take_hit(5, Vector2.RIGHT, game.player)
+	game.player.down = false
+	check(count.call() == before.map(func(n): return n + 1), "down, he should count as fallen (%s, %s before)" % [count.call(), before])
 	a.revive()
 	check(a.alive, "revive failed")
+	check(count.call() == before, "up again, he's still counted among the dead (%s, %s before)" % [count.call(), before])
 	a.take_hit(5, Vector2.RIGHT, game.player)
+	check(count.call() == [before[0] + 1, before[1], before[2] + 1, before[3] + 1], "dead, not counted once (%s, %s before)" % [count.call(), before])
 	check(not a.alive and not a.downed, "down once and up again: the next one kills him")
 	_body_cases = []
 	for death in ["death_back", "death_knees", "death_spin", "death_slump"]:

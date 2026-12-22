@@ -3279,6 +3279,7 @@ func _on_enemy_died(e: Actor) -> void:
 	var side := gang_of(e)
 	gangs[side]["fallen"] += 1
 	deaths.append(clock)
+	e.set_meta("fell", deaths[-1])
 	if battle():
 		for o in enemies:   # (it's a battle now, not a funeral: the rest think of their long guns)
 			if o.alive and o.st == Enemy.St.COMBAT:
@@ -3294,6 +3295,7 @@ func _on_enemy_died(e: Actor) -> void:
 		stats["his kills"] = stats.get("his kills", 0) + 1
 		if player.down:   # from the dirt: and a man coming to finish him, or an officer, is a blow to them
 			stats["kills while down"] = stats.get("kills while down", 0) + 1
+			e.set_meta("from_dirt", true)
 			player.dropped_one()
 			if e is Enemy and (e.finishing or e.rank >= 2):
 				for o in enemies:
@@ -3349,6 +3351,21 @@ func _on_enemy_died(e: Actor) -> void:
 		end_time = Time.get_ticks_msec()
 		hud.show_message("THE TOWN IS QUIET" if not player.down else "FROM THE DIRT", _tally().trim_suffix("   -   "), onward())
 		sfx("win", null, -2.0, 0.0)
+
+
+## Down but not dead, and on his feet again: he's not one of the fallen after all, nor
+## one the stranger's put down, till he falls for good.
+func not_dead_yet(e: Enemy) -> void:
+	var gs: Dictionary = gangs[gang_of(e)]
+	gs["fallen"] = maxi(0, gs["fallen"] - 1)   # (none, if a camp's men coming in started the count again)
+	var i := deaths.find(e.get_meta("fell", -1.0))
+	if i >= 0:
+		deaths.remove_at(i)
+	if e.killer == player:
+		stats["his kills"] = stats.get("his kills", 0) - 1
+		if e.has_meta("from_dirt"):
+			stats["kills while down"] = stats.get("kills while down", 0) - 1
+	e.remove_meta("from_dirt")
 
 
 ## The end screen's count: how many of them he put down (and how many of those from
