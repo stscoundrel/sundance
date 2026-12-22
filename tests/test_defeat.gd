@@ -3,6 +3,7 @@ extends SceneTree
 ## time in a quiet San Miguel:
 ##   rifle    - a rifleman's round from across town: "Shot by a rifleman, from long
 ##              range.", and the rifles' tip.
+##   shotguns - whatever shotgun it was, up close: the shotguns' tip.
 ##   many     - three of them on him at the end: shot down with several firing, and the
 ##              tip about too many at once.
 ##   own      - his own stick at his feet: caught in his own blast.
@@ -89,6 +90,12 @@ func _process(_delta: float) -> bool:
 					if "rifle" in rule.get("guns", []):
 						tip = rule["tip"]
 				_says("Shot by a rifleman, from long range.", tip)
+				step = "shotguns"
+				for k in Weapon.DATA:
+					if int(Weapon.DATA[k].get("pellets", 1)) > 1:
+						r.weapon = Weapon.new(k, r)
+						p.death = {"how": "shot", "by": r, "range": "close"}
+						check("shotgun" in game.why_dead()[1], "%s: '%s'" % [k, game.why_dead()[1]])
 				step = "names"
 				check(game._who(r) == "a rifleman", "a rifleman: '%s'" % game._who(r))
 				check(game._who(_man("jefe")) == "El Jefe", "El Jefe: '%s'" % game._who(_man("jefe")))
