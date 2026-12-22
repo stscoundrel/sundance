@@ -4865,8 +4865,10 @@ func dirt_job(by: Civilian) -> Vector2:
 func _pool_waits(c: Node) -> bool:
 	for pl in blood_pools:
 		if pl["sprite"] == c:
+			if not is_instance_valid(pl["body"]):
+				return false   # (he got up, and ran off the map)
 			var body: Enemy = pl["body"]
-			return is_instance_valid(body) and not body.alive and not body.has_meta("buried") and body.visible
+			return not body.alive and not body.has_meta("buried") and body.visible
 	return false
 
 
