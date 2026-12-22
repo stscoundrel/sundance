@@ -96,7 +96,7 @@ func _next() -> void:
 		"loot":
 			var dead: Enemy = game.enemies[0]
 			for i in 200:
-				game._drop_kit(dead)
+				game.guns._drop_kit(dead)
 
 
 func _pesos_lying() -> Array:

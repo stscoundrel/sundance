@@ -57,7 +57,7 @@ func _pool_of(e: Enemy) -> Dictionary:
 
 
 func _gun_under(e: Enemy) -> bool:
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		if g["under"] == e:
 			return true
 	return false

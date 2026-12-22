@@ -120,7 +120,7 @@ func _plan() -> void:
 			var e: Enemy = game._add_enemy("gambler", at, PackedVector2Array(), 0.0, {"concealed": false})
 			e.process_mode = Node.PROCESS_MODE_DISABLED
 			e.die(Vector2.RIGHT, p)
-			for g in game.loose_guns:
+			for g in game.guns.loose_guns:
 				if g["under"] == e:
 					gun = g
 			check(not gun.is_empty() and gun["kind"] == "derringer", "the gambler left no derringer")
@@ -130,7 +130,7 @@ func _plan() -> void:
 			p.global_position = gun["at"]],
 		[0.3, func():
 			check(p.weapons["colt"].kind == "colt", "walked over the derringer and it swapped without F")
-			check(game.at_feet == gun, "the derringer at his feet isn't the one he'd take up")
-			game.swap_gun()
+			check(game.guns.at_feet == gun, "the derringer at his feet isn't the one he'd take up")
+			game.guns.swap_gun()
 			check(p.weapons["colt"].kind == "derringer", "the derringer's not in his sidearm slot")],
 	]

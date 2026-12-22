@@ -84,11 +84,11 @@ func offer(at: Vector2) -> Dictionary:
 
 
 ## He takes it: into its slot, loaded as it was left; what he had there goes down at
-## his feet (see game.receive_gun).
+## his feet (see game.guns.receive_gun).
 func hand_over(o: Dictionary) -> void:
 	var place: Dictionary = o["place"]
 	place["left"] -= 1
 	_restock(place)
 	var at: Vector2 = game.player.global_position + Vector2(6, 2)
-	game.hud.toast(game.receive_gun(o["kind"], o["weapon"], at, "from the " + place["kind"], rng))
+	game.hud.toast(game.guns.receive_gun(o["kind"], o["weapon"], at, "from the " + place["kind"], rng))
 	game.stats["guns from saddles"] = game.stats.get("guns from saddles", 0) + 1

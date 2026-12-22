@@ -733,7 +733,7 @@ func _to_flag() -> void:
 
 ## The colours up in his left hand: his long gun dropped, a Navy in the right.
 func take_flag() -> void:
-	game.drop_gun(self)
+	game.guns.drop_gun(self)
 	weapon = Weapon.new("navy", self)
 	weapon.reserve = 999
 	anim_gun = "banner"
@@ -3486,7 +3486,7 @@ func gasp_chance(close := false) -> float:
 ## he never drew. Rifles and scatterguns don't count: no man fires those one-handed.
 func _gasp_gun() -> String:
 	var held: String = weapon.kind if weapon else ""
-	if held in PISTOLS and game.loose_guns.any(func(g): return g["under"] == self):
+	if held in PISTOLS and game.guns.loose_guns.any(func(g): return g["under"] == self):
 		return held
 	for w in loadout:
 		if w != held and w in PISTOLS:
@@ -3496,7 +3496,7 @@ func _gasp_gun() -> String:
 
 func _start_gasp(gun: String) -> void:
 	if gun == weapon.kind:
-		game.take_back_gun(self)
+		game.guns.take_back_gun(self)
 	gasp_gun = gun
 	weapon = Weapon.new("colt" if gun == "colts" else gun, self)
 	weapon.reserve = 999
@@ -3578,7 +3578,7 @@ func _end_gasp() -> void:
 	gasp = "sink"
 	gasp_t = 0.0
 	_pose_gasp("gasp_sink")
-	game.drop_gun(self)
+	game.guns.drop_gun(self)
 
 
 ## Dead for good, lying where he is.
@@ -3593,7 +3593,7 @@ func finish(by: Actor) -> void:
 	var gasping := gasp in ["rise", "aim"]
 	if gasping:   # dropped where he's propped, the gun falling from his hand
 		_pose_gasp("gasp_die")
-		game.drop_gun(self)
+		game.guns.drop_gun(self)
 	gasp = ""
 	if rescuer and is_instance_valid(rescuer):
 		rescuer._end_rescue()
@@ -3622,7 +3622,7 @@ func revive() -> void:
 	collision_mask = Iso.LAYER_WALL | Iso.LAYER_COVER | Iso.LAYER_POST | Iso.LAYER_ACTOR
 	hurtbox.set_deferred("collision_layer", Iso.LAYER_HURT)
 	_stand_hurtbox()
-	game.take_back_gun(self)
+	game.guns.take_back_gun(self)
 	weapon = Weapon.new(loadout[0], self)
 	weapon.reserve = 999
 	reaction = ""
@@ -4793,7 +4793,7 @@ func miss(mate: Enemy) -> void:
 ## The long gun is empty and there's no time: he throws it down and draws. It's gone
 ## for good: he won't have it back at sunup, his torch put out, nor patched up.
 func _draw_sidearm() -> void:
-	game.drop_gun(self)
+	game.guns.drop_gun(self)
 	loadout = loadout.slice(1)
 	weapon = Weapon.new(loadout[0], self)
 	weapon.reserve = 999

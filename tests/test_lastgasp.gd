@@ -120,7 +120,7 @@ func _gasp() -> void:
 	queue = [[3.5, func():
 		check(rise_at >= 0.0, "he never tried it")
 		check(a.gasp_gun in ["colt", "schofield"], "with a %s" % a.gasp_gun)
-		check(not game.loose_guns.any(func(g): return g["under"] == a), "his Colt is still lying in the dirt")],
+		check(not game.guns.loose_guns.any(func(g): return g["under"] == a), "his Colt is still lying in the dirt")],
 		[12.5, func():
 			print("rose at %.1f s; shots at %s" % [rise_at, shot_at.map(func(x): return "%.1f" % (x - rise_at))])
 			check(shot_at.size() >= 1 and shot_at.size() <= 3, "%d shots" % shot_at.size())
@@ -134,7 +134,7 @@ func _gasp() -> void:
 			var down: bool = a.downed and a.down_t > 14.0 + Enemy.GASP_COST - 0.5   # (16 s down, plus the cost)
 			print("after: %s" % ("dead of it" if dead else "still down (%.1f s on the clock)" % a.down_t))
 			check(dead or down, "neither dead nor down with his clock run on")
-			check(game.loose_guns.any(func(g): return g["under"] == a), "the gun didn't fall from his hand")
+			check(game.guns.loose_guns.any(func(g): return g["under"] == a), "the gun didn't fall from his hand")
 			_sidearm()]]
 
 
@@ -144,7 +144,7 @@ func _sidearm() -> void:
 	a = _down("rifleman")
 	queue.append([3.5, func():
 		check(a.gasp_gun in ["colt", "schofield"], "a rifleman should draw his Colt (%s)" % a.gasp_gun)
-		check(game.loose_guns.any(func(g): return g["under"] == a and g["kind"] == "rifle"), "his rifle should stay lying")
+		check(game.guns.loose_guns.any(func(g): return g["under"] == a and g["kind"] == "rifle"), "his rifle should stay lying")
 		_no_pistol()])
 
 
@@ -174,7 +174,7 @@ func _wait_aim(waited: float) -> void:
 	queue.push_front([0.5, func():
 		check(not a.downed and not a.alive, "a round while he was up didn't finish him")
 		check(game.verdict_t <= 0.0, "shooting him with his gun up counted as a sin: '%s'" % game.verdict_title)
-		check(game.loose_guns.any(func(g): return g["under"] == a), "his gun didn't fall")
+		check(game.guns.loose_guns.any(func(g): return g["under"] == a), "his gun didn't fall")
 		_walk_up()])
 
 

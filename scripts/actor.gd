@@ -528,7 +528,7 @@ func die(from_dir: Vector2, shooter: Actor = null, how := "") -> void:
 	_death = how if how != "" else _pick_death(shooter)
 	if weapon:
 		weapon.abort()
-		game.drop_gun(self)
+		game.guns.drop_gun(self)
 	update_anim(0.0)
 	game.lay_pool(self)
 	died.emit(self)

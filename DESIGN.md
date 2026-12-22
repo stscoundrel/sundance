@@ -3486,6 +3486,8 @@ seconds. A body dragged away leaves it behind.
     gang's losses and holdout.
   - `scripts/truce.gd` (`game.truce`): Silencio's truce between its two gangs, whose doing a
     death was, and the street war.
+  - `scripts/loose_guns.gd` (`game.guns`): guns lying in the dirt and what falls with a dead
+    man, and whose they are to take.
   - `scripts/saloon.gd` (`game.saloon`): the gang's reserve in the den, what rouses it and
     the runner who goes for it.
   - `scripts/town_sprites.gd` (`game.sprites`): what a town loads of the baked sprites,

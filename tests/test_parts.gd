@@ -182,7 +182,7 @@ func _stranger() -> void:
 		for kind in Arms.KINDS:
 			for g in Arms.KINDS[kind]:
 				_has("hero", g, "the stranger, at a " + kind)
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		_has("hero", g["kind"], "the stranger, off the ground")
 	if game.mgun:
 		_has("hero", "mgun", "the stranger, on the machine gun")

@@ -319,7 +319,7 @@ func _handle_actions() -> void:
 	if stick:
 		return   # (both hands busy)
 	if Input.is_action_just_pressed("take") and not dragging:
-		game.swap_gun()
+		game.guns.swap_gun()
 	if Input.is_action_just_pressed("crouch"):
 		crouched = not crouched
 	if Input.is_action_just_pressed("reload"):
@@ -471,7 +471,7 @@ func take_up(k: String, w: Weapon = null) -> Weapon:
 func gun_at_feet() -> Dictionary:
 	var best: Dictionary = {}
 	var best_d := REACH
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		if not SLOT.has(g["kind"]):
 			continue
 		var dd: float = global_position.distance_to(g["at"])
@@ -680,7 +680,7 @@ func _let_go() -> void:
 
 ## Hit with it lit in his hand: now and then it falls at his feet. Run.
 func _drop_stick(sure := false) -> void:
-	if stick and (sure or game.loot_rng.randf() < STICK_FUMBLE):
+	if stick and (sure or game.guns.loot_rng.randf() < STICK_FUMBLE):
 		stick.drop()
 		stick = null
 		throw_t = 0.0

@@ -63,7 +63,7 @@ func _snow_on(a: Actor, snow: float) -> void:
 	var depth := minf(1.0, float(a.get_meta("snow", 0.0)) + snow)
 	a.set_meta("snow", depth)
 	a.shade("snow", depth)   # (the palette shader whitens him: a drift his shape)
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		if g["under"] == a and is_instance_valid(g["sprite"]):
 			g["sprite"].self_modulate.a = 1.0 - depth
 	if depth >= 1.0:
@@ -76,9 +76,9 @@ func _snow_on(a: Actor, snow: float) -> void:
 				game.blood_pools.remove_at(i)
 				if pl.get("sprite") and is_instance_valid(pl["sprite"]):
 					pl["sprite"].queue_free()
-		for g in game.loose_guns.duplicate():
+		for g in game.guns.loose_guns.duplicate():
 			if g["under"] == a:
-				game.loose_guns.erase(g)
+				game.guns.loose_guns.erase(g)
 				if is_instance_valid(g["sprite"]):
 					g["sprite"].queue_free()
 				if g["ammo"] != null and is_instance_valid(g["ammo"]):

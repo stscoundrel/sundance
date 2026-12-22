@@ -213,7 +213,7 @@ func _dead_man(kind: String, guns: Array, off := Vector2(60, 20)) -> Dictionary:
 		{"henry": 0.0, "loadouts": [{"guns": guns, "weight": 1}]})
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.die(Vector2.RIGHT, p)
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		if g["under"] == e:
 			return g
 	return {}
@@ -234,9 +234,9 @@ func _plan() -> void:
 			p.global_position = gun["at"]],
 		[0.3, func():
 			check(p.weapons["rifle"].kind == "henry", "walked over the Winchester and it swapped without F")
-			game.swap_gun()
+			game.guns.swap_gun()
 			check(p.weapons["rifle"].kind == "rifle", "the Winchester's not in his rifle slot (%s)" % p.weapons["rifle"].kind)
 			check(p.weapons["rifle"].reserve == p.belt.get("rifle", -1), "not off the same rounds")
-			var left: Array = game.loose_guns.filter(func(g): return g.get("his", false))
+			var left: Array = game.guns.loose_guns.filter(func(g): return g.get("his", false))
 			check(left.size() == 1 and left[0]["kind"] == "henry", "his Henry isn't lying there")],
 	]

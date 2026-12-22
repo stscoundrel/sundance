@@ -167,7 +167,7 @@ func _dead_man(kind: String, guns: Array, off := Vector2(60, 20)) -> Dictionary:
 	var e: Enemy = game._add_enemy(kind, at, PackedVector2Array(), 0.0, {"loadouts": [{"guns": guns, "weight": 1}]})
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.die(Vector2.RIGHT, p)
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		if g["under"] == e:
 			return g
 	return {}
@@ -203,11 +203,11 @@ func _plan() -> void:
 			p.global_position = gun["at"]],
 		[0.3, func():
 			check(p.weapons["rifle"].kind == "rifle", "walked over the Rolling Block and it swapped without F")
-			check(game.at_feet == gun, "the Rolling Block at his feet isn't the one he'd take up")
-			game.swap_gun()
+			check(game.guns.at_feet == gun, "the Rolling Block at his feet isn't the one he'd take up")
+			game.guns.swap_gun()
 			check(p.weapons["rifle"].kind == "rollingblock", "the Rolling Block's not in his rifle slot (%s)" % p.weapons["rifle"].kind)
 			check(p.weapons["rifle"].reserve == p.belt.get("sharps", -1), "not off the Sharps rounds")
-			var left: Array = game.loose_guns.filter(func(g): return g.get("his", false))
+			var left: Array = game.guns.loose_guns.filter(func(g): return g.get("his", false))
 			check(left.size() == 1 and left[0]["kind"] == "rifle", "his Winchester isn't lying there")],
 		[0.1, func():
 			step = "ditch"
@@ -227,6 +227,6 @@ func _plan() -> void:
 			if ditcher.weapon.kind == "rollingblock" and game.clock - ditch_from < 25.0:
 				return false
 			check(ditcher.weapon.kind in Enemy.PISTOLS, "he kept his Rolling Block (%s)" % ditcher.weapon.kind)
-			check(game.loose_guns.any(func(g): return g["kind"] == "rollingblock"), "no Rolling Block lying in the dirt")
+			check(game.guns.loose_guns.any(func(g): return g["kind"] == "rollingblock"), "no Rolling Block lying in the dirt")
 			print("  fired the Rolling Block and drew his %s %.1f s in" % [ditcher.weapon.kind, game.clock - ditch_from])],
 	]

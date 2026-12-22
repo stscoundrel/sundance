@@ -134,7 +134,7 @@ func _dead_man(kind: String, off := Vector2(60, 20)) -> Dictionary:
 	var e: Enemy = game._add_enemy(kind, at, PackedVector2Array(), 0.0)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.die(Vector2.RIGHT, p)
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		if g["under"] == e:
 			return g
 	return {}
@@ -197,9 +197,9 @@ func _plan() -> void:
 			p.global_position = gun["at"]],
 		[0.3, func():
 			check(p.weapons["colt"].kind == "colt", "walked over the Buntline and it swapped without F")
-			game.swap_gun()
+			game.guns.swap_gun()
 			check(p.weapons["colt"].kind == "buntline", "the Buntline's not in his sidearm slot (%s)" % p.weapons["colt"].kind)
 			check(p.weapons["colt"].reserve == p.belt.get("colt", -1), "not off the same rounds")
-			var left: Array = game.loose_guns.filter(func(g): return g.get("his", false))
+			var left: Array = game.guns.loose_guns.filter(func(g): return g.get("his", false))
 			check(left.size() == 1 and left[0]["kind"] == "colt", "his Colt isn't lying there")],
 	]

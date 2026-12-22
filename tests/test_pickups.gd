@@ -84,7 +84,7 @@ func _dead_man(kind: String, loaded: int) -> Dictionary:
 			for i in w.barrels.size():
 				w.barrels[i] = 1 if i < loaded else 2
 	e.die(Vector2.RIGHT, p)
-	for g in game.loose_guns:
+	for g in game.guns.loose_guns:
 		if g["under"] == e:
 			return g
 	return {}
@@ -118,22 +118,22 @@ func _plan() -> void:
 			p.global_position = gun["at"]],
 		[0.3, func():
 			check(p.weapons["colt"].kind == "colt", "walked over the Navy and it swapped without F")
-			check(game.at_feet == gun, "the Navy at his feet isn't the one he'd take up")
+			check(game.guns.at_feet == gun, "the Navy at his feet isn't the one he'd take up")
 			game.hud.toast_t = 0.0
-			game.swap_gun()
+			game.guns.swap_gun()
 			check(p.weapon.kind == "navy" and p.current == "colt" and p.weapon.loaded() == 6, "the loaded Navy isn't in his hand (%s, %d)" % [
 				p.weapon.kind, p.weapon.loaded()])
-			var left: Array = game.loose_guns.filter(func(g): return g.get("his", false))
+			var left: Array = game.guns.loose_guns.filter(func(g): return g.get("his", false))
 			check(left.size() == 1 and left[0]["kind"] == "colt" and left[0]["weapon"].loaded() == 0, "his empty Colt isn't lying there")
 			check(game.stats.get("guns swapped", 0) == 1, "not counted")],
 		[0.4, func():
 			p.weapon.trigger()
 			check(p.weapon.loaded() == 5, "the Navy didn't fire")],
 		[0.6, func():
-			check(not game.at_feet.is_empty() and game.at_feet["kind"] == "colt", "his own Colt isn't his to take back")
-			game.swap_gun()
+			check(not game.guns.at_feet.is_empty() and game.guns.at_feet["kind"] == "colt", "his own Colt isn't his to take back")
+			game.guns.swap_gun()
 			check(p.weapon.kind == "colt" and p.weapon.loaded() == 0, "his Colt's not back in his hand, empty")
-			var navy: Array = game.loose_guns.filter(func(g): return g["kind"] == "navy")
+			var navy: Array = game.guns.loose_guns.filter(func(g): return g["kind"] == "navy")
 			check(navy.size() == 1 and navy[0]["weapon"].loaded() == 5, "the Navy isn't lying there as he fired it")
 			step = "belt"
 			p.belt["powder"] = 9
@@ -158,7 +158,7 @@ func _plan() -> void:
 		[0.3, func():
 			p.global_position = gun["at"]],
 		[0.3, func():
-			game.swap_gun()
+			game.guns.swap_gun()
 			check(p.weapon.kind == "schofield" and p.weapon.reserve == 12 + Pickup.AMOUNT["colt"],
 				"a Schofield should take his Colt rounds (%s, %d)" % [p.weapon.kind, p.weapon.reserve])
 			step = "sawnoff"

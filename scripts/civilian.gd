@@ -1118,7 +1118,7 @@ func _next_gun() -> void:
 	if carried.is_empty():
 		load_size = _rir(4, 5)
 	if carried.size() < load_size:
-		gun = game.claim_gun(self, global_position, INF if carried.is_empty() else GATHER_NEAR)
+		gun = game.guns.claim_gun(self, global_position, INF if carried.is_empty() else GATHER_NEAR)
 		if not gun.is_empty():
 			st = St.TO_GUN
 			path = game.find_path(global_position, gun["at"])
@@ -1133,7 +1133,7 @@ func _next_gun() -> void:
 func _gather(delta: float) -> void:
 	match st:
 		St.TO_GUN:
-			if not game.loose_guns.has(gun):
+			if not game.guns.loose_guns.has(gun):
 				_let_go_of_gun()
 				st = St.IDLE
 			elif global_position.distance_to(gun["at"]) < 12.0 or _follow(walk):
@@ -1145,14 +1145,14 @@ func _gather(delta: float) -> void:
 			velocity = Vector2.ZERO
 			crouched = true
 			pose = "pick"
-			if not game.loose_guns.has(gun):
+			if not game.guns.loose_guns.has(gun):
 				_let_go_of_gun()
 				st = St.IDLE
 				return
 			desired = (gun["at"] - global_position).normalized()
 			work_t -= delta
 			if work_t <= 0.0:
-				game.take_gun(gun)
+				game.guns.take_gun(gun)
 				carried.append({"kind": gun["kind"], "ammo_kind": gun["ammo_kind"]})
 				if _rf() < 0.3:
 					_say(_line("work", ["Hm."]))

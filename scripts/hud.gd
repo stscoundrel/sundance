@@ -700,7 +700,7 @@ func _draw_plunger(p: Player) -> void:
 ## The gun at his feet he could swap for (F): its name and what's in it, there being
 ## no telling one from another in a heap of the dead.
 func _draw_take(p: Player) -> void:
-	var g: Dictionary = game.at_feet
+	var g: Dictionary = game.guns.at_feet
 	if g.is_empty() or game.state != "play" or toast_t > 0.0:
 		return
 	var slot: String = Player.SLOT[g["kind"]]

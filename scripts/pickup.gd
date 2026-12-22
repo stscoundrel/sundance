@@ -52,7 +52,7 @@ func _on_body(b: Node) -> void:
 				b.belt[kind] = b.belt.get(kind, 0) + AMOUNT[kind]
 		if kind in CARRY:
 			game.stats[kind + " picked up"] = game.stats.get(kind + " picked up", 0) + 1
-		game.sfx("pickup", null, 0.0, 0.06, game.peso_rng if kind == "peso" else (game.loot_rng if kind in CARRY else null))   # (the peso's own dice; the kit's, the loot's)
+		game.sfx("pickup", null, 0.0, 0.06, game.guns.peso_rng if kind == "peso" else (game.guns.loot_rng if kind in CARRY else null))   # (the peso's own dice; the kit's, the loot's)
 		queue_free()
 
 
