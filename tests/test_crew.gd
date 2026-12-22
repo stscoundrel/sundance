@@ -152,7 +152,7 @@ func _sweep() -> void:
 	var at := Iso.to_screen(DIRT)
 	for i in 8:
 		game.drip(game.player, at + Vector2(i * 9.0, i * 2.0))
-	game._shards(at + Vector2(20, 10), 20.0, Color(0.82, 0.9, 0.96), 6)
+	game.effects._shards(at + Vector2(20, 10), 20.0, Color(0.82, 0.9, 0.96), 6)
 	var near := func(): return game.decals.splats.filter(func(s): return s[0].distance_to(at + Vector2(30, 6)) < 50.0).size()
 	print("dirt by the hotel: %d marks, %d drops" % [near.call(), game.trails.size()])
 	queue.append([90.0, func():

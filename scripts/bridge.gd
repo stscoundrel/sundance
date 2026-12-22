@@ -220,8 +220,8 @@ func _blow(who: Actor) -> void:
 	var mid := (stubs[0] + stubs[1]) * 0.5
 	game.blast(pier, who, R, CORE)
 	for s in stubs:   # (fire and splinters all along the span)
-		game._blast_fx(s.lerp(mid, 0.4), 1.1, rng)
-	game._blast_fx(mid + Vector2(0, -4), 1.6, rng)
+		game.effects._blast_fx(s.lerp(mid, 0.4), 1.1, rng)
+	game.effects._blast_fx(mid + Vector2(0, -4), 1.6, rng)
 	game.sfx("boom", mid, 6.0, 0.05, rng)
 	game.add_shake(14.0)
 	game.make_noise(mid, 2000.0, "blast", who)
