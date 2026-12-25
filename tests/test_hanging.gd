@@ -24,19 +24,23 @@ extends SceneTree
 ##             to scout he comes back, fighting the stranger he keeps within reach
 ##             of his post, losing him he walks back to it, and the posse goes
 ##             without him.
+##   fallback - a third of the gang down and the rest fall back to a holdout: he
+##             stays at the foot of the steps, the man still up there to be hanged.
+##   fallback_after - the same with the man cut down already: still his place.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_hanging.gd
 
 var game: Node
 var frame := 0
 var failures := 0
 var step := ""
-var queue := ["setup", "rope", "rope_n", "rope_s", "kick", "spotted", "stopped", "stray", "aimed", "pinned", "tether"]
+var queue := ["setup", "rope", "rope_n", "rope_s", "kick", "spotted", "stopped", "stray", "aimed", "pinned", "tether", "fallback", "fallback_after"]
 # where the rope is shot from (tiles): across the plaza from the west, the north and the south
 const SIDES := {"rope": Vector2(27, 38), "rope_n": Vector2(32, 33.5), "rope_s": Vector2(31, 42)}
 var t := 0.0
 var phase := 0
 var mark := 0.0
 var flown: Node = null
+var post := Vector2.ZERO
 
 
 func _initialize() -> void:
@@ -268,6 +272,24 @@ func _process(delta: float) -> bool:
 			elif phase == 3 and t - mark > 15.0:
 				check(away < 10.0, "he didn't go back to his place (%.0f px off, st %d)" % [away, hm.st])
 				check(hm.st != Enemy.St.COMBAT, "still fighting nobody")
+				_next()
+		"fallback", "fallback_after":
+			var hm: Enemy = h().hangman
+			if phase == 0:
+				post = hm.global_position
+				if step == "fallback_after":
+					h().rope_shot(game.player)
+					check(h().state == "freed", "the man isn't loose: %s" % h().state)
+				# the fight lost at the far end of town, and the word to fall back
+				game.seen_pos = post + Vector2(0, 900)
+				game.gang_alarm.fallen = game.enemies.size()
+				game.gang_alarm.alarm = GangAlarm.SEND
+				phase = 1
+				mark = t
+			elif phase == 1 and t - mark > 5.0:
+				check(game.enemies.any(func(e): return e.alarm_role == "fortified"), "nobody fell back")
+				check(hm.global_position.distance_to(post) < 10.0, "he fell back to the %s, %.0f px from the gallows"
+					% [game.gang_alarm.holdout.get("name", "?"), hm.global_position.distance_to(post)])
 				_next()
 		"pinned":
 			var hm: Enemy = h().hangman
