@@ -80,6 +80,7 @@ var running := false
 var cover_pos := Vector2.INF
 var sees_player := false
 var known_corpses: Array[Enemy] = []
+var ice_shy := false       # he's seen the pond's ice go: he keeps off it (see Pond)
 var pool_look := 0.0
 var desired := Vector2.DOWN
 var repath_t := 0.0
@@ -1659,7 +1660,9 @@ func _do_reaction(delta: float) -> void:
 # ------------------------------------------------------------------ movement
 
 func path_to(target: Vector2) -> void:
-	path = game.find_path(global_position, target)
+	if ice_shy:
+		target = game.pond.ashore(target)
+	path = game.find_path(global_position, target, [], 3.5, ice_shy)
 	path_i = 0
 	repath_t = 0.6
 
@@ -2291,7 +2294,7 @@ func _think_warm() -> bool:
 		return false
 	var side := (home - f.global_position).normalized().rotated(warm_rng.randf_range(-0.9, 0.9))
 	var spot := f.global_position + side * 20.0
-	var way: PackedVector2Array = game.find_path(global_position, spot)
+	var way: PackedVector2Array = game.find_path(global_position, spot, [], 3.5, ice_shy)
 	if way.is_empty() or way[way.size() - 1].distance_to(spot) > 8.0:
 		return false   # (no getting to that side of it: another time)
 	warm_fire = f
@@ -2336,7 +2339,7 @@ func _think_relight() -> bool:
 		return false
 	var p: Vector2 = game.night.where(l)
 	var spot := p + (global_position - p).normalized() * 10.0
-	var way: PackedVector2Array = game.find_path(global_position, spot)
+	var way: PackedVector2Array = game.find_path(global_position, spot, [], 3.5, ice_shy)
 	if way.is_empty() or way[way.size() - 1].distance_to(spot) > 24.0:
 		return false
 	l["relighter"] = self
@@ -2824,7 +2827,10 @@ func die(from_dir: Vector2, shooter: Actor = null, how := "") -> void:
 	stick = null
 	_end_rescue()
 	super(from_dir, shooter, how)
-	if s:
+	if s and sunk:
+		game.lit.erase(s)   # (but not under the ice)
+		s.queue_free()
+	elif s:
 		s.drop()   # once it's lit, it's lit
 
 
@@ -3052,7 +3058,8 @@ func finish(by: Actor) -> void:
 	var gasping := gasp in ["rise", "aim"]
 	if gasping:   # dropped where he's propped, the gun falling from his hand
 		_pose_gasp("gasp_die")
-		game.guns.drop_gun(self)
+		if not sunk:
+			game.guns.drop_gun(self)
 	gasp = ""
 	if rescuer and is_instance_valid(rescuer):
 		rescuer._end_rescue()

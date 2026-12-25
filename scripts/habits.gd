@@ -484,7 +484,7 @@ func _go_off_for_nature() -> bool:
 		var at: Vector2 = hit["position"] + hit["normal"] * 9.0
 		if not _decent(at):
 			continue
-		var way: PackedVector2Array = man.game.find_path(man.home, at)
+		var way: PackedVector2Array = man.game.find_path(man.home, at, [], 3.5, man.ice_shy)
 		if way.is_empty() or way[way.size() - 1].distance_to(at) > 8.0:
 			continue
 		best = d
@@ -496,7 +496,7 @@ func _go_off_for_nature() -> bool:
 			var at: Vector2 = man.home + dir * (habit_rng.randf_range(far.x, far.y * 0.8) if at_party() else habit_rng.randf_range(70.0, 100.0))
 			if not man.game.ray(man.home, at, Iso.LAYER_WALL | Iso.LAYER_COVER).is_empty() or not _decent(at):
 				continue
-			var way: PackedVector2Array = man.game.find_path(man.home, at)
+			var way: PackedVector2Array = man.game.find_path(man.home, at, [], 3.5, man.ice_shy)
 			if way.is_empty() or way[way.size() - 1].distance_to(at) > 8.0:
 				continue
 			spot = at

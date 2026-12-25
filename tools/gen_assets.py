@@ -1644,6 +1644,44 @@ def gen_sfx(meta):
             slosh[k:k + len(blip)] += blip[:max(0, n - k)] * wrng.uniform(0.08, 0.25)
         write("wade" + ("" if i == 0 else "_%d" % (i + 1)), slosh, meta, 0.5)
 
+    # Silencio's pond (see Pond), on dice of its own: the ice breaking (a crack like a
+    # board snapping, then plates grinding and splintering), the groan of it about to go
+    # (a low bowing note that sags, small cracks running off through it), and the splash.
+    irng = np.random.default_rng(1908)
+    it = t_of(1.3)
+    brk = highpass(irng.normal(0, 1, len(it)), 1200) * np.exp(-it / 0.018) * 2.2
+    brk += lowpass(irng.normal(0, 1, len(it)), 260) * np.exp(-it / 0.16) * 2.0
+    for st in np.sort(irng.uniform(0.03, 0.95, 26)):   # (the plates going, one after another)
+        k = int(SR * st)
+        d = t_of(0.07)
+        f0 = irng.uniform(700, 2600)
+        snap = highpass(irng.normal(0, 1, len(d)), 1500) * np.exp(-d / 0.006)
+        snap += np.sin(2 * np.pi * f0 * d) * np.exp(-d / 0.018) * 0.5
+        n = min(len(snap), len(brk) - k)
+        brk[k:k + n] += snap[:n] * irng.uniform(0.3, 1.0) * np.exp(-st * 1.6)
+    write("ice_break", room(brk, irng, 0.18, 0.4), meta, 0.8, 1.4)
+    gt = t_of(1.0)
+    f = 150 * np.exp(-gt * 0.9) * (1 + 0.05 * lowpass(irng.normal(0, 1, len(gt)), 14) * 8)
+    gro = np.tanh(2.5 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.minimum(1, gt / 0.06) * np.exp(-gt / 0.4)
+    for st in np.sort(irng.uniform(0.05, 0.9, 11)):   # (cracks running off through it: each a chirp, falling)
+        k = int(SR * st)
+        d = t_of(0.05)
+        chirp = np.sin(2 * np.pi * np.cumsum(irng.uniform(1800, 3600) * np.exp(-d / 0.02) + 300) / SR) * np.exp(-d / 0.014)
+        n = min(len(chirp), len(gro) - k)
+        gro[k:k + n] += chirp[:n] * irng.uniform(0.4, 0.9)
+    write("ice_groan", room(gro, irng, 0.15, 0.4), meta, 0.6)
+    st_ = t_of(1.1)
+    spl = bandpass(irng.normal(0, 1, len(st_)), 300, 2600) * np.minimum(1, st_ / 0.02) * np.exp(-st_ / 0.2)
+    spl += lowpass(irng.normal(0, 1, len(st_)), 170) * np.exp(-st_ / 0.13) * 1.8
+    for _ in range(24):   # (the drops coming down)
+        k = int(irng.uniform(0.2, 0.95) * SR)
+        d = t_of(0.03)
+        f0 = irng.uniform(900, 2400)
+        blip = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.5 * d / 0.03)) / SR) * np.exp(-d / 0.008)
+        n = min(len(blip), len(spl) - k)
+        spl[k:k + n] += blip[:n] * irng.uniform(0.08, 0.25)
+    write("ice_splash", spl, meta, 0.7)
+
     # Puente de Plata's party turning out (see Turnout), each on its own dice. The
     # foreman's whistle: a pea whistle, shrill, the pea rattling in it, a short blast
     # and a long one, carrying across the valley.
