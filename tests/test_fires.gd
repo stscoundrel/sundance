@@ -58,8 +58,8 @@ func _process(delta: float) -> bool:
 		game.snowfall.squalls.assign([])
 		for e in game.enemies:
 			e.warm_at = INF
-			e.smoke_at = INF
-			e.nature_at = INF
+			e.habits.smoke_at = INF
+			e.habits.nature_at = INF
 	if frame <= 3:
 		return false
 	t += delta
@@ -76,7 +76,7 @@ func _process(delta: float) -> bool:
 				var burnt: float = fuel0 - game.fires[0].fuel
 				check(absf(burnt - 10.0 / Campfire.BURN_T) < 0.01, "%.3f burnt in 10 s" % burnt)
 				for e in game.enemies:
-					if e.revealed and e.st == Enemy.St.GUARD and e._post_fire() != null and e._at_ease():
+					if e.revealed and e.st == Enemy.St.GUARD and e._post_fire() != null and e.habits._at_ease():
 						man = e
 						break
 				check(man != null, "nobody at ease at a post by a fire")

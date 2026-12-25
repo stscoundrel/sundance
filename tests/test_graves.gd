@@ -90,7 +90,7 @@ func _start() -> Array:
 		[0.5, func():
 			for e: Enemy in game.enemies:
 				var g := Iso.to_grid(e.home)
-				if not e.visit_posts.is_empty():
+				if not e.habits.visit_posts.is_empty():
 					w = e
 				elif g.distance_to(Vector2(12.6, 27.0)) < 0.5:
 					shed = e
@@ -103,7 +103,7 @@ func _start() -> Array:
 			check(Iso.to_grid(w.home).distance_to(Vector2(17.0, 13.4)) < 0.5, "the watchman's not at the graves")
 			check(not w.lamp.is_empty(), "the watchman has no lantern")
 			check(not w.is_drunk() and not w.at_party(), "the watchman drinks")
-			check(w.visit_posts.size() == 2, "%d posts to visit" % w.visit_posts.size())
+			check(w.habits.visit_posts.size() == 2, "%d posts to visit" % w.habits.visit_posts.size())
 			check(ford.st == Enemy.St.PATROL, "the ford's man isn't on his rounds")
 			check(game.enemies.size() == 34, "%d company men" % game.enemies.size())],
 	]
@@ -116,22 +116,22 @@ func _visits() -> Array:
 		[0.0, func():
 			step = "visits"
 			home[0] = w.home
-			posts.append_array(w.visit_posts)],
+			posts.append_array(w.habits.visit_posts)],
 	]
 	# a visit at a time, one to each post
 	for i in 2:
 		s += [
 			[0.0, func():
-				w.visit_posts = PackedVector2Array(posts)
+				w.habits.visit_posts = PackedVector2Array(posts)
 				var to: Vector2 = posts[i % 2]
 				w.global_position = game.free_point_near(to + (home[0] - to).normalized() * 90.0, 20.0)
 				w.st = Enemy.St.GUARD
 				w.home = w.global_position
-				w.visit_at = game.clock],
+				w.habits.visit_at = game.clock],
 			[0.0, func(): return w.errand == "visit" and w.st == Enemy.St.ERRAND, 25.0],
-			[0.0, func(): return w.talk_with != null and w.talk_with.talk_with == w, 40.0],
+			[0.0, func(): return w.habits.talk_with != null and w.habits.talk_with.habits.talk_with == w, 40.0],
 			[0.5, func():
-				var m: Enemy = w.talk_with
+				var m: Enemy = w.habits.talk_with
 				if m == null:
 					check(false, "the talk's over at once")
 					return
@@ -140,10 +140,10 @@ func _visits() -> Array:
 				check(m.get_real_velocity().length() < 1.0, "the man he's visiting doesn't stand still for it")
 				check(m.eyes().x < 1.0, "the man he's visiting watches as ever, talking")
 				check(w.global_position.distance_to(m.global_position) < 60.0, "they talk from %.0f px" % w.global_position.distance_to(m.global_position))],
-			[0.0, func(): return w.talk_with == null and w.st != Enemy.St.ERRAND, 25.0],
+			[0.0, func(): return w.habits.talk_with == null and w.st != Enemy.St.ERRAND, 25.0],
 			[0.0, func():
 				check(w.st == Enemy.St.RETURN or w.st == Enemy.St.GUARD, "he's not going back after (st %d)" % w.st)
-				check(shed.alive and ford.alive and shed.talk_with == null and ford.talk_with == null, "the talk's left hanging")],
+				check(shed.alive and ford.alive and shed.habits.talk_with == null and ford.habits.talk_with == null, "the talk's left hanging")],
 		]
 	s += [
 		[0.0, func():
@@ -163,8 +163,8 @@ func _body() -> Array:
 			step = "body"
 			shed.silent_death = true
 			shed.die(Vector2.RIGHT, game.player)
-			w.visit_posts = PackedVector2Array([shed.home])
-			w.visit_at = game.clock],
+			w.habits.visit_posts = PackedVector2Array([shed.home])
+			w.habits.visit_at = game.clock],
 		[0.0, func(): return w.errand == "visit" and w.st == Enemy.St.ERRAND, 30.0],
 		[0.0, func(): return w.known_corpses.has(shed) or game.stats.get("missed", 0) > 0, 60.0],
 		[0.5, func():
@@ -182,8 +182,8 @@ func _rocks() -> Array:
 			ford.global_position = game.free_point_near(Iso.to_screen(Vector2(30.6, 25.6)), 12.0)
 			ford.silent_death = true
 			ford.die(Vector2.RIGHT, game.player)
-			w.visit_posts = PackedVector2Array([ford.home])
-			w.visit_at = game.clock],
+			w.habits.visit_posts = PackedVector2Array([ford.home])
+			w.habits.visit_at = game.clock],
 		[0.0, func(): return w.errand == "visit" and w.st == Enemy.St.ERRAND, 30.0],
 		[0.0, func(): return w.known_corpses.has(ford) or game.stats.get("missed", 0) > 0, 60.0],
 		[0.5, func():
@@ -200,8 +200,8 @@ func _missing() -> Array:
 			shed.global_position = Iso.to_screen(Vector2(4.0, 70.0))
 			shed.silent_death = true
 			shed.die(Vector2.RIGHT, game.player)
-			w.visit_posts = PackedVector2Array([shed.home])
-			w.visit_at = game.clock],
+			w.habits.visit_posts = PackedVector2Array([shed.home])
+			w.habits.visit_at = game.clock],
 		[0.0, func(): return w.errand == "visit" and w.st == Enemy.St.ERRAND, 30.0],
 		[0.0, func(): return game.stats.get("missed", 0) > 0, 60.0],
 		[0.0, func():

@@ -1,5 +1,5 @@
 extends SceneTree
-## The party's habits (Enemy: "party", at Puente de Plata's yard):
+## The party's habits (Habits: "party", at Puente de Plata's yard):
 ##   who      - the men posted at the party drink; the bridge's don't, nor the
 ##              detective or the marksman (sober types).
 ##   drink    - a swig: the bottle up, his eyes cut down while it is; and a drink can be
@@ -57,11 +57,11 @@ func _grid(e: Enemy) -> Vector2:
 ## Everyone's habits put off, bar what the test asks of a man.
 func _hush() -> void:
 	for e in game.enemies:
-		e.drink_at = INF
-		e.talk_at = INF
-		e.sky_at = INF
-		e.smoke_at = INF
-		e.nature_at = INF
+		e.habits.drink_at = INF
+		e.habits.talk_at = INF
+		e.habits.sky_at = INF
+		e.habits.smoke_at = INF
+		e.habits.nature_at = INF
 		e.warm_at = INF
 
 
@@ -117,16 +117,16 @@ func _plan() -> void:
 			drinker.tdata["tipple"] = 1.0   # (this one does it)
 			aim_was = float(drinker.tdata["aim"])
 			walk_was = drinker.walk
-			drinker.drink_at = game.clock],
+			drinker.habits.drink_at = game.clock],
 		[0.0, func():
-			if drinker.drink_t < 0.5:
+			if drinker.habits.drink_t < 0.5:
 				return false
 			check(drinker.eyes().x < 0.5, "sees as well with the bottle up (%.2f)" % drinker.eyes().x)
 			check(drinker.pose == "drink" or drinker.st != Enemy.St.GUARD, "the bottle's not up: %s" % drinker.pose), 3.0],
 		[0.0, func():
 			if not drinker.tdata.get("drunk", false):
 				return false
-			check(drinker.drink_t < 0.0, "drunk before the swig's done")
+			check(drinker.habits.drink_t < 0.0, "drunk before the swig's done")
 			check(float(drinker.tdata["aim"]) > aim_was * 1.5, "aims as well drunk (%.2f)" % drinker.tdata["aim"])
 			check(drinker.walk < walk_was, "walks as straight drunk")
 			check(game.stats.get("got drunk", 0) >= 1, "not counted"), 8.0],
@@ -136,20 +136,20 @@ func _plan() -> void:
 				for b in game.enemies:
 					if talker == null and a != b and a.alive and b.alive and a.st == Enemy.St.GUARD and b.st == Enemy.St.GUARD \
 							and a.revealed and b.revealed and a != drinker and b != drinker \
-							and a.global_position.distance_to(b.global_position) < Enemy.TALK_NEAR * 0.9:
+							and a.global_position.distance_to(b.global_position) < Habits.TALK_NEAR * 0.9:
 						talker = a
 						mate = b
 			check(talker != null, "no two men near enough to talk")
 			if talker:
-				talker.talk_at = game.clock],
+				talker.habits.talk_at = game.clock],
 		[0.0, func():
 			if talker == null:
 				return true
-			if talker.talk_with == null:
+			if talker.habits.talk_with == null:
 				return false
-			check(talker.talk_with.talk_with == talker, "talking to a man who isn't talking back")
+			check(talker.habits.talk_with.habits.talk_with == talker, "talking to a man who isn't talking back")
 			check(talker.eyes().x < 1.0 and talker.eyes().x > 0.5, "sees %.2f talking" % talker.eyes().x)
-			mate = talker.talk_with
+			mate = talker.habits.talk_with
 			return true, 3.0],
 		[0.6, func():
 			if talker == null:
@@ -162,27 +162,27 @@ func _plan() -> void:
 		[0.1, func():
 			if talker == null:
 				return true
-			check(talker.talk_with == null and mate.talk_with == null, "still talking after his mate's called away")],
+			check(talker.habits.talk_with == null and mate.habits.talk_with == null, "still talking after his mate's called away")],
 		[0.1, func():
 			step = "puff"
 			var e: Enemy = _of("guard").filter(func(x): return x != drinker and x != talker and x != mate and x.st == Enemy.St.GUARD)[0]
-			e.puff_until = game.clock + 10.0
+			e.habits.puff_until = game.clock + 10.0
 			check(e.eyes().x < 1.0, "sees as well with his cigar going")
-			e.puff_until = 0.0
+			e.habits.puff_until = 0.0
 			check(e.eyes().x == 1.0, "sees less with no cigar")],
 		[0.1, func():
 			step = "nature"
 			var n := 0
 			for e in game.enemies.filter(func(x): return x.at_party() and x.st == Enemy.St.GUARD and x != drinker and x != talker and x != mate):
-				if n >= 4 or not e._go_off_for_nature():
+				if n >= 4 or not e.habits._go_off_for_nature():
 					continue
 				n += 1
 				var at: Vector2 = e.errand_at
-				check(at.distance_to(e.home) >= Enemy.NATURE_FAR_PARTY.x - 10.0, "a %s went %.0f px off, among the party" % [e.kind, at.distance_to(e.home)])
-				check(game.night.light_at(at) <= Enemy.NATURE_DARK, "a %s went where it's lit (%.2f)" % [e.kind, game.night.light_at(at)])
+				check(at.distance_to(e.home) >= Habits.NATURE_FAR_PARTY.x - 10.0, "a %s went %.0f px off, among the party" % [e.kind, at.distance_to(e.home)])
+				check(game.night.light_at(at) <= Habits.NATURE_DARK, "a %s went where it's lit (%.2f)" % [e.kind, game.night.light_at(at)])
 				for o in game.enemies:
 					if o != e and o.alive and o.st == Enemy.St.GUARD:
-						check(o.global_position.distance_to(at) >= Enemy.NATURE_PRIVATE, "a %s went right by a %s" % [e.kind, o.kind])
+						check(o.global_position.distance_to(at) >= Habits.NATURE_PRIVATE, "a %s went right by a %s" % [e.kind, o.kind])
 				e.st = Enemy.St.GUARD   # (thought better of it: back to the party)
 				e.errand = ""
 				e.path_to(e.home)
@@ -197,7 +197,7 @@ func _plan() -> void:
 			shooter = drunks[0]
 			alarm_was = game.gang_alarm.alarm
 			sky_was = game.stats.get("rounds at the sky", 0)
-			shooter.sky_at = game.clock
+			shooter.habits.sky_at = game.clock
 			],
 		[0.0, func():
 			if shooter == null:
@@ -221,14 +221,14 @@ func _plan() -> void:
 				and e.kind_of_gun() == "pistol" and e.weapon.loaded() >= 3 and e.weapon.can_fire() and e.st == Enemy.St.GUARD)
 			if not other.is_empty():
 				var o: Enemy = other[0]
-				check(o._sky_shot(), "a %s wouldn't fire at the sky" % o.kind)
+				check(o.habits._sky_shot(), "a %s wouldn't fire at the sky" % o.kind)
 				o._break_off()
 				check(not o.revelry and o.rabble_shot < 0.0, "the party's round still pending after he's called off")
 			step = "dawn"
 			game.night.dawn = Vector2(game.clock - 20.0, 10.0)   # (day, all at once)
 			var n := 0
 			for e in game.enemies.filter(func(x): return x.at_party() and x.st == Enemy.St.GUARD):
-				if e._go_off_for_nature():
+				if e.habits._go_off_for_nature():
 					n += 1
 					e.st = Enemy.St.GUARD
 					e.errand = ""
