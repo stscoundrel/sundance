@@ -251,8 +251,8 @@ func _ready() -> void:
 		Captive.rng.randomize()
 		Brass.rng.randomize()
 		Enemy.peso_rng.randomize()
-		Enemy.habit_rng.randomize()
-		Enemy.party_rng.randomize()
+		Habits.habit_rng.randomize()
+		Habits.party_rng.randomize()
 		Enemy.shelter_rng.randomize()
 		Enemy.wake_rng.randomize()
 		Coffin.rng.randomize()
@@ -297,8 +297,8 @@ func _ready() -> void:
 		Civilian.guest_rng.seed = 163
 		Enemy.feud_rng.seed = 107
 		Enemy.peso_rng.seed = 109
-		Enemy.habit_rng.seed = 131
-		Enemy.party_rng.seed = 167
+		Habits.habit_rng.seed = 131
+		Habits.party_rng.seed = 167
 		Enemy.shelter_rng.seed = 137
 		Enemy.wake_rng.seed = 149
 		Coffin.rng.seed = 151
@@ -313,7 +313,7 @@ func _ready() -> void:
 		Turnout.follow_rng.seed = 223
 		Fireworks.rng.seed = 227
 		Night.dawn_rng.seed = 233
-		Enemy.visit_rng.seed = 239
+		Habits.visit_rng.seed = 239
 	_parse_args()
 	front._recall()
 	_setup_input()

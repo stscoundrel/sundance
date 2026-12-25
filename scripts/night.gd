@@ -582,10 +582,10 @@ func _see(delta: float, dk: float) -> void:
 		if a is Enemy:
 			var e: Enemy = a
 			e.cone.modulate.a = clampf(a.dark_seen - 1.0, 0.0, 1.0)   # (a shape has no cone)
-			if e.ember:   # (unseen, the cigar's ember is all of him, and it glows over the dark)
+			if e.habits.ember:   # (unseen, the cigar's ember is all of him, and it glows over the dark)
 				var bare := a.dark_seen < 1.5
-				e.ember.z_as_relative = not bare
-				e.ember.z_index = Z + 1 if bare else 1
+				e.habits.ember.z_as_relative = not bare
+				e.habits.ember.z_index = Z + 1 if bare else 1
 
 
 ## A short light: a muzzle flash, a blast, a match.

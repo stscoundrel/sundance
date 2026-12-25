@@ -57,11 +57,11 @@ func _waiters() -> Array:
 ## the door, bar what the test asks of one.
 func _hush() -> void:
 	for e in game.enemies:
-		e.drink_at = INF
-		e.talk_at = INF
-		e.sky_at = INF
-		e.smoke_at = INF
-		e.nature_at = INF
+		e.habits.drink_at = INF
+		e.habits.talk_at = INF
+		e.habits.sky_at = INF
+		e.habits.smoke_at = INF
+		e.habits.nature_at = INF
 		e.warm_at = INF
 	for c in _revellers():
 		c.sip_at = INF
@@ -181,7 +181,7 @@ func _plan() -> void:
 			waiter.glasses = Civilian.TRAY
 			waiter.st = Civilian.St.IDLE],
 		[0.0, func():
-			if man.drink_t < 0.0:
+			if man.habits.drink_t < 0.0:
 				return false
 			check(waiter.st == Civilian.St.SERVE, "not at his elbow with the tray")
 			check(waiter.glasses == Civilian.TRAY - 1, "the tray's not a glass down")

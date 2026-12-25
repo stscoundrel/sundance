@@ -142,8 +142,8 @@ func _process(delta: float) -> bool:
 				return false
 			check(man.dark_seen == 0.0, "not eased out of sight: %.2f" % man.dark_seen)
 			check(man.cone.modulate.a == 0.0, "his cone shows, him gone")
-			man.puff_until = game.clock + 30.0   # (a cigar going)
-			man._light_ember()
+			man.habits.puff_until = game.clock + 30.0   # (a cigar going)
+			man.habits._light_ember()
 			mark = t
 			step = "shape"
 		"shape":
@@ -152,7 +152,7 @@ func _process(delta: float) -> bool:
 				return false
 			check(man.dark_seen == 0.5, "not eased into a shape half faded: %.2f" % man.dark_seen)
 			check(man.cone.modulate.a == 0.0, "a shape with a cone")
-			check(man.ember.z_index == Night.Z + 1 and not man.ember.z_as_relative, "his ember not over the dark")
+			check(man.habits.ember.z_index == Night.Z + 1 and not man.habits.ember.z_as_relative, "his ember not over the dark")
 			var mat := man.legs_spr.material as ShaderMaterial
 			check(mat.get_shader_parameter("shaded") == 1.0 and mat.get_shader_parameter("fade") == 0.5, "not drawn as a shape half faded")
 			if man.ghost:
@@ -174,7 +174,7 @@ func _process(delta: float) -> bool:
 				return false
 			check(man.dark_seen == 2.0, "not eased into sight: %.2f" % man.dark_seen)
 			check(man.cone.modulate.a == 1.0, "no cone on a man seen")
-			check(man.ember.z_as_relative, "his ember still over the dark, him seen")
+			check(man.habits.ember.z_as_relative, "his ember still over the dark, him seen")
 			var mat := man.legs_spr.material as ShaderMaterial
 			check(mat.get_shader_parameter("shaded") == 0.0 and mat.get_shader_parameter("fade") == 1.0, "not drawn whole")
 			return _finish()

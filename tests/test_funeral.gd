@@ -157,8 +157,8 @@ func _guests() -> void:
 	# at their ease: a smoke and a call of nature come round sooner than in any town
 	for e in game.enemies:
 		if not e.tdata.get("mourning", false):
-			check(e.smoke_at - game.clock <= Enemy.SMOKE_EVERY.y * Enemy.WAKE_EASE + 0.1 and e.nature_at - game.clock <= Enemy.NATURE_EVERY.y * Enemy.WAKE_EASE + 0.1,
-				"%s is in no hurry for a smoke: %.0f s" % [e.kind, e.smoke_at - game.clock])
+			check(e.habits.smoke_at - game.clock <= Habits.SMOKE_EVERY.y * Habits.WAKE_EASE + 0.1 and e.habits.nature_at - game.clock <= Habits.NATURE_EVERY.y * Habits.WAKE_EASE + 0.1,
+				"%s is in no hurry for a smoke: %.0f s" % [e.kind, e.habits.smoke_at - game.clock])
 	check(game.civilians.any(func(c): return c.priest) and game.civilians.any(func(c): return c.undertaker), "no padre or no undertaker")
 
 

@@ -129,7 +129,7 @@ func _plan() -> void:
 			girl = ds[0]
 			man = girl.dancer
 			check(man != null and man.is_drunk(), "dancing with a sober man")
-			check(man.st == Enemy.St.ERRAND and man.errand == "dance" and man.dance_with == girl, "he's not dancing with her")
+			check(man.st == Enemy.St.ERRAND and man.errand == "dance" and man.habits.dance_with == girl, "he's not dancing with her")
 			check(girl.dance_c.distance_to(band.floor_at) < band.floor_r + 4.0, "not on the floor")
 			check(game.stats.get("dances", 0) >= 1, "no dance counted"), 40.0],
 		[0.0, func():
@@ -153,7 +153,7 @@ func _plan() -> void:
 			girl.dance_t = 30.0
 			girl.swap_with(girl2)
 			check(girl.dancer == m2 and girl2.dancer == man, "the men not swapped")
-			check(man.dance_with == girl2 and m2.dance_with == girl, "the men don't know it")
+			check(man.habits.dance_with == girl2 and m2.habits.dance_with == girl, "the men don't know it")
 			check(game.stats.get("partners swapped", 0) == 1, "no swap counted"), 40.0],
 		[0.0, func():
 			man = girl.dancer
@@ -165,7 +165,7 @@ func _plan() -> void:
 			if girl.st == Civilian.St.DANCE:
 				return false
 			check(girl.dancer == null, "still holding on to him")
-			check(man.dance_with == null, "he's still hers"), 2.0],
+			check(man.habits.dance_with == null, "he's still hers"), 2.0],
 		[0.0, func():
 			step = "stop"
 			var ps := _players()

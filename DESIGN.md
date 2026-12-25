@@ -982,7 +982,7 @@ under Bandit types; its guests, waiters and band under Townsfolk. Its tests:
   first light the stranger sees. Above him, at the miners' burying ground, a sober guard
   with a lantern keeps watch over the strike's dead (taken from the yard's drinkers, so
   the count's the same), and every minute or two (50-110 s, on his own dice,
-  `Enemy.visit_rng`) walks over to the man at the shed or the man by the ford, finds
+  `Habits.visit_rng`) walks over to the man at the shed or the man by the ford, finds
   him at his post or on his round, and the two stand and talk 10-18 s ("talk" pose, a
   "..." over them, each half watching), then he walks back (a placement's `"visits"`:
   the posts, how often, how long). The man he goes to see dead: he walks right up to
@@ -1373,7 +1373,7 @@ breaks out on them. A bad one is buried (he lived by the gun, he died by the gun
   cones put away and their hands empty (the "unarmed" look, baked for their bodies
   by `template_guns`) till he's out; each goes for his gun when he comes to. The
   rest are at their ease: a smoke and a call of nature come round about three times
-  as often as in any town (`Enemy.WAKE_EASE`), and three girls from the cantina are
+  as often as in any town (`Habits.WAKE_EASE`), and three girls from the cantina are
   out among them, one on its porch and one at each dinner, talking to whoever's
   standing about (real townsfolk: shoot one and she's an innocent).
   Gunfire, a comrade's shout or the crash of the lid doesn't send a man into the
@@ -2331,7 +2331,7 @@ carried, which you collect by walking over them.
   a trick!") and the whole post comes to see who's throwing it, suspicious and wary.
   A peso nobody hears, or one he gets to first, is his to pick up again. Its own dice
   (`Enemy.peso_rng`, `game.peso_rng`).
-- **Habits** (`Enemy._habits`; `tests/test_habits.gd`): a man standing his post,
+- **Habits** (`scripts/habits.gd`, a man's own as `Enemy.habits`; `tests/test_habits.gd`): a man standing his post,
   calm, with the town quiet 20 s and nobody of his post already off, has his habits.
   *A smoke*, every 60-150 s: ten seconds fishing in his pockets with his head bent to
   his cupped hand, a match flaring at about six (its scratch heard close by), his sight
@@ -2352,7 +2352,7 @@ carried, which you collect by walking over them.
   found him), and the mate
   goes to see ("¿Pepe?"), to the wall the man went off to (not wherever his body's been
   hauled), and finds what there is to find. Anything that calls him off
-  ends it. Their own dice (`Enemy.habit_rng`).
+  ends it. Their own dice (`Habits.habit_rng`).
 - **A party's habits** (the map's `"party"`: a spot and a reach, Puente de Plata's
   yard and forecourt; `tests/test_party.gd`). Knobs, not one town's code, so another
   town could take them up. *A swig*, every 25-70 s for a man posted within the party's
@@ -2375,7 +2375,7 @@ carried, which you collect by walking over them.
   three rounds in it at least), every
   40-120 s, lets one off and whoops ("Yee-haw!"). It's a flash and a crack and nothing
   more: no alarm, nobody comes to look (`"revelry"`, `Weapon.salute`), so a shot at a
-  party is nothing strange. Their own dice (`Enemy.party_rng`).
+  party is nothing strange. Their own dice (`Habits.party_rng`).
 - **The rabble** (`"rabble"` per type; `tests/test_rally.gd`): in a big fight, with
   eight or more of them in combat round the stranger, the rank and file given to it
   (drunks most, revolucionarios, soldaderas and bandidos often, a few cowboys,
@@ -3506,6 +3506,9 @@ seconds. A body dragged away leaves it behind.
     and the tally, why he died, the town's record kept for the funeral, the credits.
 
   What many scripts call is still called on the game (`game.blood`), which hands it on.
+- A bandit is `scripts/enemy.gd`: his senses, his nerves, his fighting and what he's about.
+  What he does with himself while nothing's up is `scripts/habits.gd` (`Enemy.habits`, one to
+  a man, handed him to work on): smokes, drinks, talk, visits, calls of nature, the dance.
 - The view: no stretch mode; the camera's zoom and the HUD's scale are worked out from
   the window (`view_fit` in `game.gd`, again on every resize). The art is always a whole
   number of screen pixels to a world pixel, at least 3 (a 1280x720 window shows 427x240

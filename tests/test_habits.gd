@@ -1,5 +1,5 @@
 extends SceneTree
-## A man at his post has his habits (Enemy._habits). In San Miguel, the rest of the
+## A man at his post has his habits (see Habits). In San Miguel, the rest of the
 ## gang held still:
 ##   smoke   - he lights up: ten seconds of patting pockets and a match, his sight
 ##             cut short and narrow; then he's smoking it, his eyes nearly his own again.
@@ -66,8 +66,8 @@ func _pair(with_mate: bool) -> void:
 	if mate:
 		used.append(mate)
 		mate.process_mode = Node.PROCESS_MODE_INHERIT
-		mate.smoke_at = INF
-		mate.nature_at = INF
+		mate.habits.smoke_at = INF
+		mate.habits.nature_at = INF
 
 
 func _next() -> void:
@@ -87,21 +87,21 @@ func _next() -> void:
 	match SCENES[scene_i]:
 		"smoke":
 			_pair(false)
-			man.smoke_at = game.clock
-			man.nature_at = INF
+			man.habits.smoke_at = game.clock
+			man.habits.nature_at = INF
 		"nature":
 			_pair(false)
-			man.nature_at = game.clock
-			man.smoke_at = INF
+			man.habits.nature_at = game.clock
+			man.habits.smoke_at = INF
 		"missed":
 			_pair(true)
-			man.nature_at = game.clock
-			man.smoke_at = INF
+			man.habits.nature_at = game.clock
+			man.habits.smoke_at = INF
 		"action":
 			_pair(false)
 			game.level_entry["action"] = true
-			man.nature_at = game.clock
-			man.smoke_at = INF
+			man.habits.nature_at = game.clock
+			man.habits.smoke_at = INF
 
 
 func _process(delta: float) -> bool:
@@ -112,8 +112,8 @@ func _process(delta: float) -> bool:
 		game.player.global_position = Iso.to_screen(Vector2(1.0, 62.0))   # out of everyone's sight
 		for e in game.enemies:
 			e.process_mode = Node.PROCESS_MODE_DISABLED
-			e.smoke_at = INF
-			e.nature_at = INF
+			e.habits.smoke_at = INF
+			e.habits.nature_at = INF
 	if frame <= 3:
 		return false
 	if scene_i < 0:
@@ -125,15 +125,15 @@ func _process(delta: float) -> bool:
 	t += delta
 	match SCENES[scene_i]:
 		"smoke":
-			if man.smoke_t >= 0.0:
+			if man.habits.smoke_t >= 0.0:
 				lit = true
 				cut = minf(cut, man.view_range() / Enemy.VIEW)
 				posed = posed or man.pose == "smoke"
 			elif lit:
 				check(cut < 0.4, "his sight was %.2f of itself, lighting up" % cut)
 				check(posed, "not in the smoke pose")
-				check(t >= Enemy.SMOKE_LIGHT - 0.1, "lit in %.1f s" % t)
-				check(man.puff_until > game.clock and man.eyes() == Enemy.PUFF_EYES, "not smoking it, eyes nearly his own")
+				check(t >= Habits.SMOKE_LIGHT - 0.1, "lit in %.1f s" % t)
+				check(man.habits.puff_until > game.clock and man.eyes() == Habits.PUFF_EYES, "not smoking it, eyes nearly his own")
 				_next()
 			elif t > 3.0:
 				check(false, "he never lit up")
@@ -144,7 +144,7 @@ func _process(delta: float) -> bool:
 				cut = minf(cut, man.view_range() / Enemy.VIEW)
 				posed = posed or man.pose == "relieve"
 				var d := man.global_position.distance_to(man.home)
-				check(d > Enemy.NATURE_FAR.x * 0.6 and d < Enemy.NATURE_FAR.y + 10.0, "%.0f px from his post" % d)
+				check(d > Habits.NATURE_FAR.x * 0.6 and d < Habits.NATURE_FAR.y + 10.0, "%.0f px from his post" % d)
 				check(man.facing.dot(man.errand_face) > 0.8, "not facing the wall")
 				check(man.unaware(), "not unaware at it")
 			elif at_wall and man.st == Enemy.St.GUARD and man.global_position.distance_to(man.home) < 8.0:
@@ -156,14 +156,14 @@ func _process(delta: float) -> bool:
 				_next()
 		"missed":
 			if man.alive and man.st == Enemy.St.ERRAND and man.errand_t > 0.0:
-				check(mate.waiting_on == man, "his mate isn't keeping count")
+				check(mate.habits.waiting_on == man, "his mate isn't keeping count")
 				man.silent_death = true
 				man.die(Vector2.RIGHT, game.player, "death_slump")   # (the knife's quiet takedown)
 				man.killed_with = "knife"
 				wall = man.errand_at
 				man.global_position = game.free_point_near(man.home + (man.home - wall) * 1.5, 60.0)   # (hauled off, and hidden)
 				game.blood_pools.clear()   # (and nothing at the wall to draw his mate there but the wall)
-				man.errand_since -= Enemy.NATURE_MISSED - 3.0   # (he's been gone a while already)
+				man.errand_since -= Habits.NATURE_MISSED - 3.0   # (he's been gone a while already)
 			elif not man.alive:
 				if mate.st == Enemy.St.INVESTIGATE:
 					check(game.stats.get("missed mate", 0) == 1, "off to look, but not for his mate")
@@ -174,7 +174,7 @@ func _process(delta: float) -> bool:
 					check(false, "his mate never went to look (st %d)" % mate.st)
 					_next()
 			elif t > 30.0:
-				check(false, "no call of nature to stage it (st %d, at ease %s, mate waiting %s)" % [man.st, man._at_ease(), mate.waiting_on])
+				check(false, "no call of nature to stage it (st %d, at ease %s, mate waiting %s)" % [man.st, man.habits._at_ease(), mate.habits.waiting_on])
 				_next()
 		"action":
 			check(man.st != Enemy.St.ERRAND, "off for a call of nature in a fight's town")

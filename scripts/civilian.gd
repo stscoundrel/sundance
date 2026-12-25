@@ -2251,7 +2251,7 @@ func _go_dance() -> bool:
 		elif c != self and c.alive and c.st != St.GONE:
 			taken.append(c.global_position)
 	for e in game.enemies:
-		if e != dancer and e.alive and e.dance_with == null:
+		if e != dancer and e.alive and e.habits.dance_with == null:
 			taken.append(e.global_position)
 	dance_c = game.band.floor_spot(dance_rng, taken)
 	dance_a = dance_rng.randf() * TAU
@@ -2283,7 +2283,7 @@ func is_dancing() -> bool:
 
 
 func _dance(delta: float) -> void:
-	if not _dances() or not is_instance_valid(dancer) or not dancer.alive or dancer.dance_with != self \
+	if not _dances() or not is_instance_valid(dancer) or not dancer.alive or dancer.habits.dance_with != self \
 			or not (dancer.st == Enemy.St.ERRAND and dancer.errand == "dance"):
 		_leave_floor()   # (the music's stopped, or he's been called away, or worse)
 		return
@@ -2327,8 +2327,8 @@ func swap_with(other: Civilian) -> void:
 	var theirs := other.dancer
 	dancer = theirs
 	other.dancer = mine
-	theirs.dance_with = self
-	mine.dance_with = other
+	theirs.habits.dance_with = self
+	mine.habits.dance_with = other
 	mine.set_meta("danced", game.clock)
 	theirs.set_meta("danced", game.clock)
 	dance_t = dance_rng.randf_range(DANCE_T.x, DANCE_T.y)
@@ -2348,8 +2348,8 @@ func _leave_floor() -> void:
 
 
 func _let_go_of_dancer() -> void:
-	if is_instance_valid(dancer) and dancer.dance_with == self:
-		dancer.dance_with = null
+	if is_instance_valid(dancer) and dancer.habits.dance_with == self:
+		dancer.habits.dance_with = null
 	dancer = null
 
 
