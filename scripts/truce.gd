@@ -90,6 +90,8 @@ func gang_sees_him(g: String) -> void:
 
 ## One of their own found dead: whose doing was it?
 func weigh_death(finder: Enemy, dead: Enemy) -> void:
+	if dead.killed_with == "ice":
+		return   # (cracked ice went under him: that's nobody's murder)
 	if war or not game.level.has("turf") or dead.gang == "" or finder.gang != dead.gang:
 		return
 	var g := dead.gang

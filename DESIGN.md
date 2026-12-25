@@ -808,6 +808,34 @@ runner home and his gang's men in, a runner shot, and the pushes by turns.
 knifed man blamed on the other gang, the porch pair shooting it out, a gang digging
 in, and each reason for blame on its own.
 
+**The pond** (the map's `"ice"`, `scripts/pond.gd`, `game.pond`). The ice bears any
+number of men, and a round only chips it, but dynamite breaks it: a blast on it opens
+a hole (0.63 of the blast's reach across the ground, ragged, never quite to the
+shore), and whoever's standing there goes under, the stranger like the rest of them: no
+last stand, and the end screen says why. Out as far as the blast's ring the ice is
+cracked. It groans under a man who steps on it, and 0.3 to 0.9 s later it goes, from
+under him wherever on it he's got to (`Pond.GIVES`; the user: at a flat second the first man always
+walked clear); one who's off the cracks by then is safe. It's never weight alone that breaks
+it (the user's choice: the outlaws from the camp all come in over the pond, up to
+seven or eight of them on it together, and would drown themselves). So that's the
+ambush: 25 s after the runner's home they come out over the ice from its north-west
+corner in a string, and a stick thrown just before finds them there.
+He's seen to go (the user: at first the men just vanished): a column of water thrown
+up, in to the waist with his arms up, thrashing, down to the neck, under, about two
+seconds in all (`Pond.Sinking`: a likeness of him from the first frames of
+`death_back`, let down past the waterline and clipped there, so nothing new is baked).
+A drowned man leaves only his hat on the water, come up where he was: no body, no gun, no cartridges, and
+what was lying there (guns, bodies, a lit stick, which goes out) goes down too. The
+gold doesn't: it fetches up on the edge. The stranger's credited for the men his
+blast put in the water, straight off or by its cracks, but a man lost to cracked ice
+is nobody's murder: it doesn't break the truce. A hole stays for good, shut to feet but not to rounds. Any man
+who sees the ice go (340 px, a clear line; 200 px for a patch going) keeps off the
+pond after that (`Enemy.ice_shy`): his ways go round it, he takes his post on the bank, and
+he stops at the shore for a man out on it. One who didn't see it comes across as
+before, round the hole. How it breaks is on its own dice (`Pond.rng`). Tipping a
+body into the hole is not in, for now (the user). `tests/test_pond.gd` checks the hole,
+who keeps off, the cracks, the gold and a stick in the water, and the stranger going under.
+
 **Footprints** (`scripts/footprints.gd`). Everyone walking the snow leaves boot
 prints, a stride (8 px) apart, left and right: the stranger, both gangs. Not on the
 trodden streets (one more set is nothing among the rest) and not on the ice. They
@@ -822,9 +850,7 @@ The gangs' prints are only to look at. So the way through town is the streets (n
 tracks, but in the open) or the snow (cover, and a trail behind him), and a squall
 covers him twice over. `tests/test_snow.gd` checks his prints and where they don't
 go, theirs, the filling, a guard on his tracks and one not on filled ones, and a
-squall's sight, white-out and filling. For now the
-ice is ground like any other; anything it does (going through it, a blast breaking
-it under the gang) waits on the user. `tests/test_silencio.gd` checks the snow
+squall's sight, white-out and filling. `tests/test_silencio.gd` checks the snow
 on everything, the pond at the edge, the gangs and their alarms, the ways from the
 horse, and a quiet spell.
 
@@ -3487,6 +3513,7 @@ seconds. A body dragged away leaves it behind.
     chooses, Esc's menu, and what's kept of his choices between sittings.
   - `scripts/gang_alarm.gd` (`game.gang_alarm`): the gang's alarm and its stages, each
     gang's losses and holdout.
+  - `scripts/pond.gd` (`game.pond`): Silencio's ice, the holes blown in it and who goes under.
   - `scripts/truce.gd` (`game.truce`): Silencio's truce between its two gangs, whose doing a
     death was, and the street war.
   - `scripts/loose_guns.gd` (`game.guns`): guns lying in the dirt and what falls with a dead

@@ -55,6 +55,7 @@ var propped := false       # alive, but down in the dirt: drawn whole from _deat
 var lie_dir := -1          # which way his hurtbox is laid along him, lying there
 var stand_shape: Shape2D   # (and the one he had on his feet)
 var blasted := false       # being hit by dynamite (just for the length of the hit)
+var sunk := false          # gone through the ice (see Pond): nothing of him left lying
 var lift := Vector2.ZERO   # drawn this far off his ground point (up on the gallows)
 # Wounded, he bleeds till he's bandaged: a drop in the dirt every few steps (and
 # now and then where he stands), a trail anyone can follow.
@@ -528,9 +529,11 @@ func die(from_dir: Vector2, shooter: Actor = null, how := "") -> void:
 	_death = how if how != "" else _pick_death(shooter)
 	if weapon:
 		weapon.abort()
-		game.guns.drop_gun(self)
+		if not sunk:
+			game.guns.drop_gun(self)
 	update_anim(0.0)
-	game.lay_pool(self)
+	if not sunk:
+		game.lay_pool(self)
 	died.emit(self)
 
 

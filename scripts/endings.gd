@@ -111,6 +111,8 @@ func why_dead() -> PackedStringArray:
 			cause = "Bled out."
 		"blast":
 			cause = "Killed in a blast."
+		"drowned":
+			cause = "The ice went from under you."
 		"own_blast":
 			cause = "Caught in your own blast."
 		"own_mines":

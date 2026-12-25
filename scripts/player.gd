@@ -897,7 +897,9 @@ func die(from_dir: Vector2, shooter: Actor = null, how := "") -> void:
 ## he was down, or a round; who, how far off, and how many were on him at the end.
 func _note_death(shooter: Actor) -> void:
 	var how := "shot"
-	if blasted:
+	if sunk:
+		how = "drowned"
+	elif blasted:
 		how = "blast"
 		if shooter == self:
 			how = "own_mines" if game.blast_mine else "own_blast"
@@ -913,7 +915,7 @@ func _note_death(shooter: Actor) -> void:
 			on_him[h[1]] = true
 	var far := shooter.global_position.distance_to(global_position) if shooter and shooter != self else 0.0
 	death = {"how": how, "by": shooter, "range": "close" if far > 0.0 and far < 80.0 else ("long" if far > 420.0 else ""),
-		"many": on_him.size() >= 3 and how != "chainfire"}   # (his own gun did it, however many were on him)
+		"many": on_him.size() >= 3 and not how in ["chainfire", "drowned"]}   # (his own gun did it, however many were on him)
 
 
 # ------------------------------------------------------------------ the last stand

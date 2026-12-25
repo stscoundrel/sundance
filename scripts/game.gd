@@ -88,6 +88,7 @@ var director: Director = null   # a level's waves, if it has any
 var snowfall: Snowfall = null   # a snowy map's weather (see Snowfall), if it has any
 var drifts: Drifts = null       # and the snow covering the dead (see Drifts)
 var puddles: Puddles = null   # the rain's puddles (see Puddles), if it's raining
+var pond: Pond = null         # the frozen pond, and the holes in it (see Pond), if there's one
 var footprints: Footprints = null   # and the tracks everyone leaves in its snow
 var sight := 1.0                # of a man's sight the weather leaves him (Snowfall: snow, a squall)
 var music: Music = null   # the level's score, if levels.json gives it one (see Music)
@@ -215,6 +216,7 @@ func _ready() -> void:
 		MGun.rng.randomize()
 		Minefield.rng.randomize()
 		Strongbox.rng.randomize()
+		Pond.rng.randomize()
 		Snowfall.rng.randomize()
 		Civilian.guest_rng.randomize()
 		Civilian.party_rng.randomize()
@@ -293,6 +295,7 @@ func _ready() -> void:
 		MGun.rng.seed = 79
 		Minefield.rng.seed = 83
 		Strongbox.rng.seed = 101
+		Pond.rng.seed = 241
 		Snowfall.rng.seed = 103
 		Civilian.guest_rng.seed = 163
 		Enemy.feud_rng.seed = 107
@@ -1088,6 +1091,10 @@ func _spawn_actors() -> void:
 		strongbox = Strongbox.new()
 		world.add_child(strongbox)
 		strongbox.setup(self, Vector2(level["strongbox"][0], level["strongbox"][1]), Vector2(level["horse"][0], level["horse"][1]))
+	if not level.get("ice", []).is_empty():
+		pond = Pond.new()
+		pond.setup(self)
+		add_child(pond)
 	if level.has("bridge"):
 		bridge = Bridge.new()
 		world.add_child(bridge)
@@ -1427,11 +1434,15 @@ func _nearest_free(c: Vector2i) -> Vector2i:
 
 ## A walkable route. `avoid` is a list of routes to steer clear of: cells along them
 ## (away from both ends) cost more, so the pathfinder prefers another way round.
-func find_path(from: Vector2, to: Vector2, avoid: Array = [], penalty := 3.5) -> PackedVector2Array:
+## `off_ice`: for a man who's seen the pond's ice break, and won't cross it if he can help it.
+func find_path(from: Vector2, to: Vector2, avoid: Array = [], penalty := 3.5, off_ice := false) -> PackedVector2Array:
 	counts["paths"] += 1
 	var a := _nearest_free(_cell(from))
 	var b := _nearest_free(_cell(to))
 	var touched: Array[Vector2i] = []
+	off_ice = off_ice and pond != null
+	if off_ice:
+		pond.weigh(touched)
 	for route in avoid:
 		_weigh_route(route, from, to, touched, penalty)
 	var t_path := Time.get_ticks_usec()
@@ -1458,7 +1469,7 @@ func find_path(from: Vector2, to: Vector2, avoid: Array = [], penalty := 3.5) ->
 	var i := 0
 	while i < turns.size():
 		var j := i
-		while j + 1 < turns.size() and clear_path(cur, turns[j + 1]):
+		while j + 1 < turns.size() and clear_path(cur, turns[j + 1]) and not (off_ice and pond.crosses(cur, turns[j + 1])):
 			j += 1
 		out.append(turns[j])
 		cur = turns[j]
@@ -1507,7 +1518,9 @@ func plan_hunt(e: Enemy, target: Vector2) -> Dictionary:
 	hunts = hunts.filter(func(h): return is_instance_valid(h["hunter"]) and h["hunter"].alive \
 		and h["hunter"] != e and clock - float(h["at"]) < 12.0)
 	var me := e.global_position
-	var direct := find_path(me, target)
+	if e.ice_shy:
+		target = pond.ashore(target)
+	var direct := find_path(me, target, [], 3.5, e.ice_shy)
 	var my_side := approach_dir(direct, target)
 	var ahead := hunts.filter(func(h): return h["target"].distance_to(target) < 100.0 \
 		and h["from"].distance_to(me) < 220.0 \
@@ -1525,7 +1538,7 @@ func plan_hunt(e: Enemy, target: Vector2) -> Dictionary:
 			avoid.append(h["path"])
 		# a gentle nudge first, then harder; only a way in from another side counts
 		for penalty in [3.5, 9.0]:
-			var round_ := find_path(me, goal, avoid, penalty)
+			var round_ := find_path(me, goal, avoid, penalty, e.ice_shy)
 			if abs(approach_dir(round_, target).angle_to(my_side)) > deg_to_rad(50.0) \
 					and _length(me, round_) < _length(me, direct) * 1.8 + 60.0:
 				route = round_
@@ -2134,9 +2147,10 @@ func _on_enemy_died(e: Actor) -> void:
 		c.witness_death(e.global_position)
 	if _args.has("bot"):
 		print("%.1fs  %s down, %d left" % [(Time.get_ticks_msec() - start_time) / 1000.0, e.kind, alive_enemies()])
-	guns._drop_kit(e)
+	if not e.sunk:
+		guns._drop_kit(e)
 	var ammo: String = e.weapon.ammo()
-	if Pickup.AMOUNT.has(ammo):   # nothing to take from a derringer
+	if Pickup.AMOUNT.has(ammo) and not e.sunk:   # nothing to take from a derringer
 		# (the poacher's Sharps rounds, new to the table, fall where he lies: no dice,
 		# so the fights the tests replay stay as they were)
 		var off := Vector2(3, 4) if ammo == "sharps" else Vector2(randf_range(-6, 6), 4)
@@ -2434,6 +2448,8 @@ func blast(at: Vector2, by: Actor, r := Dynamite.R, core := Dynamite.CORE, mine 
 	if night:
 		night.flash(at, "blast")
 	stats["blasts"] = stats.get("blasts", 0) + 1
+	if pond:
+		pond.blasted(at, r, by)   # (whoever's standing where it opens is gone before the blast gets to him)
 	var hurt: Array[Actor] = []
 	hurt.append(player)
 	hurt.append_array(enemies)
