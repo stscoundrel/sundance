@@ -298,8 +298,9 @@ watching, warier (else the town would never go quiet: the mayor would keep his h
 down for good). And when the hanging's over, one way or another, he's still the
 gallows' man: he fights the stranger while he can see him but never from more than
 140 px off his post (`Enemy.LEASH`), backing up to it if he has to; lose the
-stranger three seconds, or be sent anywhere (a search, a scout, a holdout), and he
-walks back to his place by the steps. The posse goes without him, and he's never
+stranger three seconds, or be sent anywhere (a search, a scout), and he
+walks back to his place by the steps. The gang falls back to a holdout without him,
+the posse goes without him, and he's never
 the one sent running to the saloon for the reserve. The alarm doesn't hurry it; only the stranger in the hangman's own sights
 does, and then he goes for the lever ("¡Ahora!"): two seconds, and a shot in them
 stops it. With the hangman dead nobody drops him, not even at noon, and a banner
@@ -333,7 +334,8 @@ tied to a post elsewhere too. `tests/test_hanging.gd` plays the rope shot aimed 
 west, north and south), the kicking out, the hangman spotting him early, the hangman
 stopped and the knife, a bandit's stray round, the stranger's round at the man (the
 rope, as far as he's concerned), the hangman pinned under fire and calming
-down after, and the hangman kept to the gallows once it's over (`tether`); every other test on the default town sets `no_hanging`.
+down after, the hangman kept to the gallows once it's over (`tether`), and kept there
+when the gang falls back, before the hanging and after (`fallback`); every other test on the default town sets `no_hanging`.
 
 **The prisoner** (Cruz Verde: a level's `"captive"`, run by `scripts/captive.gd`).
 One of the stranger's own (the same `captive` body as San Miguel's condemned man,
@@ -369,7 +371,7 @@ the whole fort pay for it." The guard is posted like the hangman (`Enemy.posted`
 tethered to the pole all level, never the posse's, a runner or a rescuer. The end
 card: "the prisoner: saved" or "shot dead, you failed him". `tests/test_captive.gd`
 plays the quiet, the count to the end, the guard stopped and El General's count, the
-knife, the rounds, and the blasts; every other Cruz Verde test sets `no_captive`.
+knife, the rounds, the blasts, and the guard kept to the pole when the garrison falls back; every other Cruz Verde test sets `no_captive`.
 A level can keep its man otherwise (Puente de Plata's strike leader): `"starts":
 "turnout"` (the count from the party turning out or the bridge down, not the first
 shot), `"refuge"` and `"via"` (where he goes once he's loose, and by which way), and
@@ -2051,7 +2053,8 @@ carried, which you collect by walking over them.
     the holdout furthest from the fight (cantina, bank, church or stable, from
     `town.json`), "¡Al cantina, muchachos!" (Puente de Plata's company men, with no
     Spanish: "To the bunkhouse, boys!"), run there and dig in behind its cover,
-    facing the way he'll come. The stranger then has a held position to crack.
+    facing the way he'll come. The stranger then has a held position to crack. The
+    hangman and the captor at the pole (`Enemy.posted`) don't go: they keep their places.
   News travels with people: a man who runs from the fight runs to his comrades if
   there are any not back towards the stranger, and when he reaches them ("He's
   killing everyone!") they're on edge and the alarm goes up. Cutting him down keeps

@@ -20,13 +20,15 @@ extends SceneTree
 ##              doesn't.
 ##   blast    - dynamite going off close by (well inside a blast's killing core)
 ##              leaves him standing; one right on him doesn't.
+##   fallback - a third of the garrison down and the rest fall back to a holdout: the
+##              guard stays at the pole.
 ##   godot --headless --path . --fixed-fps 60 -s tests/test_captive.gd
 
 var game: Node
 var frame := 0
 var failures := 0
 var step := ""
-var queue := ["setup", "quiet", "executed", "general", "cut", "rounds", "blast"]
+var queue := ["setup", "quiet", "executed", "general", "cut", "rounds", "blast", "fallback"]
 var t := 0.0
 var phase := 0
 var mark := 0.0
@@ -229,6 +231,20 @@ func _process(delta: float) -> bool:
 				mark = t
 			elif phase == 2 and t - mark > 0.5:
 				check(not m.alive, "a stick right on him didn't")
+				_next()
+		"fallback":
+			var g: Enemy = c().guard
+			if phase == 0:
+				# the fight lost somewhere far off, and the word to fall back
+				game.seen_pos = c().spots[0] + Vector2(0, 900)
+				game.gang_alarm.fallen = game.enemies.size()
+				game.gang_alarm.alarm = GangAlarm.SEND
+				phase = 1
+				mark = t
+			elif phase == 1 and t - mark > 5.0:
+				check(game.enemies.any(func(e): return e.alarm_role == "fortified"), "nobody fell back")
+				check(g.global_position.distance_to(c().spots[0]) < 10.0, "the guard fell back to the %s, %.0f px from the pole"
+					% [game.gang_alarm.holdout.get("name", "?"), g.global_position.distance_to(c().spots[0])])
 				_next()
 	return false
 

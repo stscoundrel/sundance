@@ -116,7 +116,7 @@ func _one_gang_alarm(g: String, gs: Dictionary, delta: float) -> void:
 		if gs["holdout"].is_empty():
 			_pick_holdout(g, gs, holdouts)
 		for e in far:
-			if e.alarm_role != "fortified":   # (scouts back at their posts too)
+			if e.alarm_role != "fortified" and not e.posted():   # (scouts back at their posts too; the hangman and the captor keep theirs)
 				e.fortify(_holdout_spot(e, gs["holdout"]), game.seen_pos)
 		gs["stage"] = 3
 		return
